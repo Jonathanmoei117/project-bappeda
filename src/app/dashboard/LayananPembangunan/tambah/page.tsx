@@ -12,24 +12,39 @@ export default function TambahLayananPembangunanPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<LayananPembangunan>();
 
   const onSubmit = async (data: LayananPembangunan) => {
-    try {
-      // DIUBAH: Endpoint API disesuaikan
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/layanan-pembangunan`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/layanan-pembangunan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
 
-      if (!res.ok) throw new Error("Gagal menambahkan data pembangunan");
+    // JIKA SERVER MENGEMBALIKAN ERROR (status bukan 2xx)
+    if (!res.ok) {
+      // 1. Ambil body/pesan error dari backend
+      const errorData = await res.json();
 
-      toast.success("Layanan Pembangunan berhasil ditambahkan!");
-      // DIUBAH: Rute navigasi setelah berhasil
-      router.push("/dashboard/LayananPembangunan");
-    } catch (err) {
-      console.error(err);
-      toast.error("Terjadi kesalahan saat menambahkan data");
+      // 2. INILAH "PRINTF" ANDA DI FRONTEND
+      // Ini akan mencetak detail error dari server ke konsol browser
+      console.error("❌ GAGAL DARI SERVER:", errorData);
+
+      // 3. Buat pesan error yang lebih spesifik untuk ditampilkan
+      throw new Error(errorData.error || "Gagal menambahkan data dari server");
     }
-  };
+
+    // Jika berhasil
+    toast.success("Layanan Pembangunan berhasil ditambahkan!");
+    router.push("/dashboard/LayananPembangunan");
+
+  } catch (err: any) {
+    // 4. Tangkap dan cetak error akhir di konsol
+    console.error("➡️ PROSES SUBMIT GAGAL:", err);
+
+    // 5. Tampilkan pesan error yang lebih jelas di notifikasi toast
+    toast.error(`Gagal: ${err.message}`);
+  }
+};
+
 
   return (
     <div className="max-w-2xl mx-auto p-6 bg-white shadow rounded">

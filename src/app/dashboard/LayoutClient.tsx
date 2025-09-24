@@ -21,7 +21,7 @@ export default function LayoutClient({
         <AppSidebar />
 
         {/* Main content */}
-        <main className="flex-1 w-full min-h-screen bg-gray-50 flex flex-col">
+        <main className="flex-1 w-full min-h-screen bg-white flex flex-col">
           {/* Header */}
           <header className="flex h-14 items-center gap-2 px-4 ">
             <SidebarTrigger className="-ml-1" />
