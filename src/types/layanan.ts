@@ -28,5 +28,41 @@ export interface LayananAdministrasi {
   validator_pemda: User | null;
 }
 
-// Anda juga bisa menambahkan interface untuk layanan lain di sini
-// export interface LayananPembangunan { ... }
+export interface LayananPembangunan {
+  id: number;
+  user_opd_id: number;
+  jenis_layanan: string;
+  judul_kegiatan: string;
+  deskripsi: string;
+  status: string;
+  tanggal_kegiatan: string;
+  lokasi: string;
+  catatan: string;
+  created_at: string;
+  id_validator_pemda: number | null;
+  status_validasi: string;
+  keterangan_validasi: string;
+  tanggal_validasi: string | null;
+  user_opd: User;
+  validator_pemda: User | null;
+}
+
+// Interface untuk Layanan Informasi Publik dan Pengaduan
+export interface LayananInformasiPengaduan {
+  id: number;
+  user_opd_id: number;
+  jenis_permintaan: string;
+  kode_registrasi: string;
+  nama_pemohon: string;
+  kontak_pemohon: string;
+  detail_isi: string;
+  status: string;
+  catatan_tindak_lanjut: string;
+  created_at: string;
+  id_validator_pemda: number | null;
+  status_validasi: string;
+  keterangan_validasi: string;
+  tanggal_validasi: string | null;
+  user_opd: User;
+  validator_pemda: User | null;
+}

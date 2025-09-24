@@ -26,9 +26,8 @@ import {  IconInnerShadowTop,  } from "@tabler/icons-react"
 // This is sample data.
 const data = {
   user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+    name: "helloworld",
+    email: "helloworld@example.com",
   },
   Navdashboard:[
      {
