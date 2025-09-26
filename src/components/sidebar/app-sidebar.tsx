@@ -5,11 +5,12 @@ import {
   ClipboardCheck,
   BarChart3,
   House,
+  BookOpenText,
 } from "lucide-react"
 
 import { NavMain } from "@/components/sidebar/nav-main"
 import { Navdashboard } from "./nav-dashboard"
-import { NavDocuments } from "@/components/sidebar/nav-documents"
+import { Navdocument } from "./nav-documents"
 import { NavUser } from "@/components/sidebar/nav-user"
 import {
   Sidebar,
@@ -57,12 +58,47 @@ const data = {
         },
       ],
     },
+     {
+      title: "Form Standar pelayanan Publik",
+      href: "#",
+      icon: BookOpenText,
+      isActive: true,
+      items: [
+        {
+          title: "Form Layanan-Pembangunan",
+          href: "/dashboard/LayananPembangunan/form",
+        },
+        {
+          title: "Form Layanan-Informasi-Pengaduan",
+          href: "/dashboard/LayananInformasiPengaduan/form",
+        },
+        {
+          title: "Form Layanan-Administrasi",
+          href: "/dashboard/LayananAdministrasi/form",
+        },
+      ],
+    },
   ],
    documents: [
     {
       title: "Laporan",
       href: "#",
       icon: BarChart3,
+      isActive: true,
+      items: [
+        {
+          title: "Layanan-Pembangunan",
+          href: "/dashboard/LayananPembangunan/laporan",
+        },
+        {
+          title: "Layanan-Informasi-Pengaduan",
+          href: "/dashboard/LayananInformasiPengaduan/laporan1",
+        },
+        {
+          title: "Layanan-Administrasi",
+          href: "/dashboard/LayananAdministrasi/laporan2",
+        },
+      ],
     },
   ],
 }
@@ -80,7 +116,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent className="gap-0">
         <Navdashboard items={data.Navdashboard}/>
         <NavMain items={data.navMain} />
-       <NavDocuments items={data.documents} />
+       <Navdocument items={data.documents} />
       </SidebarContent>
       <SidebarFooter>
          <SidebarMenuButton

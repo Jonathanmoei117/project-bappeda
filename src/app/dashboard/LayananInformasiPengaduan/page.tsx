@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import toast, { Toaster } from "react-hot-toast";
 import { Table, Columns } from "@/components/table/table";
-import { IoCreate } from "react-icons/io5";
-import { LayananInformasiPengaduan } from "@/types/layanan"; // DIUBAH: Menggunakan tipe yang sesuai
+import Modal from "@/components/modal/modal";
+import { LayananInformasiPengaduan } from "@/types/layanan"; 
+import { Eye, FileCheck, FileX, Loader2 } from "lucide-react";
 
-// Komponen StatusBadge tetap sama dan bisa digunakan kembali
+
 const StatusBadge = ({ status }: { status: string }) => {
-  const base = "px-2.5 py-1 text-xs font-semibold rounded-full";
+  const base = "px-2.5 py-1 text-xs font-semibold rounded-full inline-block";
   let color = "";
   switch (status) {
     case "Disetujui":
@@ -23,42 +24,121 @@ const StatusBadge = ({ status }: { status: string }) => {
   return <span className={`${base} ${color}`}>{status}</span>;
 };
 
-export default function LayananInformasiPengaduanPage() {
-  const [data, setData] = useState<LayananInformasiPengaduan[]>([]); // DIUBAH: Tipe state
-  const [loading, setLoading] = useState(true);
+// =======================================================
+// MAIN PAGE
+// =======================================================
+export default function LayananInformasiPengaduanPage() { 
+  const [data, setData] = useState<LayananInformasiPengaduan[]>([]); // <-- DIUBAH: Tipe data state
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const router = useRouter();
+  const [isModalOpen, setModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<LayananInformasiPengaduan | null>(null); // <-- DIUBAH: Tipe data state
+  const [validationAction, setValidationAction] = useState<
+    "Terima" | "Tolak" | null
+  >(null);
+  const [keterangan, setKeterangan] = useState("");
 
+  // Ambil data dari API
   useEffect(() => {
     const fetchData = async () => {
+      setIsLoading(true);
       try {
-        // DIUBAH: Endpoint API disesuaikan
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/layanan-informasi-pengaduan`);
+        const apiUrl =
+          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+        // <-- DIUBAH: Endpoint API disesuaikan
+        const res = await fetch(`${apiUrl}/layanan/informasi`);
+        if (!res.ok) throw new Error("Gagal mengambil data dari server");
         const result = await res.json();
-        setData(Array.isArray(result) ? result : []);
+        const dataArray = Array.isArray(result) ? result : [];
+        dataArray.sort((a, b) => a.id - b.id); 
+
+        setData(dataArray); 
       } catch (err) {
+        toast.error("Gagal mengambil data pengaduan."); // <-- DIUBAH: Teks notifikasi
         console.error("Fetch error:", err);
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
     fetchData();
   }, []);
 
-  // DIUBAH: Logika filter disesuaikan dengan field yang relevan
+  // Buka modal validasi
+  const handleOpenModal = (
+    item: LayananInformasiPengaduan, // <-- DIUBAH: Tipe data parameter
+    action: "Terima" | "Tolak"
+  ) => {
+    setSelectedItem(item);
+    setValidationAction(action);
+    setKeterangan(item.keterangan_validasi || "");
+    setModalOpen(true);
+  };
+
+  // Konfirmasi validasi
+  const handleConfirmValidation = async () => {
+    if (!selectedItem || !validationAction) return;
+
+    const toastId = toast.loading("Memproses validasi...");
+    const statusValidasi =
+      validationAction === "Terima" ? "Disetujui" : "Ditolak";
+    const apiUrl =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
+    try {
+      const response = await fetch(
+        // <-- DIUBAH: Endpoint API validasi disesuaikan
+        `${apiUrl}/layanan/informasi${selectedItem.id}/validate`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status_validasi: statusValidasi,
+            keterangan_validasi: keterangan,
+          }),
+        }
+      );
+
+      if (!response.ok) throw new Error("Gagal memvalidasi pengaduan");
+
+      toast.success("Pengaduan berhasil divalidasi!", { id: toastId }); // <-- DIUBAH: Teks notifikasi
+      setData((prevData) =>
+        prevData.map((item) =>
+          item.id === selectedItem.id
+            ? {
+                ...item,
+                status_validasi: statusValidasi,
+                keterangan_validasi: keterangan,
+              }
+            : item
+        )
+      );
+    } catch (error) {
+      toast.error("Gagal memvalidasi pengaduan.", { id: toastId }); // <-- DIUBAH: Teks notifikasi
+      console.error(error);
+    } finally {
+      setModalOpen(false);
+    }
+  };
+
+  // Filter data (logika tetap sama karena field yang dicari ada di interface baru)
   const filteredData = data.filter(
     (item) =>
+      item.judul_kegiatan.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.nama_pemohon.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.kode_registrasi.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.jenis_permintaan.toLowerCase().includes(searchQuery.toLowerCase())
+      item.instansi_pemohon.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // DIUBAH: Definisi kolom tabel disesuaikan
-  const columns: Columns<LayananInformasiPengaduan>[] = [
-    { fieldId: "kode_registrasi", label: "Kode Registrasi" },
-    { fieldId: "jenis_permintaan", label: "Jenis Permintaan" },
-    { fieldId: "nama_pemohon", label: "Nama Pemohon" },
-    { fieldId: "status", label: "Status" },
+  // Definisi kolom
+  const columns: Columns<LayananInformasiPengaduan>[] = [ 
+     { fieldId: "id", label: "no" },
+    { fieldId: "judul_kegiatan", label: "Judul Pengaduan" }, 
+    { fieldId: "nama_pemohon", label: "Nama Pelapor" }, 
+    { fieldId: "instansi_pemohon", label: "Instansi" },
+    {
+      fieldId: "created_at",
+      label: "Tanggal Pengaduan", 
+      render: (row) => new Date(row.created_at).toLocaleDateString("id-ID"),
+    },
     {
       fieldId: "status_validasi",
       label: "Status Validasi",
@@ -68,43 +148,110 @@ export default function LayananInformasiPengaduanPage() {
       fieldId: "action",
       label: "Aksi",
       render: (row) => (
-        <button
-          className="px-3 py-1 text-sm text-white bg-blue-500 rounded hover:bg-blue-600"
-          // DIUBAH: URL navigasi disesuaikan
-          onClick={() => router.push(`/dashboard/LayananInformasiPengaduan/${row.id}/detail`)}
-        >
-          Lihat Detail
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            // <-- DIUBAH: Link detail disesuaikan
+            href={`/dashboard/layanan-informasi-pengaduan/${row.id}`}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200"
+          >
+            <Eye size={14} /> Detail
+          </a>
+          {row.status_validasi === "Menunggu Validasi" && (
+            <>
+              <button
+                onClick={() => handleOpenModal(row, "Terima")}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-green-700 bg-green-100 rounded-md hover:bg-green-200"
+              >
+                <FileCheck size={14} /> Terima
+              </button>
+              <button
+                onClick={() => handleOpenModal(row, "Tolak")}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-100 rounded-md hover:bg-red-200"
+              >
+                <FileX size={14} /> Tolak
+              </button>
+            </>
+          )}
+        </div>
       ),
     },
   ];
 
   return (
-    <div className="max-w-screen-xl min-h-screen flex flex-col p-6 lg:p-8 bg-gray-50">
-      {/* DIUBAH: Judul halaman */}
-      <h1 className="text-3xl font-bold mb-6">Daftar Layanan Informasi & Pengaduan</h1>
+    <div className="w-full min-h-screen flex flex-col p-6 lg:p-8 bg-white">
+      <Toaster position="top-center" />
+      <h1 className="text-3xl font-bold mb-6 text-gray-800">
+        Daftar Layanan Informasi Pengaduan {/* <-- DIUBAH: Judul halaman */}
+      </h1>
 
       <div className="flex justify-between items-center mb-5">
         <input
           type="text"
-          // DIUBAH: Placeholder pencarian
-          placeholder="Cari nama, kode, atau jenis..."
-          className="border px-4 py-2 rounded"
+          placeholder="Cari berdasarkan judul, pelapor, instansi..." // <-- DIUBAH: Placeholder
+          className="border border-gray-300 px-4 py-2 rounded-lg w-full max-w-md"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
-        <button
-          type="button"
-          className="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700"
-          // DIUBAH: URL navigasi disesuaikan
-          onClick={() => router.push("/dashboard/LayananInformasiPengaduan/tambah")}
-        >
-          Tambah Data
-          <IoCreate />
-        </button>
       </div>
 
-      <Table data={filteredData} columns={columns} isLoading={loading} />
+      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+        {/* Menggunakan komponen tabel generik, tidak perlu diubah */}
+        <Table data={filteredData} columns={columns} isLoading={isLoading} />
+      </div>
+
+      {isModalOpen && selectedItem && (
+        <Modal
+          title={`Konfirmasi Aksi: ${validationAction} Pengaduan`} // <-- DIUBAH: Teks modal
+          onClose={() => setModalOpen(false)}
+        >
+          <div>
+            <p className="text-sm text-gray-600 mb-4">
+              Anda akan <strong>{validationAction?.toLowerCase()}</strong>{" "}
+              pengaduan dengan judul{" "}
+              <span className="font-semibold">
+                "{selectedItem.judul_kegiatan}"
+              </span>
+              .
+            </p>
+            <label
+              htmlFor="keterangan"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Keterangan / Alasan
+            </label>
+            <textarea
+              id="keterangan"
+              rows={3}
+            value={keterangan}
+              onChange={(e) => setKeterangan(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500"
+              placeholder={
+                validationAction === "Tolak"
+                  ? "Contoh: Mohon lengkapi berkas aduan..."
+                  : "Contoh: Pengaduan akan segera ditindaklanjuti..."
+              }
+            />
+            <div className="flex justify-end gap-3 mt-5">
+              <button
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleConfirmValidation}
+                className={`px-4 py-2 text-sm font-medium text-white rounded-md ${
+                  validationAction === "Terima"
+                    ? "bg-green-600 hover:bg-green-700"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                Ya, Konfirmasi
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
