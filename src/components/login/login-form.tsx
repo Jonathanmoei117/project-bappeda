@@ -1,49 +1,171 @@
+"use client" 
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import Cookies from "js-cookie"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/ui/button"
 import { Card, CardContent } from "@/app/ui/card"
 import { Input } from "@/app/ui/input"
 import { Label } from "@/app/ui/label"
 import Image from "next/image"
+// Import ikon untuk feedback
+import { Loader2, Check, X } from "lucide-react"
+
+
+type FormStatus = "idle" | "submitting" | "success" | "error"
+
+
+const LoginStatusModal = ({
+  status,
+  errorMessage,
+}: {
+  status: FormStatus
+  errorMessage?: string
+}) => {
+  // Modal tidak akan ditampilkan jika statusnya idle
+  if (status === "idle") {
+    return null
+  }
+
+  return (
+    // Latar belakang overlay
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity duration-300 animate-in fade-in-0">
+      {/* Konten Modal */}
+      <div className="bg-white rounded-lg shadow-xl p-8 flex flex-col items-center gap-4 w-64 text-center transition-transform duration-300 animate-in zoom-in-95">
+        {status === "submitting" && (
+          <Loader2 className="h-12 w-12 text-blue-500 animate-spin" />
+        )}
+        {status === "success" && (
+          <Check className="h-12 w-12 text-green-500" />
+        )}
+        {/* Tambahkan kondisi untuk status error */}
+        {status === "error" && <X className="h-12 w-12 text-red-500" />}
+
+        <p className="text-lg font-medium text-gray-700">
+          {status === "submitting" && "Memproses..."}
+          {status === "success" && "Login Berhasil"}
+          {status === "error" && "Login Gagal"}
+        </p>
+
+        {/* Tampilkan pesan error spesifik jika ada */}
+        {status === "error" && errorMessage && (
+          <p className="text-sm text-gray-500">{errorMessage}</p>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const router = useRouter()
+  const [nip, setNip] = useState("")
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState("")
+  const [status, setStatus] = useState<FormStatus>("idle")
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setError("") // Reset error message
+    setStatus("submitting")
+
+    try {
+      const response = await fetch("http://localhost:8080/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ nip, password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Login gagal")
+      }
+      console.log("Respons dari server setelah login:", data);
+      // Login berhasil! Simpan data user dan token ke cookie.
+      // Middleware Anda mencari cookie bernama "user_data"
+   
+      
+ if (data && data.token){
+     setStatus("success")
+      Cookies.set("jwt_token", data.token, { expires: 1 });
+      Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 });
+       setTimeout(() => {
+        console.log("Mencoba mengarahkan ke /dashboard..."); // <-- TAMBAHKAN LOG INI
+        window.location.href = "/dashboard";
+        console.log("Perintah router.push sudah dieksekusi."); // <-- TAMBAHKAN LOG INI
+        router.refresh()
+      }, 1500)
+ }else {
+        // Jika tidak ada token di dalam respons
+        setStatus("error");
+        setError("Respons dari server tidak mengandung token.");
+        setTimeout(() => setStatus("idle"), 2000); // Tampilkan error lebih lama
+      }
+      // Arahkan ke dashboard
+     
+    } catch (err: any) {
+      setStatus("error")
+      setError(err.message)
+      setTimeout(() => setStatus("idle"), 1500)
+    }
+  }
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
+      <LoginStatusModal status={status} errorMessage={error} />
       <Card className="overflow-hidden p-0">
         <CardContent className="grid p-0 md:grid-cols-2">
-          <form className="p-6 md:p-8">
+          <form className="p-6 md:p-8" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-6">
               <div className="flex flex-col items-center text-center">
-                <h1 className="text-2xl font-bold">Welcome back</h1>
+                <h1 className="text-2xl font-bold">Selamat Datang</h1>
                 <p className="text-muted-foreground text-balance">
-                  Login to your Acme Inc account
+                  LOGIN AKUN ANDA
                 </p>
               </div>
               <div className="grid gap-3">
-                <Label htmlFor="email">Email</Label>
+                {/* GANTI DARI EMAIL KE NIP */}
+                <Label htmlFor="nip">NIP</Label>
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
+                  id="nip"
+                  type="text"
+                  placeholder="Masukkan NIP Anda"
                   required
+                  value={nip}
+                  onChange={(e) => setNip(e.target.value)}
+                  disabled={status !== "idle"}
                 />
               </div>
               <div className="grid gap-3">
                 <div className="flex items-center">
                   <Label htmlFor="password">Password</Label>
-                  <a
-                    href="#"
-                    className="ml-auto text-sm underline-offset-2 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
                 </div>
-                <Input id="password" type="password" required />
+                <Input
+                  id="password"
+                  type="password"
+                   placeholder="Masukkan password Anda"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={status !== "idle"}
+                />
               </div>
-              <Button type="submit" className="w-full">
-                Login
+              {/* Tampilkan pesan error jika ada */}
+               <Button
+                type="submit"
+                className="w-full"
+                disabled={status !== "idle"}
+              >
+                {status === "submitting" ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Memproses...</>
+                ) : (
+                  "Login"
+                )}
               </Button>
               <div className="after:border-border relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t">
                 <span className="bg-card text-muted-foreground relative z-10 px-2">
@@ -89,7 +211,7 @@ export function LoginForm({
           </form>
           <div className="bg-muted relative hidden md:block">
             <Image
-              src="/item/1.png"
+              src="/bpd/Logo.png"
               alt="Image"
               fill   // ✅ otomatis absolute + full cover
               className="object-cover dark:brightness-[0.2] dark:grayscale"

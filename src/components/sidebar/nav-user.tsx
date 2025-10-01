@@ -24,16 +24,27 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/app/ui/sidebar"
+import Cookies from "js-cookie" // Import js-cookie
+import { useRouter } from "next/navigation" // Import useRouter
 
 export function NavUser({
   user,
 }: {
-  user: {
-    name: string
-    email: string
+ user: {
+    nama: string
+    jabatan: string
+    role: string
   }
 }) {
   const { isMobile } = useSidebar()
+   const router = useRouter() // Inisialisasi router
+
+  const handleLogout = () => {
+    Cookies.remove("user_data") // Hapus cookie
+    router.push("/login") // Redirect ke halaman login
+    router.refresh()
+  }
+
 
   return (
     <SidebarMenu>
@@ -48,8 +59,8 @@ export function NavUser({
               <div className="flex flex-1 items-center space-x-3 text-left">
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
                 <div className="flex flex-col truncate leading-tight">
-                  <span className="truncate font-medium text-sm">{user.name}</span>
-                  <span className="truncate text-xs text-black">{user.email}</span>
+                  <span className="truncate font-medium text-sm">{user.nama}</span>
+                 <span className="truncate text-xs text-muted-foreground">{user.jabatan}</span>
                 </div>
               </div>
               <IconDotsVertical className="ml-auto size-4" />
@@ -65,9 +76,9 @@ export function NavUser({
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
+                  <span className="truncate font-medium">{user.nama}</span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {user.email}
+                    {user.jabatan}
                   </span>
                 </div>
               </div>
@@ -88,11 +99,9 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <Link href="/login" className="flex items-center gap-2">
-                <IconLogout />
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+                <IconLogout className="mr-2"/>
                 Log out
-              </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

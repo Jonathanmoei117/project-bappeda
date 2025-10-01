@@ -6,7 +6,7 @@ export default function LoginPage() {
     <div className="relative flex min-h-svh flex-col items-center justify-center p-6 md:p-10">
       {/* ✅ Background pakai Next.js Image */}
       <Image
-        src="/item/3.png" // ganti dengan path gambar kamu
+        src="/bpd/coba.png" // ganti dengan path gambar kamu
         alt="Background"
         fill
         priority
