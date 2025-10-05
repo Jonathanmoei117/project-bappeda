@@ -66,9 +66,7 @@ export function AppSidebar({
         icon: BookOpenText,
         isActive: true,
         items: [
-          { title: "Layanan-Pembangunan", href: "/dashboard/LayananPembangunan/form" },
-          { title: "Layanan-Informasi-Pengaduan", href: "/dashboard/LayananInformasiPengaduan/form" },
-          { title: "Layanan-Administrasi", href: "/dashboard/LayananAdministrasi/form" },
+          { title: "Pengajuan-pelayanan", href: "/dashboard/form" },
         ],
       })
     }
