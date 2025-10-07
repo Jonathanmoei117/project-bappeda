@@ -8,6 +8,7 @@ import Topbar from "@/components/navbar/topbar"
 import { SidebarTrigger } from "@/app/ui/sidebar"
 
 
+
 type User = {
   nama: string
   jabatan: string

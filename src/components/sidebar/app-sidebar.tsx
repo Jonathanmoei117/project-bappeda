@@ -22,7 +22,10 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/app/ui/sidebar"
-import {  IconInnerShadowTop,  } from "@tabler/icons-react"
+import { IconInnerShadowTop } from "@tabler/icons-react"
+
+// ✅ Tambahkan import baru untuk Navopd
+import { Navopd } from "@/components/sidebar/nav-opd"
 
 type User = {
   nama: string
@@ -34,17 +37,10 @@ export function AppSidebar({
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & { user: User }) {
-  // PERBAIKAN 1: Tambahkan "Guard Clause" di sini.
-  // Jika user belum ada, jangan render apa-apa (atau tampilkan loading skeleton).
-  if (!user) {
-    return null
-  }
+  if (!user) return null
 
-  // Gunakan useMemo agar daftar menu tidak dihitung ulang pada setiap render
   const navItems = React.useMemo(() => {
     const items = []
-
-    // Gunakan optional chaining (user?.role) untuk keamanan tambahan
     if (user?.role === "pemda") {
       items.push({
         title: "Standar pelayanan Publik",
@@ -58,21 +54,7 @@ export function AppSidebar({
         ],
       })
     }
-
-    if (user?.role === "opd") {
-      items.push({
-        title: "Standar pelayanan Publik",
-        href: "#",
-        icon: BookOpenText,
-        isActive: true,
-        items: [
-          { title: "Pengajuan-pelayanan", href: "/dashboard/form" },
-        ],
-      })
-    }
-
     return items
-  // PERBAIKAN 2: Ubah dependency array dari [user.role] menjadi [user]
   }, [user])
 
   const documentItems = React.useMemo(() => {
@@ -90,7 +72,6 @@ export function AppSidebar({
       }]
     }
     return []
-  // PERBAIKAN 2 (juga di sini): Ubah dependency array dari [user.role] menjadi [user]
   }, [user])
 
   const dashboardNav = [{
@@ -99,30 +80,45 @@ export function AppSidebar({
     icon: House,
   }]
 
+  // ✅ Ganti nama array jadi NavopdItems agar tidak bentrok dengan komponen Navopd
+   const NavopdItems = [
+     {
+    title: "Layanan Saya", // Contoh judul baru
+    href: "/dashboard/Layanan",
+    icon: BookOpenText,
+  },
+  {
+    title: "Pengajuan Pelayanan",
+    href: "/dashboard/form",
+    icon: BookOpenText,
+  },
+ ]
+
   return (
-    <Sidebar collapsible="icon" className="peer"{...props}>
+    <Sidebar collapsible="icon" className="peer" {...props}>
       <SidebarHeader>
-         <SidebarMenu>
+        <SidebarMenu>
           <SidebarMenuItem>
-             <NavUser user={user} />
+            <NavUser user={user} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className="gap-0">
-         <Navdashboard items={dashboardNav} />
-         <NavMain items={navItems} />
+        <Navdashboard items={dashboardNav} />
+         {user.role === "opd" && <Navopd items={NavopdItems} />}
+        <NavMain items={navItems} />
         {documentItems.length > 0 && <Navdocument items={documentItems} />}
       </SidebarContent>
       <SidebarFooter>
-         <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:!p-1.5"
-            >
-              <a href="#">
-                <IconInnerShadowTop className="!size-5" />
-                <span className="text-base font-semibold">JO.INC</span>
-              </a>
-            </SidebarMenuButton>
+        <SidebarMenuButton
+          asChild
+          className="data-[slot=sidebar-menu-button]:!p-1.5"
+        >
+          <a href="#">
+            <IconInnerShadowTop className="!size-5" />
+            <span className="text-base font-semibold">JO.INC</span>
+          </a>
+        </SidebarMenuButton>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

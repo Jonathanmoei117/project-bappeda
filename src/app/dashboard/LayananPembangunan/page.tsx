@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { Table } from "@/components/table/table";
 import Search from "@/components/search/search";
 import Cookies from "js-cookie";
-import { useRouter } from "next/navigation"; // 1. UBAH import router
+import { useRouter } from "next/navigation";
 
 // =======================================================
 // KOMPONEN STATUS BADGE
@@ -72,7 +72,9 @@ export default function LayananPembangunanPage() {
   const [validationAction, setValidationAction] = useState<"Terima" | "Tolak" | null>(null);
   const [keterangan, setKeterangan] = useState("");
 
-  // Fetch data
+  // =======================================================
+  // FETCH DATA
+  // =======================================================
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
@@ -80,22 +82,24 @@ export default function LayananPembangunanPage() {
         const token = Cookies.get("jwt_token");
 
         if (!token) {
-            throw new Error("Token tidak ditemukan. Silakan login kembali.");
+          throw new Error("Token tidak ditemukan. Silakan login kembali.");
         }
 
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
         const res = await fetch(`${apiUrl}/layanan/pembangunan`, {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         });
+
         if (res.status === 401) {
-            // Hapus token lama dan redirect ke login
-            Cookies.remove("jwt_token");
-            router.push("/login"); 
-            throw new Error("Sesi Anda telah berakhir. Silakan login kembali.");
+          Cookies.remove("jwt_token");
+          router.push("/login");
+          throw new Error("Sesi Anda telah berakhir. Silakan login kembali.");
         }
+
         if (!res.ok) throw new Error("Gagal mengambil data dari server");
+
         const result: LayananPembangunan[] = await res.json();
         result.sort((a, b) => a.id - b.id);
         setData(Array.isArray(result) ? result : []);
@@ -107,9 +111,11 @@ export default function LayananPembangunanPage() {
       }
     };
     fetchData();
-  },[router]);
+  }, [router]);
 
-  // Modal
+  // =======================================================
+  // MODAL HANDLER
+  // =======================================================
   const handleOpenModal = (item: LayananPembangunan, action: "Terima" | "Tolak") => {
     setSelectedItem(item);
     setValidationAction(action);
@@ -117,6 +123,9 @@ export default function LayananPembangunanPage() {
     setModalOpen(true);
   };
 
+  // =======================================================
+  // VALIDASI HANDLER (✅ FIXED)
+  // =======================================================
   const handleConfirmValidation = async () => {
     if (!selectedItem || !validationAction) return;
     const toastId = toast.loading("Memproses validasi...");
@@ -124,21 +133,36 @@ export default function LayananPembangunanPage() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
     try {
+      const token = Cookies.get("jwt_token");
+      if (!token) throw new Error("Token tidak ditemukan. Silakan login kembali.");
+
       const response = await fetch(`${apiUrl}/layanan/pembangunan/${selectedItem.id}/validate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`, // ✅ penting
+        },
         body: JSON.stringify({
           status_validasi: statusValidasi,
           keterangan_validasi: keterangan,
         }),
       });
-      if (!response.ok) throw new Error("Gagal memvalidasi layanan");
+
+      if (!response.ok) {
+        const errMsg = await response.text();
+        throw new Error(`Gagal memvalidasi layanan: ${errMsg}`);
+      }
 
       toast.success("Layanan berhasil divalidasi!", { id: toastId });
+
       setData((prev) =>
         prev.map((item) =>
           item.id === selectedItem.id
-            ? { ...item, status_validasi: statusValidasi, keterangan_validasi: keterangan }
+            ? {
+                ...item,
+                status_validasi: statusValidasi,
+                keterangan_validasi: keterangan,
+              }
             : item
         )
       );
@@ -150,7 +174,9 @@ export default function LayananPembangunanPage() {
     }
   };
 
-  // Filter data
+  // =======================================================
+  // FILTER DATA
+  // =======================================================
   const filteredData = useMemo(
     () =>
       data.filter(
@@ -162,7 +188,9 @@ export default function LayananPembangunanPage() {
     [data, searchQuery]
   );
 
-  // Definisi kolom tabel
+  // =======================================================
+  // KOLOM TABEL
+  // =======================================================
   const columns = useMemo(
     () => [
       { fieldId: "id", label: "No" },
@@ -178,7 +206,8 @@ export default function LayananPembangunanPage() {
       {
         fieldId: "created_at",
         label: "Tanggal Pengajuan",
-        render: (row: LayananPembangunan) => new Date(row.created_at).toLocaleDateString("id-ID"),
+        render: (row: LayananPembangunan) =>
+          new Date(row.created_at).toLocaleDateString("id-ID"),
       },
       {
         fieldId: "status_validasi",
@@ -191,7 +220,7 @@ export default function LayananPembangunanPage() {
         render: (row: LayananPembangunan) => (
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" asChild>
-              <a href={`/dashboard/LayananPembangunan${row.id}`}>
+              <a href={`/dashboard/LayananPembangunan/${row.id}/detail`}>
                 <Eye size={14} className="mr-1.5" /> Detail
               </a>
             </Button>
@@ -222,17 +251,20 @@ export default function LayananPembangunanPage() {
     []
   );
 
-  // Render
+  // =======================================================
+  // RENDER
+  // =======================================================
   return (
-    <div className="w-full min-h-screen p-4 md:p-6 lg:p-8 ">
+    <div className="w-full min-h-screen p-4 md:p-6 lg:p-8">
       <Toaster position="top-center" />
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Daftar Layanan pembangunan</CardTitle>
-          <CardDescription>Cari, lihat, dan validasi pengajuan layanan yang masuk.</CardDescription>
+          <CardTitle className="text-2xl font-bold">Daftar Layanan Pembangunan</CardTitle>
+          <CardDescription>
+            Cari, lihat, dan validasi pengajuan layanan yang masuk.
+          </CardDescription>
 
-          {/* ✅ pakai SearchInput */}
           <div className="pt-4">
             <Search
               placeholder="Cari berdasarkan judul, pemohon, atau instansi..."
@@ -243,7 +275,6 @@ export default function LayananPembangunanPage() {
         </CardHeader>
 
         <CardContent>
-          {/* ✅ pakai Table */}
           <Table data={filteredData} columns={columns} isLoading={isLoading} />
         </CardContent>
 
@@ -252,7 +283,7 @@ export default function LayananPembangunanPage() {
         </CardFooter>
       </Card>
 
-      {/* Modal */}
+      {/* MODAL */}
       {isModalOpen && selectedItem && (
         <ConfirmationModal title={`Konfirmasi Aksi: ${validationAction} Pengajuan`}>
           <p className="text-sm text-gray-600 mb-4">

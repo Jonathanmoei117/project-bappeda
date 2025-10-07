@@ -87,27 +87,24 @@ export function LoginForm({
         throw new Error(data.error || "Login gagal")
       }
       console.log("Respons dari server setelah login:", data);
-      // Login berhasil! Simpan data user dan token ke cookie.
-      // Middleware Anda mencari cookie bernama "user_data"
-   
       
  if (data && data.token){
      setStatus("success")
       Cookies.set("jwt_token", data.token, { expires: 1 });
       Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 });
        setTimeout(() => {
-        console.log("Mencoba mengarahkan ke /dashboard..."); // <-- TAMBAHKAN LOG INI
+        console.log("Mencoba mengarahkan ke /dashboard..."); 
         window.location.href = "/dashboard";
-        console.log("Perintah router.push sudah dieksekusi."); // <-- TAMBAHKAN LOG INI
+        console.log("Perintah router.push sudah dieksekusi."); 
         router.refresh()
       }, 1500)
  }else {
-        // Jika tidak ada token di dalam respons
+        
         setStatus("error");
         setError("Respons dari server tidak mengandung token.");
-        setTimeout(() => setStatus("idle"), 2000); // Tampilkan error lebih lama
+        setTimeout(() => setStatus("idle"), 2000); 
       }
-      // Arahkan ke dashboard
+     
      
     } catch (err: any) {
       setStatus("error")

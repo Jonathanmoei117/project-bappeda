@@ -1,139 +1,110 @@
-// File: frontend/types/layanan.ts
+// File: src/app/types/layanan.ts
 // Deskripsi: Tipe data ini mendefinisikan struktur objek JSON yang diterima dari backend Go.
-// Strukturnya sudah diperbarui sesuai dengan models.go yang memisahkan setiap jenis layanan.
+// Strukturnya disesuaikan untuk menggunakan model transaksi tunggal `FormPengajuan` dan
+// merefleksikan semua nama kolom dan relasi dari models.go yang terbaru.
 
 /**
  * Tipe untuk data master Organisasi Perangkat Daerah (OPD).
  * Sesuai dengan struct `OPD` di Go.
  */
 export interface OPD {
-  id: number;
+  id_opd: number; // Mapping dari ID bigserial
   nama_opd: string;
   alamat_opd: string;
 }
 
 /**
  * Tipe untuk pengguna dari Pemerintah Daerah (Pemda) yang melakukan validasi.
- * Sesuai dengan struct `UserPemda` di Go (tanpa username).
+ * Sesuai dengan struct `UserPemda` di Go.
  */
 export interface UserPemda {
-  id: number;
+  id_user_pemda: number;
   nama: string;
-  nip: string; // NIP digunakan sebagai identifier
+  nip: string; // NIP unik
   jabatan: string;
-  created_at: string; // time.Time di Go menjadi string (ISO 8601) di JSON
+  created_at: string; // time.Time
 }
 
 /**
  * Tipe untuk pengguna dari OPD yang menginput data layanan.
- * Memiliki relasi ke data OPD-nya.
- * Sesuai dengan struct `UserOPD` di Go (tanpa username).
+ * Sesuai dengan struct `UserOPD` di Go.
  */
 export interface UserOPD {
-  id: number;
-  opd_id: number;
+  id_user_opd: number;
+  id_opd: number;
   nama: string;
-  nip: string; // NIP digunakan sebagai identifier
+  nip: string;
   jabatan: string;
   created_at: string;
-  opd: OPD; // Objek OPD akan di-preload dan disertakan di sini
+  
+  // Relasi
+  opd: OPD; // Objek OPD akan di-preload
 }
+
+/**
+ * Tipe untuk Standar Pelayanan (Master Atribut Standar).
+ * Sesuai dengan struct `JenisPelayanan` di Go.
+ */
+export interface JenisPelayanan {
+  id_jenis_pelayanan: number;
+  id_opd: number;
+  nama_standar: string;
+  waktu_pelayanan: string;
+  biaya_tarif: string;
+  produk_pelayanan: string;
+  sarana_prasarana: string;
+  jaminan_pelayanan: string;
+  jaminan_keselamatan: string;
+  evaluasi_kinerja: string;
+  jumlah_pelaksana: number;
+  created_at: string; // time.Time
+
+  // Relasi
+  opd: OPD; // Objek OPD akan di-preload
+}
+
 
 /**
  * Tipe spesifik untuk status validasi agar lebih aman (type-safe).
  */
 export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 
-
 // ==============================================================================
-// TIPE UTAMA UNTUK SETIAP JENIS LAYANAN
-// Struktur ini menggantikan interface Layanan dan Validasi yang terpusat.
+// TIPE TRANSAKSI UTAMA (TUNGGAL)
 // ==============================================================================
 
 /**
- * Tipe untuk Layanan Pembangunan.
- * Sesuai dengan struct `LayananPembangunan` di Go.
- * Sudah termasuk field untuk validasi.
+ * FormPengajuan merepresentasikan tabel transaksi utama untuk semua pengajuan layanan.
+ * Sesuai dengan struct `FormPengajuan` di Go.
  */
-export interface LayananPembangunan {
-  id: number;
-  user_opd_id: number;
+export interface FormPengajuan {
+  id_form_pengajuan: number;
+
+  // Foreign Keys
+  id_user_opd: number;
+  id_jenis_pelayanan: number;
+  id_validator_pemda: number | null; // *uint di Go -> number | null
+
+  // Atribut Transaksi
+  jenis_layanan: string; // Kategori: Pembangunan, Administrasi, atau Informasi
   judul_kegiatan: string;
   deskripsi: string;
   nama_pemohon: string;
-  nip_pemohon: string | null;
+  nip_pemohon: string | null; // *string di Go -> string | null
   instansi_pemohon: string;
-  periode_mulai: string | null;
-  periode_selesai: string | null;
-  berkas_pengajuan_path: string | null;
-  status_proses: string;
-  created_at: string;
-  
-  // Kolom Validasi (langsung di dalam tipe ini)
-  id_validator_pemda: number | null;
-  status_validasi: StatusValidasi;
-  keterangan_validasi: string;
-  tanggal_validasi: string | null;
-  
-  // Data relasional yang di-preload
-  user_opd: UserOPD;
-  validator_pemda: UserPemda | null; // Bisa null jika belum divalidasi
-}
+  periode_mulai: string | null; // *time.Time (Date) di Go -> string | null
+  periode_selesai: string | null; // *time.Time (Date) di Go -> string | null
+  berkas_pengajuan_path: string | null; // *string di Go -> string | null
 
-/**
- * Tipe untuk Layanan Administrasi.
- * Sesuai dengan struct `LayananAdministrasi` di Go.
- * Sudah termasuk field untuk validasi.
- */
-export interface LayananAdministrasi {
-  id: number;
-  user_opd_id: number;
-  judul_kegiatan: string;
-  deskripsi: string;
-  nama_pemohon: string;
-  nip_pemohon: string | null;
-  instansi_pemohon: string;
-  periode_mulai: string | null;
-  periode_selesai: string | null;
-  berkas_pengajuan_path: string | null;
-  status_proses: string;
-  created_at: string;
-
-  // Kolom Validasi (langsung di dalam tipe ini)
-  id_validator_pemda: number | null;
+  // Status & Waktu
+  status_proses: string; 
   status_validasi: StatusValidasi;
-  keterangan_validasi: string;
-  tanggal_validasi: string | null;
+  keterangan_validasi: string | null; // *string di Go -> string | null
+  created_at: string; // time.Time
+  tanggal_validasi: string | null; // *time.Time di Go -> string | null
 
   // Data relasional yang di-preload
   user_opd: UserOPD;
-  validator_pemda: UserPemda | null;
-}
-
-/**
- * Tipe untuk Layanan Informasi & Pengaduan.
- * Sesuai dengan struct `LayananInformasiPengaduan` di Go.
- * Sudah termasuk field untuk validasi.
- */
-export interface LayananInformasiPengaduan {
-  id: number;
-  user_opd_id: number;
-  judul_kegiatan: string;
-  deskripsi: string;
-  nama_pemohon: string;
-  nip_pemohon: string | null;
-  instansi_pemohon: string;
-  berkas_pengajuan_path: string | null;
-  status_proses: string;
-  created_at: string;
-
-  // Kolom Validasi (langsung di dalam tipe ini)
-  id_validator_pemda: number | null;
-  status_validasi: StatusValidasi;
-  keterangan_validasi: string;
-  tanggal_validasi: string | null;
-
-  // Data relasional yang di-preload
-  user_opd: UserOPD;
-  validator_pemda: UserPemda | null;
+  jenis_pelayanan: JenisPelayanan;
+  validator_pemda: UserPemda | null; // *UserPemda di Go -> UserPemda | null
 }
