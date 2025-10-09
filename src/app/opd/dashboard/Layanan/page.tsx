@@ -31,10 +31,10 @@ export default function LayananPage() {
   });
 
   useEffect(() => {
-    const token = Cookies.get("jwt_token");
+    // const token = Cookies.get("jwt_token");
     const userData = Cookies.get("user_info");
 
-    console.log("🟦 Token dari Cookies:", token);
+    // console.log("🟦 Token dari Cookies:", token);
     console.log("🟦 User Info dari Cookies:", userData);
 
     if (userData) {
@@ -67,12 +67,6 @@ export default function LayananPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const token = Cookies.get("jwt_token");
-    if (!token) {
-      toast.error("Token tidak ditemukan. Silakan login ulang.");
-      return;
-    }
-
     if (!formData.id_opd) {
       toast.error("ID OPD tidak ditemukan. Silakan login ulang.");
       return;
@@ -82,10 +76,7 @@ export default function LayananPage() {
 
     try {
       const res = await axios.post("http://localhost:8080/api/standar-pelayanan", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        withCredentials: true,
       });
 
       console.log("✅ Respons server:", res.data);
