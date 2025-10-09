@@ -89,11 +89,7 @@ export function LoginForm({
         setStatus("success")
 
         // [DIHAPUS] Kita tidak perlu lagi mengatur cookie token di sini.
-        if (data.token) 
-          {
-            Cookies.set("jwt_token", data.token, { expires: 1 });
-          }
-       
+        // Cookies.set("jwt_token", data.token, { expires: 1 });
         // Backend sudah melakukannya secara otomatis (HttpOnly cookie).
 
         // [TETAP] Simpan info user ke cookie agar bisa ditampilkan di UI (misal: nama user)
