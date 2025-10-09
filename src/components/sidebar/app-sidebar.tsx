@@ -30,69 +30,78 @@ import { Navopd } from "@/components/sidebar/nav-opd"
 type User = {
   nama: string
   jabatan: string
-  role: string
+  role: "pemda" | "opd" // Lebih spesifik untuk auto-complete
+  opd: string
 }
+
 
 export function AppSidebar({
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & { user: User }) {
-  if (!user) return null
+ if (!user || !user.role) {
+    return null
+  }
+
+
+  const dashboardHref = user.role === 'pemda' ? '/pemda/dashboard' : '/opd/dashboard';
+
+  const dashboardNav = [{
+    title: "Dashboard",
+    href: dashboardHref, // Gunakan variabel dinamis
+    icon: House,
+  }]
+
 
   const navItems = React.useMemo(() => {
-    const items = []
-    if (user?.role === "pemda") {
-      items.push({
-        title: "Standar pelayanan Publik",
+    if (user.role === "pemda") {
+      return [{
+        title: "Standar Pelayanan Publik",
         href: "#",
         icon: ClipboardCheck,
         isActive: true,
         items: [
-          { title: "Layanan-Pembangunan", href: "/dashboard/LayananPembangunan" },
-          { title: "Layanan-Informasi-Pengaduan", href: "/dashboard/LayananInformasiPengaduan" },
-          { title: "Layanan-Administrasi", href: "/dashboard/LayananAdministrasi" },
+          // Tambahkan prefix /pemda di semua link
+          { title: "Layanan-Pembangunan", href: "/pemda/dashboard/LayananPembangunan" },
+          { title: "Layanan-Informasi-Pengaduan", href: "/pemda/dashboard/LayananInformasiPengaduan" },
+          { title: "Layanan-Administrasi", href: "/pemda/dashboard/LayananAdministrasi" },
         ],
-      })
+      }]
     }
-    return items
+    return [] // Return array kosong jika bukan pemda
   }, [user])
 
-  const documentItems = React.useMemo(() => {
-    if (user?.role === "pemda" || user?.role === "opd") {
+    const documentItems = React.useMemo(() => {
+    if (user.role === "pemda") {
       return [{
         title: "Laporan",
         href: "#",
         icon: BarChart3,
         isActive: true,
         items: [
-          { title: "Layanan-Pembangunan", href: "/dashboard/LayananPembangunan/laporan" },
-          { title: "Layanan-Informasi-Pengaduan", href: "/dashboard/LayananInformasiPengaduan/laporan" },
-          { title: "Layanan-Administrasi", href: "/dashboard/LayananAdministrasi/laporan" },
+          // Tambahkan prefix /pemda di semua link
+          { title: "Layanan-Pembangunan", href: "/pemda/dashboard/LayananPembangunan/laporan" },
+          { title: "Layanan-Informasi-Pengaduan", href: "/pemda/dashboard/LayananInformasiPengaduan/laporan" },
+          { title: "Layanan-Administrasi", href: "/pemda/dashboard/LayananAdministrasi/laporan" },
         ],
       }]
     }
-    return []
+    return [] // Return array kosong jika bukan pemda
   }, [user])
 
-  const dashboardNav = [{
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: House,
-  }]
+  const opdNavItems = [
+    {
+      title: "Layanan Saya",
+      href: "/opd/dashboard/Layanan",
+      icon: BookOpenText,
+    },
+    {
+      title: "Pengajuan Pelayanan",
+      href: "/opd/dashboard/form",
+      icon: BookOpenText,
+    },
+  ]
 
-  // ✅ Ganti nama array jadi NavopdItems agar tidak bentrok dengan komponen Navopd
-   const NavopdItems = [
-     {
-    title: "Layanan Saya", // Contoh judul baru
-    href: "/dashboard/Layanan",
-    icon: BookOpenText,
-  },
-  {
-    title: "Pengajuan Pelayanan",
-    href: "/dashboard/form",
-    icon: BookOpenText,
-  },
- ]
 
   return (
     <Sidebar collapsible="icon" className="peer" {...props}>
@@ -105,9 +114,9 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent className="gap-0">
         <Navdashboard items={dashboardNav} />
-         {user.role === "opd" && <Navopd items={NavopdItems} />}
-        <NavMain items={navItems} />
-        {documentItems.length > 0 && <Navdocument items={documentItems} />}
+         {user.role === "pemda" && <NavMain items={navItems} />}
+        {user.role === "pemda" && <Navdocument items={documentItems} />}
+        {user.role === "opd" && <Navopd items={opdNavItems} />}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenuButton

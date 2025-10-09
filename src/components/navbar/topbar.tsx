@@ -8,7 +8,7 @@ export default function Topbar() {
 
   return (
     <div className="mt-4 w-full bg-teal-600 rounded-md border-b px-6 py-3 flex justify-between items-center">
-      <h1 className="text-xl font-bold text-white">Dashboard Bappeda</h1>
+      <h1 className="text-xl font-bold text-white">Dashboard Pemda</h1>
       <div className="flex gap-4 items-center">
         <select
           value={opd}

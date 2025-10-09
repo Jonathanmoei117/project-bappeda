@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+
 import {
   IconCreditCard,
   IconDotsVertical,
@@ -27,23 +27,40 @@ import {
 import Cookies from "js-cookie" // Import js-cookie
 import { useRouter } from "next/navigation" // Import useRouter
 
-export function NavUser({
-  user,
-}: {
- user: {
-    nama: string
-    jabatan: string
-    role: string
-  }
-}) {
+
+
+
+
+type User = {
+  nama: string
+  jabatan: string
+  role: "pemda" | "opd"
+  opd: string 
+}
+
+
+export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar()
    const router = useRouter() // Inisialisasi router
 
-  const handleLogout = () => {
-    Cookies.remove("user_data") // Hapus cookie
-    router.push("/login") // Redirect ke halaman login
-    router.refresh()
+  const handleLogout = async () => {
+    try {
+      // Langkah 1: Hubungi backend untuk menghapus cookie HttpOnly (pemda_token/opd_token)
+      await fetch("http://localhost:8080/api/logout", {
+        method: "POST",
+        credentials: "include", // Wajib agar cookie terkirim
+      })
+    } catch (error) {
+      console.error("Gagal menghubungi server logout:", error)
+    } finally {
+      // Langkah 2: Hapus cookie sisi client
+      Cookies.remove("user_info")
+
+      // Langkah 3: Arahkan ke halaman login dengan refresh penuh
+      window.location.href = "/login"
+    }
   }
+
 
 
   return (
@@ -60,7 +77,7 @@ export function NavUser({
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
                 <div className="flex flex-col truncate leading-tight">
                   <span className="truncate font-medium text-sm">{user.nama}</span>
-                 <span className="truncate text-xs text-muted-foreground">{user.jabatan}</span>
+                 <span className="truncate font-normal text-sm text-black">{user.opd}</span>
                 </div>
               </div>
               <IconDotsVertical className="ml-auto size-4" />
@@ -99,7 +116,7 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+             <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
                 Log out
             </DropdownMenuItem>

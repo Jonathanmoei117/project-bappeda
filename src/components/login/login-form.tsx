@@ -69,12 +69,13 @@ export function LoginForm({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setError("") // Reset error message
+    setError("")
     setStatus("submitting")
 
     try {
       const response = await fetch("http://localhost:8080/api/login", {
         method: "POST",
+        credentials: "include", 
         headers: {
           "Content-Type": "application/json",
         },
@@ -83,33 +84,36 @@ export function LoginForm({
 
       const data = await response.json()
 
-      if (!response.ok) {
-        throw new Error(data.error || "Login gagal")
-      }
-      console.log("Respons dari server setelah login:", data);
-      
- if (data && data.token){
-     setStatus("success")
-      Cookies.set("jwt_token", data.token, { expires: 1 });
-      Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 });
-       setTimeout(() => {
-        console.log("Mencoba mengarahkan ke /dashboard..."); 
-        window.location.href = "/dashboard";
-        console.log("Perintah router.push sudah dieksekusi."); 
-        router.refresh()
-      }, 1500)
- }else {
+      // [DIUBAH] Gunakan data.success dari backend sebagai penentu keberhasilan
+      if (response.ok && data.success && data.redirect) {
+        setStatus("success")
+
+        // [DIHAPUS] Kita tidak perlu lagi mengatur cookie token di sini.
+        // Cookies.set("jwt_token", data.token, { expires: 1 });
+        // Backend sudah melakukannya secara otomatis (HttpOnly cookie).
+
+        // [TETAP] Simpan info user ke cookie agar bisa ditampilkan di UI (misal: nama user)
+        Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 });
         
+        // [DIUBAH] Arahkan pengguna ke URL yang diberikan oleh backend.
+        // Gunakan router.push untuk navigasi yang lebih mulus di Next.js
+        setTimeout(() => {
+          router.push(data.redirect);
+          // router.refresh() mungkin tidak diperlukan, push saja sudah cukup.
+        }, 1500) // Beri jeda agar user melihat modal "Login Berhasil"
+
+      } else {
+        // [DIUBAH] Tangani error dari pesan yang dikirim backend
+        const errorMessage = data.message || "Terjadi kesalahan yang tidak diketahui.";
         setStatus("error");
-        setError("Respons dari server tidak mengandung token.");
+        setError(errorMessage);
         setTimeout(() => setStatus("idle"), 2000); 
       }
-     
-     
+      
     } catch (err: any) {
       setStatus("error")
-      setError(err.message)
-      setTimeout(() => setStatus("idle"), 1500)
+      setError("Tidak dapat terhubung ke server.") // Pesan error yang lebih jelas
+      setTimeout(() => setStatus("idle"), 2000)
     }
   }
   return (

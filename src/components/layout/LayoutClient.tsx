@@ -7,12 +7,12 @@ import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import Topbar from "@/components/navbar/topbar"
 import { SidebarTrigger } from "@/app/ui/sidebar"
 
-
-
+// [DIUBAH] Sesuaikan tipe User agar cocok dengan yang diharapkan oleh AppSidebar
 type User = {
   nama: string
   jabatan: string
-  role: string
+  role: "pemda" | "opd" // Ini akan menyelesaikan error TypeScript
+  opd: string
 }
 
 export default function LayoutClient({
@@ -26,20 +26,9 @@ export default function LayoutClient({
 }) {
   const pathname = usePathname()
 
-  // Daftar halaman yang tidak butuh Topbar (tetap berguna untuk role lain)
-  const hideTopbarRoutes = [
-    "/dashboard/LayananPembangunan/form",
-    "/dashboard/LayananInformasiPengaduan/form",
-    "/dashboard/LayananAdministrasi/form",
-  ]
+  // [DIUBAH] Perbaiki rute agar sesuai dengan struktur OPD
+  const showTopbar = user?.role !== 'opd'
 
-  const shouldHideForRoute = hideTopbarRoutes.includes(pathname)
-  
-  // DIUBAH: Kondisi untuk menampilkan Topbar
-  // Topbar hanya akan ditampilkan jika:
-  // 1. Rute saat ini BUKAN salah satu dari hideTopbarRoutes
-  // 2. DAN Peran user BUKAN 'opd'
-  const showTopbar = !shouldHideForRoute && user?.role !== "opd"
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
@@ -49,9 +38,9 @@ export default function LayoutClient({
 
         {/* Main Content */}
         <main className="flex-1 w-full min-h-screen bg-gray-100 flex flex-col">
-          {/* Header */}
+          {/* Header/Topbar */}
           {showTopbar && (
-            <header className="flex h-14 items-center gap-2 px-4">
+            <header className="flex h-14 items-center gap-2 px-4 ">
               <SidebarTrigger className="-ml-1" />
               <Topbar />
             </header>
