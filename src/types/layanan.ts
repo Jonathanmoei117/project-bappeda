@@ -8,7 +8,7 @@
  * Sesuai dengan struct `OPD` di Go.
  */
 export interface OPD {
-  id_opd: number; // Mapping dari ID bigserial
+  id_opd: number;
   nama_opd: string;
   alamat_opd: string;
 }
@@ -20,7 +20,7 @@ export interface OPD {
 export interface UserPemda {
   id_user_pemda: number;
   nama: string;
-  nip: string; // NIP unik
+  nip: string;
   jabatan: string;
   created_at: string; // time.Time
 }
@@ -49,14 +49,14 @@ export interface JenisPelayanan {
   id_jenis_pelayanan: number;
   id_opd: number;
   nama_standar: string;
-  waktu_pelayanan: string;
   biaya_tarif: string;
   produk_pelayanan: string;
-  sarana_prasarana: string;
+  fasilitas: string; // <-- DIUBAH dari sarana_prasarana
   jaminan_pelayanan: string;
   jaminan_keselamatan: string;
   evaluasi_kinerja: string;
   jumlah_pelaksana: number;
+  jangka_waktu: string; // <-- DITAMBAHKAN
   created_at: string; // time.Time
 
   // Relasi
@@ -86,7 +86,6 @@ export interface FormPengajuan {
   id_validator_pemda: number | null; // *uint di Go -> number | null
 
   // Atribut Transaksi
-  jenis_layanan: string; // Kategori: Pembangunan, Administrasi, atau Informasi
   judul_kegiatan: string;
   deskripsi: string;
   nama_pemohon: string;

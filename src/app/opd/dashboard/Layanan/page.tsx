@@ -8,6 +8,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 
+// LANGKAH 1: Impor tipe eksternal
+import { JenisPelayanan, OPD } from "@/types/layanan"; 
+
 // 🔹 Interface untuk cookie user
 interface UserCookie {
   id: number;
@@ -18,46 +21,32 @@ interface UserCookie {
   role: string;
 }
 
-// 🔹 Interface untuk JenisPelayanan
-interface JenisPelayanan {
-  id_opd: number;
-  nama_standar: string;
-  waktu_pelayanan: string;
-  biaya_tarif: string;
-  produk_pelayanan: string;
-  sarana_prasarana: string;
-  jaminan_pelayanan: string;
-  jaminan_keselamatan: string;
-  evaluasi_kinerja: string;
-  jumlah_pelaksana: number;
-}
+// LANGKAH 2: Buat tipe data khusus untuk form menggunakan Omit
+// Kita "membuang" properti yang tidak diisi melalui form.
+type JenisPelayananFormData = Omit<JenisPelayanan, 'id_jenis_pelayanan' | 'created_at' | 'opd'>;
 
 export default function LayananPage() {
-  const [formData, setFormData] = useState<JenisPelayanan>({
+  // LANGKAH 3: Gunakan tipe baru untuk state dan sesuaikan initial state
+  const [formData, setFormData] = useState<JenisPelayananFormData>({
     id_opd: 0,
     nama_standar: "",
-    waktu_pelayanan: "",
     biaya_tarif: "",
     produk_pelayanan: "",
-    sarana_prasarana: "",
+    fasilitas: "", 
     jaminan_pelayanan: "",
     jaminan_keselamatan: "",
     evaluasi_kinerja: "",
     jumlah_pelaksana: 0,
+    jangka_waktu: "",
   });
 
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
 
-  // Ambil data user dari cookies
+  // ... (useEffect, formatRupiah, handleChange tetap sama) ...
   useEffect(() => {
-    const token = Cookies.get("jwt_token");
     const userData = Cookies.get("user_info");
-
-    console.log("🟦 Token dari Cookies:", token);
-    console.log("🟦 User Info dari Cookies:", userData);
-
     if (userData) {
       try {
         const parsed: UserCookie = JSON.parse(userData);
@@ -70,25 +59,20 @@ export default function LayananPage() {
     }
   }, []);
 
-  // Fungsi format angka ke format rupiah
   const formatRupiah = (value: string) => {
     const numericValue = value.replace(/[^\d]/g, "");
     return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   };
-
-  // Handle input perubahan
+ 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-
-    // Format khusus biaya_tarif
     if (name === "biaya_tarif") {
       const formatted = formatRupiah(value);
       setFormData((prev) => ({ ...prev, [name]: formatted }));
       return;
     }
-
     setFormData((prev) => ({
       ...prev,
       [name]: name === "jumlah_pelaksana" ? Number(value) : value,
@@ -97,12 +81,13 @@ export default function LayananPage() {
 
   // Validasi form
   const validateForm = () => {
-    const requiredFields: (keyof JenisPelayanan)[] = [
+    // Sesuaikan dengan field yang ada di JenisPelayananFormData
+    const requiredFields: (keyof JenisPelayananFormData)[] = [
       "nama_standar",
-      "waktu_pelayanan",
+      "jangka_waktu",
       "biaya_tarif",
       "produk_pelayanan",
-      "sarana_prasarana",
+      "fasilitas",
       "jaminan_pelayanan",
       "jaminan_keselamatan",
       "evaluasi_kinerja",
@@ -125,34 +110,26 @@ export default function LayananPage() {
     return true;
   };
 
-  // Submit form
+  // ... (handleSubmit tetap sama) ...
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    const token = Cookies.get("jwt_token");
-    if (!token) {
-      toast.error("Token tidak ditemukan. Silakan login ulang.");
-      return;
-    }
-
+    if (!validateForm()) return;
+    setIsSubmitting(true);
     if (!formData.id_opd) {
       toast.error("ID OPD tidak ditemukan. Silakan login ulang.");
+      setIsSubmitting(false);
       return;
     }
-
-    console.log("📤 Data yang dikirim ke backend:", formData);
-
     try {
-      const res = await axios.post("http://localhost:8080/api/standar-pelayanan", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+      await axios.post("http://localhost:8080/api/standar-pelayanan", formData, {
+        withCredentials: true,
       });
-
-      console.log("✅ Respons server:", res.data);
+      toast.success("Data standar pelayanan berhasil disimpan!");
+      setIsSuccess(true);
+      setTimeout(() => {
+        setIsSuccess(false);
+      }, 2000);
     } catch (err: any) {
-      console.error("🟥 Error saat POST:", err.response?.data || err.message);
       toast.error(
         "Gagal menyimpan data. Server: " +
           (err.response?.data?.error || err.message)
@@ -162,16 +139,15 @@ export default function LayananPage() {
     }
   };
 
+
   return (
     <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 p-6 relative">
-      {/* ✅ Animasi sukses (centang di tengah layar) */}
       <AnimatePresence>
         {isSuccess && (
           <motion.div
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.5 }}
-            transition={{ duration: 0.5 }}
             className="absolute z-50 flex flex-col items-center justify-center bg-white/90 backdrop-blur-md rounded-full p-8 shadow-2xl"
           >
             <motion.div
@@ -197,13 +173,11 @@ export default function LayananPage() {
             Semua kolom bertanda <span className="text-red-500">*</span> wajib diisi.
           </p>
         </CardHeader>
-
         <CardContent>
           <form
             onSubmit={handleSubmit}
             className="grid grid-cols-1 md:grid-cols-2 gap-8"
           >
-            {/* ID OPD Info */}
             <div className="md:col-span-2 bg-gray-50 border rounded-lg p-3 text-sm text-gray-700 mb-2">
               🏢 <strong>ID OPD Aktif:</strong>{" "}
               <span className="text-gray-900">
@@ -215,7 +189,8 @@ export default function LayananPage() {
             <div className="space-y-4">
               {[
                 { label: "Nama Standar", name: "nama_standar" },
-                { label: "Waktu Pelayanan", name: "waktu_pelayanan" },
+                // { label: "Waktu Pelayanan", name: "waktu_pelayanan" }, // Dihapus sesuai interface baru
+                { label: "Jangka Waktu", name: "jangka_waktu" },
                 { label: "Biaya Tarif", name: "biaya_tarif" },
                 { label: "Produk Pelayanan", name: "produk_pelayanan" },
               ].map((item) => (
@@ -235,28 +210,12 @@ export default function LayananPage() {
                   />
                 </div>
               ))}
-
-              <div>
-                <label className="font-semibold text-gray-700">
-                  Jumlah Pelaksana <span className="text-red-500">*</span>
-                </label>
-                <input
-                  ref={(el) => {
-                    inputRefs.current["jumlah_pelaksana"] = el;
-                  }}
-                  type="number"
-                  name="jumlah_pelaksana"
-                  value={formData.jumlah_pelaksana}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 p-2 rounded-lg mt-1 focus:ring-2 focus:ring-black focus:border-black"
-                />
-              </div>
             </div>
 
             {/* Kolom kanan */}
             <div className="space-y-4">
               {[
-                { label: "Sarana & Prasarana", name: "sarana_prasarana" },
+                { label: "Fasilitas", name: "fasilitas" },
                 { label: "Jaminan Pelayanan", name: "jaminan_pelayanan" },
                 { label: "Jaminan Keselamatan", name: "jaminan_keselamatan" },
                 { label: "Evaluasi Kinerja", name: "evaluasi_kinerja" },
@@ -276,9 +235,23 @@ export default function LayananPage() {
                   />
                 </div>
               ))}
+              <div>
+                <label className="font-semibold text-gray-700">
+                  Jumlah Pelaksana <span className="text-red-500">*</span>
+                </label>
+                <input
+                  ref={(el) => {
+                    inputRefs.current["jumlah_pelaksana"] = el;
+                  }}
+                  type="number"
+                  name="jumlah_pelaksana"
+                  value={formData.jumlah_pelaksana}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 p-2 rounded-lg mt-1 focus:ring-2 focus:ring-black focus:border-black"
+                />
+              </div>
             </div>
 
-            {/* Tombol Submit */}
             <div className="md:col-span-2 flex justify-end pt-4">
               <Button
                 type="submit"

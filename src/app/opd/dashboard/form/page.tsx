@@ -24,85 +24,133 @@ import {
   SelectItem,
 } from "@/app/ui/select";
 
+// LANGKAH 1: Impor tipe data dari file terpusat
+import { FormPengajuan, JenisPelayanan } from "@/types/layanan";
+
+// LANGKAH 2: Buat tipe data khusus untuk form menggunakan Pick dari TypeScript
+// Kita hanya mengambil field yang perlu diisi oleh pengguna saat membuat pengajuan baru.
+type FormPengajuanData = Pick<
+  FormPengajuan,
+  | "id_jenis_pelayanan"
+  | "judul_kegiatan"
+  | "deskripsi"
+  | "nama_pemohon"
+  | "instansi_pemohon"
+  | "nip_pemohon"
+>;
+
+// Interface untuk data user dari cookie
+interface UserCookie {
+  id: number;
+  id_opd: number;
+}
+
 export default function FormPengajuanLayanan() {
-  const [form, setForm] = useState({
-    user_opd_id: "",
-    jenis_layanan: "",
-    nama_pengajuan: "",
-    deskripsi_pengajuan: "",
+  // LANGKAH 3: Gunakan tipe baru untuk state form
+  const [form, setForm] = useState<FormPengajuanData>({
+    id_jenis_pelayanan: 0,
+    judul_kegiatan: "",
+    deskripsi: "",
+    nama_pemohon: "",
+    instansi_pemohon: "",
+    nip_pemohon: "",
   });
 
-  const [layananList, setLayananList] = useState<
-    { id_jenis_pelayanan: number; nama_standar: string }[]
-  >([]);
+  const [layananList, setLayananList] = useState<JenisPelayanan[]>([]);
+  const [idUserOPD, setIdUserOPD] = useState<number | null>(null);
 
-  // Ambil data user dan daftar layanan dari API
   useEffect(() => {
-    const userDataCookie = Cookies.get("user_data");
+    // Ambil data user dan daftar layanan dari API
+    const userInfoCookie = Cookies.get("user_info"); // Sesuaikan dengan nama cookie Anda
 
-    if (userDataCookie) {
+
+    // Definisikan tipe untuk struktur respons API Anda
+      interface ApiResponse {
+        data: JenisPelayanan[];
+        message?: string;
+      }
+
+    if (userInfoCookie) {
       try {
-        const parsedData = JSON.parse(userDataCookie);
-        if (parsedData?.user?.id) {
-          const opdId = String(parsedData.user.id);
-          setForm((prev) => ({ ...prev, user_opd_id: opdId }));
+        const parsedData: UserCookie = JSON.parse(userInfoCookie);
+        if (parsedData?.id_opd) {
+          const opdId = parsedData.id_opd;
+          setIdUserOPD(parsedData.id); // Simpan ID user untuk dikirim
 
           const apiUrl =
             process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-
-          fetch(`${apiUrl}/jenis_pelayanan/opd/${opdId}`)
-            .then((res) => res.json())
-            .then((data) => {
-              if (Array.isArray(data)) {
-                setLayananList(
-                  data.filter(
-                    (item) =>
-                      item.id_jenis_pelayanan &&
-                      item.nama_standar &&
-                      item.nama_standar.trim() !== ""
-                  )
-                );
+          
+          // Fetch daftar layanan berdasarkan ID OPD user
+        axios.get<ApiResponse>(`${apiUrl}/standar-pelayanan/opd/${opdId}`, {
+            withCredentials: true, // PENTING: Untuk mengatasi error 401 Unauthorized
+          })
+            .then((response) => {
+              // Sekarang TypeScript tahu 'response.data' memiliki properti 'data'
+              if (Array.isArray(response.data.data)) {
+                setLayananList(response.data.data);
               }
             })
-            .catch((err) => console.error("❌ Gagal ambil daftar layanan:", err));
         }
       } catch (err) {
-        console.error("❌ Gagal parsing cookie user_data:", err);
+        console.error("❌ Gagal parsing cookie user:", err);
       }
     }
   }, []);
+  
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setForm(prev => ({ ...prev, [name]: value }));
+  };
+  
+  const handleSelectChange = (value: string) => {
+    setForm(prev => ({ ...prev, id_jenis_pelayanan: parseInt(value, 10) }));
+  };
 
-  // Fungsi submit dengan validasi
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Validasi semua field wajib terisi
+    if (!idUserOPD) {
+      toast.error("⚠️ Sesi berakhir. Silakan login ulang.");
+      return;
+    }
+
+    // Validasi field wajib
     if (
-      !form.jenis_layanan.trim() ||
-      !form.nama_pengajuan.trim() ||
-      !form.deskripsi_pengajuan.trim()
+      !form.id_jenis_pelayanan ||
+      !form.judul_kegiatan.trim() ||
+      !form.deskripsi.trim() ||
+      !form.nama_pemohon.trim() ||
+      !form.instansi_pemohon.trim()
     ) {
-      toast.error("⚠️ Semua field wajib diisi sebelum menyimpan!");
+      toast.error("⚠️ Semua kolom bertanda * wajib diisi!");
       return;
     }
 
     const apiUrl =
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+      
+    // Siapkan payload sesuai ekspektasi backend
+    const payload = {
+      ...form,
+      id_user_opd: idUserOPD,
+    };
 
     try {
-      await axios.post(`${apiUrl}/pengajuan`, form);
+      await axios.post(`${apiUrl}/pengajuan`, payload);
       toast.success("✅ Pengajuan berhasil disimpan!");
 
       // Reset form setelah sukses
-      setForm((prev) => ({
-        ...prev,
-        jenis_layanan: "",
-        nama_pengajuan: "",
-        deskripsi_pengajuan: "",
-      }));
+      setForm({
+        id_jenis_pelayanan: 0,
+        judul_kegiatan: "",
+        deskripsi: "",
+        nama_pemohon: "",
+        instansi_pemohon: "",
+        nip_pemohon: "",
+      });
     } catch (err: any) {
       console.error("❌ Gagal submit:", err);
-      toast.error("Gagal menyimpan pengajuan.");
+      toast.error(err.response?.data?.error || "Gagal menyimpan pengajuan.");
     }
   };
 
@@ -121,75 +169,104 @@ export default function FormPengajuanLayanan() {
             {/* JENIS LAYANAN */}
             <div className="space-y-2">
               <Label>
-                Jenis Layanan <span className="text-red-500">*</span>
+                Jenis Layanan (Standar) <span className="text-red-500">*</span>
               </Label>
               <Select
-                onValueChange={(value) =>
-                  setForm((prev) => ({ ...prev, jenis_layanan: value }))
-                }
-                value={form.jenis_layanan}
+                onValueChange={handleSelectChange}
+                value={String(form.id_jenis_pelayanan || "")}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Pilih jenis layanan" />
+                  <SelectValue placeholder="Pilih standar layanan yang tersedia" />
                 </SelectTrigger>
                 <SelectContent>
                   {layananList.length > 0 ? (
                     layananList.map((layanan) => (
                       <SelectItem
                         key={layanan.id_jenis_pelayanan}
-                        value={layanan.nama_standar}
+                        value={String(layanan.id_jenis_pelayanan)} // Kirim ID sebagai value
                       >
                         {layanan.nama_standar}
                       </SelectItem>
                     ))
                   ) : (
                     <SelectItem value="__none" disabled>
-                      Tidak ada layanan terdaftar
+                      Tidak ada layanan terdaftar untuk OPD Anda
                     </SelectItem>
                   )}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* NAMA PENGAJUAN */}
+            {/* JUDUL KEGIATAN */}
             <div className="space-y-2">
-              <Label htmlFor="nama_pengajuan">
-                Nama Pengajuan <span className="text-red-500">*</span>
+              <Label htmlFor="judul_kegiatan">
+                Judul Kegiatan <span className="text-red-500">*</span>
               </Label>
               <Input
-                id="nama_pengajuan"
-                name="nama_pengajuan"
-                placeholder="Masukkan nama pengajuan"
-                value={form.nama_pengajuan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    nama_pengajuan: e.target.value,
-                  }))
-                }
-                required
+                id="judul_kegiatan"
+                name="judul_kegiatan"
+                placeholder="Contoh: Pengajuan Izin Pembangunan Gedung Baru"
+                value={form.judul_kegiatan}
+                onChange={handleInputChange}
               />
             </div>
 
             {/* DESKRIPSI */}
             <div className="space-y-2">
-              <Label htmlFor="deskripsi_pengajuan">
-                Deskripsi Pengajuan <span className="text-red-500">*</span>
+              <Label htmlFor="deskripsi">
+                Deskripsi <span className="text-red-500">*</span>
               </Label>
               <Textarea
-                id="deskripsi_pengajuan"
-                name="deskripsi_pengajuan"
-                placeholder="Tuliskan deskripsi pengajuan..."
-                value={form.deskripsi_pengajuan}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    deskripsi_pengajuan: e.target.value,
-                  }))
-                }
-                required
+                id="deskripsi"
+                name="deskripsi"
+                placeholder="Jelaskan secara singkat mengenai kegiatan yang diajukan..."
+                value={form.deskripsi}
+                onChange={handleInputChange}
               />
             </div>
+            
+            {/* NAMA PEMOHON */}
+            <div className="space-y-2">
+              <Label htmlFor="nama_pemohon">
+                Nama Pemohon <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="nama_pemohon"
+                name="nama_pemohon"
+                placeholder="Nama perorangan atau nama institusi"
+                value={form.nama_pemohon}
+                onChange={handleInputChange}
+              />
+            </div>
+
+            {/* INSTANSI PEMOHON */}
+            <div className="space-y-2">
+              <Label htmlFor="instansi_pemohon">
+                Instansi Pemohon <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="instansi_pemohon"
+                name="instansi_pemohon"
+                placeholder="Contoh: Pribadi, Swasta, Pemerintah"
+                value={form.instansi_pemohon}
+                onChange={handleInputChange}
+              />
+            </div>
+
+            {/* NIP PEMOHON (Opsional) */}
+            <div className="space-y-2">
+              <Label htmlFor="nip_pemohon">
+                NIP Pemohon (Jika ada)
+              </Label>
+              <Input
+                id="nip_pemohon"
+                name="nip_pemohon"
+                placeholder="Masukkan NIP jika pemohon adalah ASN"
+                value={form.nip_pemohon || ""}
+                onChange={handleInputChange}
+              />
+            </div>
+
           </CardContent>
 
           <CardFooter className="flex justify-end">
