@@ -68,14 +68,8 @@ export function AppSidebar({
     if (user.role === "pemda") {
       return [{
         title: "Laporan",
-        href: "#",
+        href: "/pemda/dashboard/laporan",
         icon: BarChart3,
-        isActive: true,
-        items: [
-          { title: "Layanan-Pembangunan", href: "/pemda/dashboard/LayananPembangunan/laporan" },
-          { title: "Layanan-Informasi-Pengaduan", href: "/pemda/dashboard/LayananInformasiPengaduan/laporan" },
-          { title: "Layanan-Administrasi", href: "/pemda/dashboard/LayananAdministrasi/laporan" },
-        ],
       }]
     }
     return []
@@ -168,7 +162,7 @@ export function AppSidebar({
                 <div className="h-[1px] flex-1 bg-gradient-to-r from-violet-400/50 to-transparent" />
               </div>
               <div className="space-y-1">
-                <Navdocument items={documentItems} />
+                <Navdashboard items={documentItems} />
               </div>
             </div>
           </>

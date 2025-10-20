@@ -41,12 +41,27 @@ export default function LayananPage() {
 
   const [jenisPelayanan, setJenisPelayanan] = useState<JenisPelayanan[]>([]);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [isDuplicate, setIsDuplicate] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string>("");
   const inputRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
 
   const apiUrl = "http://localhost:8080/api";
 
+  // Fetch data jenis pelayanan dari server
+  const fetchJenisPelayanan = async () => {
+    try {
+      const res = await axios.get<ApiResponse<JenisPelayanan[]>>(
+        `${apiUrl}/jenis-pelayanan`
+      );
+      setJenisPelayanan(res.data.data);
+      return res.data.data;
+    } catch (err) {
+      toast.error("Gagal memuat data jenis pelayanan");
+      return [];
+    }
+  };
+
+  // Load user data dari cookie
   useEffect(() => {
     const userData = Cookies.get("user_info");
     if (userData) {
@@ -61,11 +76,9 @@ export default function LayananPage() {
     }
   }, []);
 
+  // Load data jenis pelayanan saat component mount
   useEffect(() => {
-    axios
-      .get<ApiResponse<JenisPelayanan[]>>(`${apiUrl}/jenis-pelayanan`)
-      .then((res) => setJenisPelayanan(res.data.data))
-      .catch(() => toast.error("Gagal memuat data jenis pelayanan"));
+    fetchJenisPelayanan();
   }, []);
 
   const formatRupiah = (value: string) => {
@@ -86,7 +99,8 @@ export default function LayananPage() {
     }));
   };
 
-  const validateForm = () => {
+  // Validasi form dengan data terbaru dari server
+  const validateFormWithData = (dataList: JenisPelayanan[]): boolean => {
     const requiredFields: (keyof JenisPelayananFormData)[] = [
       "nama_standar",
       "jangka_waktu",
@@ -98,6 +112,7 @@ export default function LayananPage() {
       "evaluasi_kinerja",
     ];
 
+    // Cek field wajib diisi
     for (const field of requiredFields) {
       if (!formData[field] || formData[field].toString().trim() === "") {
         toast.error(`Kolom "${field.replace(/_/g, " ")}" wajib diisi!`);
@@ -106,19 +121,36 @@ export default function LayananPage() {
       }
     }
 
+    // Cek jumlah pelaksana
     if (formData.jumlah_pelaksana <= 0) {
       toast.error("Jumlah pelaksana wajib lebih dari 0!");
       inputRefs.current["jumlah_pelaksana"]?.focus();
       return false;
     }
 
+    // Cek duplikasi nama standar untuk OPD yang sama
+    const isDuplicate = dataList.some(
+      (item) =>
+        item.nama_standar.toLowerCase().trim() === formData.nama_standar.toLowerCase().trim() &&
+        item.id_opd === formData.id_opd
+    );
+
+    if (isDuplicate) {
+      const errorMsg = `Standar pelayanan dengan nama "${formData.nama_standar}" sudah terdaftar untuk OPD Anda. Silakan gunakan nama yang berbeda.`;
+      setDuplicateError(errorMsg);
+      toast.error(errorMsg);
+      inputRefs.current["nama_standar"]?.focus();
+      return false;
+    }
+
+    setDuplicateError("");
     return true;
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!validateForm()) return;
     setIsSubmitting(true);
+    setDuplicateError("");
 
     if (!formData.id_opd) {
       toast.error("ID OPD tidak ditemukan. Silakan login ulang.");
@@ -126,16 +158,11 @@ export default function LayananPage() {
       return;
     }
 
-    const isDuplicateData = jenisPelayanan.some(
-      (item) =>
-        item.nama_standar.toLowerCase() === formData.nama_standar.toLowerCase() &&
-        item.id_opd === formData.id_opd
-    );
+    // Fetch data terbaru sebelum validasi
+    const latestData = await fetchJenisPelayanan();
 
-    if (isDuplicateData) {
-      setIsDuplicate(true);
-      setTimeout(() => setIsDuplicate(false), 2000);
-      toast.error("Data serupa sudah ada sebelumnya!");
+    // Validasi form dengan data terbaru
+    if (!validateFormWithData(latestData)) {
       setIsSubmitting(false);
       return;
     }
@@ -146,6 +173,24 @@ export default function LayananPage() {
       });
       toast.success("Data standar pelayanan berhasil disimpan!");
       setIsSuccess(true);
+
+      // Reset form
+      setFormData((prev) => ({
+        ...prev,
+        nama_standar: "",
+        biaya_tarif: "",
+        produk_pelayanan: "",
+        fasilitas: "",
+        jaminan_pelayanan: "",
+        jaminan_keselamatan: "",
+        evaluasi_kinerja: "",
+        jumlah_pelaksana: 0,
+        jangka_waktu: "",
+      }));
+
+      // Refresh data jenis pelayanan
+      await fetchJenisPelayanan();
+
       setTimeout(() => setIsSuccess(false), 2000);
     } catch (err: any) {
       toast.error("Gagal menyimpan data. " + (err.response?.data?.error || err.message));
@@ -156,9 +201,9 @@ export default function LayananPage() {
 
   return (
     <div className="min-h-screen flex justify-center items-center p-4 bg-white">
-      {/* Success/Error Overlay */}
+      {/* Success Overlay */}
       <AnimatePresence>
-        {(isSuccess || isDuplicate) && (
+        {isSuccess && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -175,15 +220,9 @@ export default function LayananPage() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center ${
-                  isSuccess ? "bg-white" : "bg-white"
-                }`}
+                className="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center bg-white"
               >
-                {isSuccess ? (
-                  <Check className="w-12 h-12 text-black" strokeWidth={3} />
-                ) : (
-                  <X className="w-12 h-12 text-black" strokeWidth={3} />
-                )}
+                <Check className="w-12 h-12 text-black" strokeWidth={3} />
               </motion.div>
               <motion.h2
                 initial={{ y: 20, opacity: 0 }}
@@ -191,7 +230,7 @@ export default function LayananPage() {
                 transition={{ delay: 0.3 }}
                 className="text-3xl font-bold text-white mb-2"
               >
-                {isSuccess ? "Berhasil Disimpan" : "Data Duplikat"}
+                Berhasil Disimpan
               </motion.h2>
               <motion.p
                 initial={{ y: 20, opacity: 0 }}
@@ -199,9 +238,7 @@ export default function LayananPage() {
                 transition={{ delay: 0.4 }}
                 className="text-gray-300"
               >
-                {isSuccess
-                  ? "Data pelayanan telah tersimpan"
-                  : "Standar pelayanan sudah terdaftar"}
+                Data pelayanan telah tersimpan
               </motion.p>
             </motion.div>
           </motion.div>
@@ -242,6 +279,20 @@ export default function LayananPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Error Message untuk Duplikasi */}
+              {duplicateError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="border-2 border-red-500 bg-red-50 p-4 rounded"
+                >
+                  <p className="text-red-700 font-semibold flex items-center gap-2">
+                    <X className="w-5 h-5" />
+                    {duplicateError}
+                  </p>
+                </motion.div>
+              )}
 
               {/* Input Fields Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

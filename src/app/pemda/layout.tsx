@@ -1,4 +1,3 @@
-// src/app/opd/layout.tsx
 import LayoutClient from "@/components/layout/LayoutClient";
 import { cookies } from "next/headers";
 
