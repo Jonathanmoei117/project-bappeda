@@ -1,4 +1,4 @@
-import { Content } from "@/components/content/content";
+import { FormPemohon } from "@/components/content/content";
 import HeroSection from "@/components/hero/HeroSection";
 import Navbar from "@/components/navbar/Navbar"
 import Footer from "@/components/footer/footer"
@@ -8,7 +8,7 @@ export default function HomePage() {
     <>
       <Navbar />
       <HeroSection />
-      <Content />
+      <FormPemohon />
       <Footer />
     </>
   );
