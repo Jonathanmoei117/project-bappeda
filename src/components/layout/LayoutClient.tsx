@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { SidebarProvider } from "@/app/ui/sidebar"
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import Topbar from "@/components/navbar/topbar"
-import { SidebarTrigger } from "@/app/ui/sidebar"
+
 
 // [DIUBAH] Sesuaikan tipe User agar cocok dengan yang diharapkan oleh AppSidebar
 type User = {
@@ -35,17 +35,14 @@ export default function LayoutClient({
       <div className="flex w-full min-h-screen">
         {/* Sidebar */}
         <AppSidebar user={user} />
-
         {/* Main Content */}
         <main className="flex-1 w-full min-h-screen bg-gray-100 flex flex-col">
           {/* Header/Topbar */}
           {showTopbar && (
-            <header className="flex h-14 items-center gap-2 px-4 ">
-              <SidebarTrigger className="-ml-1" />
+            <header className="sticky top-0 z-40 bg-white shadow-sm transition-all">
               <Topbar />
             </header>
           )}
-
           {/* Konten Halaman */}
           <div className="flex-1 p-4">{children}</div>
         </main>

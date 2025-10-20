@@ -156,7 +156,7 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, state, openMobile } = useSidebar()
 
   if (collapsible === "none") {
     return (
@@ -173,7 +173,6 @@ function Sidebar({
     )
   }
 
-
   return (
     <div
       className="group peer text-sidebar-foreground hidden md:block"
@@ -183,7 +182,7 @@ function Sidebar({
       data-side={side}
       data-slot="sidebar"
     >
-      {/* This is what handles the sidebar gap on desktop */}
+      {/* Sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
@@ -202,7 +201,6 @@ function Sidebar({
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-          // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
@@ -210,10 +208,18 @@ function Sidebar({
         )}
         {...props}
       >
+        {/* 🎨 Bagian ini yang diubah untuk gradasi */}
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="bg-teal-600 group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
+          className={cn(
+            "bg-gradient-to-br from-blue-800 to-sky-400 text-white",
+            "group-data-[variant=floating]:border-sidebar-border",
+            "flex h-full w-full flex-col",
+            "group-data-[variant=floating]:rounded-lg",
+            "group-data-[variant=floating]:border",
+            "group-data-[variant=floating]:shadow-sm"
+          )}
         >
           {children}
         </div>
@@ -221,6 +227,7 @@ function Sidebar({
     </div>
   )
 }
+
 
 function SidebarTrigger({
   className,
