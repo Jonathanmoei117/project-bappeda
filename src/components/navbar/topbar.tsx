@@ -1,40 +1,48 @@
+// app/ui/topbar.tsx (atau di mana pun file Anda berada)
 "use client";
-
 import { useState } from "react";
+import { Menu, LayoutGrid } from "lucide-react"; // Impor ikon baru
+import { SidebarTrigger } from "@/app/ui/sidebar";
+import Search from "@/components/search/search";
+import { OpdCombobox } from "@/components/search/combobox"; // <-- 1. Impor Combobox
+import { Button } from "@/app/ui/button"; // <-- 2. Impor Button
+import { useLayananStore } from "@/types/layananStore"; // <-- 3. Impor Store
 
 export default function Topbar() {
-  const [opd, setOpd] = useState("");
-  const [tahun, setTahun] = useState("");
+  const [search, setSearch] = useState("");
+  // Ambil fungsi 'toggle' dari global store
+  const toggleTableVisibility = useLayananStore((state) => state.toggleTableVisibility);
 
   return (
-    <div className="mt-4 w-full bg-teal-600 rounded-md border-b px-6 py-3 flex justify-between items-center">
-      <h1 className="text-xl font-bold text-white">Dashboard Pemda</h1>
-      <div className="flex gap-4 items-center">
-        <select
-          value={opd}
-          onChange={(e) => setOpd(e.target.value)}
-          className="border p-2 rounded bg-teal-600 text-white"
-        >
-          <option value="">Pilih OPD</option>
-          <option value="dinas1">Dinas Pendidikan</option>
-          <option value="dinas2">Dinas Kesehatan</option>
-          <option value="dinas3">Dinas PU</option>
-        </select>
+    <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">
+      <div className="flex items-center gap-3">
+        {/* Tombol buka/tutup sidebar */}
+        <SidebarTrigger className="p-2 rounded hover:bg-gray-100">
+          <Menu className="w-5 h-5" />
+        </SidebarTrigger>
 
-        <select
-          value={tahun}
-          onChange={(e) => setTahun(e.target.value)}
-          className="border p-2 rounded bg-teal-600 text-white"
-        >
-          <option value="">Pilih Tahun</option>
-          <option value="2024">2024</option>
-          <option value="2025">2025</option>
-          <option value="2026">2026</option>
-        </select>
+        {/* Search */}
+        <Search
+          placeholder="Cari sesuatu..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
-        <button className="px-4 py-2 rounded bg-teal-600 border text-white hover:bg-white hover:text-black transition">
-          Aktifasi
-        </button>
+      {/* Bagian Kanan Topbar */}
+      <div className="flex items-center gap-4">
+        {/* ✅ Combobox OPD baru Anda */}
+        <OpdCombobox />
+
+        {/* ✅ Tombol Aktivasi baru Anda */}
+        <Button
+          variant="outline"
+          onClick={toggleTableVisibility} // <-- 4. Panggil fungsi global
+        >
+          <LayoutGrid className="w-4 h-4 mr-2" />
+          Aktikan
+        </Button>
+        {/* Anda mungkin juga memiliki UserAvatar/Profil di sini */}
       </div>
     </div>
   );
