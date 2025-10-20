@@ -3,21 +3,34 @@ import Image from "next/image"
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center p-6 md:p-10">
-      {/* ✅ Background pakai Next.js Image */}
-      <Image
-        src="/bpd/coba.png" // ganti dengan path gambar kamu
-        alt="Background"
-        fill
-        priority
-        className="object-cover blur-xs" // ✅ cover + blur
-      />
-      {/* Overlay supaya teks/form tetap terbaca */}
-      <div className="absolute inset-0 bg-black/40" />
-      {/* Content */}
-      <div className="relative z-10 w-full max-w-sm md:max-w-3xl">
-        <LoginForm />
+    <div className="flex h-screen w-full overflow-hidden bg-white dark:bg-gray-900">
+      {/* ==== BAGIAN KIRI (Gambar & Deskripsi) ==== */}
+      <div className="hidden lg:flex relative w-3/5">
+        <Image
+          src="/bpd/blibli.png"
+          alt="Background"
+          fill
+          className="object-cover"
+          priority
+        />
+        <div className="absolute inset-0 bg-gray-900/70 flex flex-col justify-center px-16">
+          <h1 className="text-4xl font-bold text-white mb-4">
+            Sistem Informasi BPD
+          </h1>
+          <p className="text-gray-200 text-lg leading-relaxed max-w-md">
+            Selamat datang di portal internal BPD Kota Madiun. Silakan login untuk
+            melanjutkan akses ke sistem layanan.
+          </p>
+        </div>
+      </div>
+
+      {/* ==== BAGIAN KANAN (Form Login) ==== */}
+      <div className="flex w-full lg:w-2/5 items-center justify-center p-6 bg-white dark:bg-gray-900">
+        <div className="w-full max-w-md">
+          <LoginForm />
+        </div>
       </div>
     </div>
+
   )
 }

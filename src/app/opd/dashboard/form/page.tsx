@@ -162,24 +162,15 @@ export default function FormPengajuanLayanan() {
 
     const apiUrl =
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-
-    const formData = new FormData();
-    formData.append("id_jenis_pelayanan", String(form.id_jenis_pelayanan));
-    formData.append("judul_kegiatan", form.judul_kegiatan);
-    formData.append("deskripsi", form.deskripsi);
-    formData.append("tanggal_mulai", form.tanggal_mulai);
-    formData.append("tanggal_selesai", form.tanggal_selesai);
-    formData.append("nama_pemohon", form.nama_pemohon);
-    formData.append("instansi_pemohon", form.instansi_pemohon);
-    if (form.nip_pemohon) formData.append("nip_pemohon", form.nip_pemohon);
-    formData.append("id_user_opd", String(idUserOPD));
-    formData.append("file", fileBerkas);
+      
+    // Siapkan payload sesuai ekspektasi backend
+    const payload = {
+      ...form,
+      id_user_opd: idUserOPD,
+    };
 
     try {
-      await axios.post(`${apiUrl}/pengajuan`, formData, {
-        withCredentials: true,
-      });
-
+      await axios.post(`${apiUrl}/pengajuan`, payload);
       toast.success("✅ Pengajuan berhasil disimpan!");
       setIsSuccess(true);
 
