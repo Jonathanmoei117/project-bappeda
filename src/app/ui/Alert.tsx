@@ -62,3 +62,4 @@ export const AlertQuestion2 = (
       reverseButtons: true,
     });
 }
+

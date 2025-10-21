@@ -32,22 +32,31 @@ export default function LayoutClient({
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <div className="flex w-full min-h-screen">
-        {/* Sidebar */}
-        <AppSidebar user={user} />
-        {/* Main Content */}
-        <main className="flex-1 w-full min-h-screen bg-gray-100 flex flex-col">
-          {/* Header/Topbar */}
+      <div className="fixed inset-0 flex">
+        <aside className="sticky top-0 h-screen">
+          <AppSidebar user={user} />
+        </aside>
+        <div className="relative flex flex-col flex-1">
+          {/* ==== TOPBAR ==== */}
           {showTopbar && (
-            <header className="sticky top-0 z-40 bg-white shadow-sm transition-all">
+            <header className="sticky top-0 z-40  text-black shadow">
               <Topbar />
             </header>
           )}
-          {/* Konten Halaman */}
-          <div className="flex-1 p-4">{children}</div>
-        </main>
+          {/* ==== MAIN CONTENT ==== */}
+          <main className="relative flex-1 overflow-y-auto">
+            <div className="absolute inset-0 flex flex-col -z-10">
+              <div className="sticky top-0 h-1/2 bg-slate-900" />
+              <div className="flex-1 bg-white" />
+            </div>
+            <div className="relative z-10 p-4 sm:p-6 lg:p-8">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </SidebarProvider>
+
   )
 }
 

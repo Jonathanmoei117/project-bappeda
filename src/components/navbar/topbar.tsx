@@ -1,27 +1,42 @@
-// app/ui/topbar.tsx (atau di mana pun file Anda berada)
 "use client";
+
 import { useState } from "react";
-import { Menu, LayoutGrid } from "lucide-react"; // Impor ikon baru
+import { Menu, SquareCheck } from "lucide-react";
 import { SidebarTrigger } from "@/app/ui/sidebar";
 import Search from "@/components/search/search";
-import { OpdCombobox } from "@/components/search/combobox"; // <-- 1. Impor Combobox
-import { Button } from "@/app/ui/button"; // <-- 2. Impor Button
-import { useLayananStore } from "@/types/layananStore"; // <-- 3. Impor Store
+import { OpdCombobox } from "@/components/search/combobox";
+import { Button } from "@/app/ui/button";
+import { useLayananStore } from "@/types/layananStore";
+import { AlertNotification } from "@/app/ui/Alert"; // Impor SweetAlert Anda
 
 export default function Topbar() {
   const [search, setSearch] = useState("");
-  // Ambil fungsi 'toggle' dari global store
-  const toggleTableVisibility = useLayananStore((state) => state.toggleTableVisibility);
+  
+  // Ambil state dan action dari global store
+  const { selectedOpd, toggleTableVisibility } = useLayananStore();
+
+  const handleAktivasiClick = () => {
+    // Cek apakah OPD sudah dipilih sebelum mengaktifkan
+    if (!selectedOpd) {
+      AlertNotification(
+        "Peringatan",
+        "Silakan pilih OPD terlebih dahulu sebelum mengaktifkan tabel.",
+        "warning",
+        2500, // Tampilkan selama 2.5 detik
+        false
+      );
+      return; // Hentikan fungsi jika belum ada OPD
+    }
+    // Jika sudah ada OPD, toggle visibilitas tabel
+    toggleTableVisibility();
+  };
 
   return (
     <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">
       <div className="flex items-center gap-3">
-        {/* Tombol buka/tutup sidebar */}
         <SidebarTrigger className="p-2 rounded hover:bg-gray-100">
           <Menu className="w-5 h-5" />
         </SidebarTrigger>
-
-        {/* Search */}
         <Search
           placeholder="Cari sesuatu..."
           value={search}
@@ -29,20 +44,15 @@ export default function Topbar() {
         />
       </div>
 
-      {/* Bagian Kanan Topbar */}
       <div className="flex items-center gap-4">
-        {/* ✅ Combobox OPD baru Anda */}
         <OpdCombobox />
-
-        {/* ✅ Tombol Aktivasi baru Anda */}
         <Button
           variant="outline"
-          onClick={toggleTableVisibility} // <-- 4. Panggil fungsi global
+          onClick={handleAktivasiClick} // Gunakan handler yang baru
         >
-          <LayoutGrid className="w-4 h-4 mr-2" />
-          Aktikan
+          <SquareCheck className="w-4 h-4 mr-2" />
+          Aktifkan
         </Button>
-        {/* Anda mungkin juga memiliki UserAvatar/Profil di sini */}
       </div>
     </div>
   );

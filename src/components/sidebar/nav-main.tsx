@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation"; // <-- 1. Impor hook
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { LucideIcon } from "lucide-react";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/app/ui/collapsible";
+
 import {
   SidebarGroup,
   SidebarGroupLabel,
