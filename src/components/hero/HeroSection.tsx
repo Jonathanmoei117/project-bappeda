@@ -17,10 +17,45 @@ export default function HeroSection() {
     return () => clearInterval(interval);
   }, [images.length]);
 
+  // Efek mengetik dengan transisi antar kalimat
+  const messages = [
+    "Selamat datang di Laman Resmi Pemerintah Kota Madiun",
+    "Bersama Membangun Kota Pendekar yang Maju dan Sejahtera",
+    "Transparan, Inovatif, dan Melayani Masyarakat",
+  ];
+
+  const [text, setText] = useState("");
+  const [msgIndex, setMsgIndex] = useState(0);
+  const [charIndex, setCharIndex] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const currentMessage = messages[msgIndex];
+
+    if (charIndex < currentMessage.length) {
+      const typingTimeout = setTimeout(() => {
+        setText((prev) => prev + currentMessage.charAt(charIndex));
+        setCharIndex(charIndex + 1);
+      }, 80);
+      return () => clearTimeout(typingTimeout);
+    } else {
+      const pauseTimeout = setTimeout(() => {
+        setIsVisible(false); // hilang sebentar
+        setTimeout(() => {
+          setText("");
+          setCharIndex(0);
+          setMsgIndex((prev) => (prev + 1) % messages.length);
+          setIsVisible(true);
+        }, 500); // jeda sebelum mulai mengetik lagi
+      }, 2000); // jeda setelah selesai mengetik
+      return () => clearTimeout(pauseTimeout);
+    }
+  }, [charIndex, msgIndex, messages]);
+
   return (
     <section className="relative w-full overflow-hidden">
-      {/* Gambar slider - TINGGI DISESUAIKAN */}
-      <div className="relative w-full h-[40rem] lg:h-[50rem]"> 
+      {/* Gambar slider */}
+      <div className="relative w-full h-[40rem] lg:h-[50rem]">
         {images.map((src, index) => (
           <div
             key={index}
@@ -40,10 +75,16 @@ export default function HeroSection() {
 
         {/* Overlay teks */}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center bg-black/40">
-          <h1 className="text-4xl font-bold text-white uppercase md:text-6xl">
-            HERO HEADER
+          <h1
+            className={`text-3xl md:text-5xl font-bold text-white uppercase transition-opacity duration-500 ${
+              isVisible ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            {text}
           </h1>
-          <p className="mt-4 text-lg text-white">The best in town.</p>
+          <p className="mt-4 text-lg text-white">
+            Pemerintah Kota Madiun — Kota Pendekar yang Berdaya dan Berkarya.
+          </p>
         </div>
       </div>
     </section>

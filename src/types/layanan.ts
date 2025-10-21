@@ -73,6 +73,25 @@ export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 // TIPE TRANSAKSI UTAMA (TUNGGAL)
 // ==============================================================================
 
+export interface FormPemohon {
+  id_form_pemohon: number;
+  id_user_opd_input: number;
+  id_opd: number; // Relasi baru
+
+  // --- Data Pemohon ---
+  nama_lengkap: string;
+  nik: string;
+  alamat: string | null;
+  nomor_hp: string | null;
+  email: string | null;
+
+  created_at: string; // time.Time
+
+  // Relasi
+  user_opd_input: UserOPD;
+  opd: OPD;
+}
+
 /**
  * FormPengajuan merepresentasikan tabel transaksi utama untuk semua pengajuan layanan.
  * Sesuai dengan struct `FormPengajuan` di Go.

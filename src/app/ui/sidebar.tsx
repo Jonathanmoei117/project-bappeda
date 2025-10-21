@@ -4,6 +4,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
+import Image from "next/image";
 
 import { useMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -152,12 +153,13 @@ function Sidebar({
   children,
   ...props
 }: React.ComponentProps<"div"> & {
-  side?: "left" | "right"
-  variant?: "sidebar" | "floating" | "inset"
-  collapsible?: "offcanvas" | "icon" | "none"
+  side?: "left" | "right";
+  variant?: "sidebar" | "floating" | "inset";
+  collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile } = useSidebar()
+  const { isMobile, state, openMobile } = useSidebar();
 
+  // ✅ Kalau sidebar tidak bisa dikompres (non-collapsible)
   if (collapsible === "none") {
     return (
       <div
@@ -170,7 +172,7 @@ function Sidebar({
       >
         {children}
       </div>
-    )
+    );
   }
 
   return (
@@ -194,6 +196,7 @@ function Sidebar({
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         )}
       />
+
       <div
         data-slot="sidebar-container"
         className={cn(
@@ -208,26 +211,37 @@ function Sidebar({
         )}
         {...props}
       >
-        {/* 🎨 Bagian ini yang diubah untuk gradasi */}
+        {/* 🎨 Background Sidebar dengan gambar */}
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
           className={cn(
-            "bg-gradient-to-br from-blue-800 to-sky-400 text-white",
-            "group-data-[variant=floating]:border-sidebar-border",
-            "flex h-full w-full flex-col",
+            "relative flex h-full w-full flex-col overflow-hidden",
             "group-data-[variant=floating]:rounded-lg",
-            "group-data-[variant=floating]:border",
-            "group-data-[variant=floating]:shadow-sm"
+            "group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
           )}
         >
-          {children}
+          {/* Gambar latar belakang */}
+          <Image
+            src="/bpd/jojo.png"
+            alt="Sidebar Background"
+            fill
+            className="object-cover object-center absolute inset-0 z-0"
+            priority
+          />
+
+          {/* Lapisan transparan agar teks tetap terbaca */}
+          <div className="absolute inset-0 bg-black/40 z-10" />
+
+          {/* Konten Sidebar */}
+          <div className="relative z-20 text-white flex flex-col h-full">
+            {children}
+          </div>
         </div>
       </div>
     </div>
-  )
+  );
 }
-
 
 function SidebarTrigger({
   className,
