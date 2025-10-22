@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Table, Columns } from "@/components/table/table"; // Impor Table dan Columns
+import { Table, Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertCircle, ShieldCheck, Clock, LayoutGrid } from "lucide-react";
+// ASUMSI: Import Card dan komponen terkait dari library UI Anda
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/app/ui/card";
+import { Skeleton } from "@/app/ui/skeleton"; // ASUMSI: Import Skeleton untuk loading
 
 const apiUrl =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
@@ -54,17 +57,41 @@ const columns: Columns<JenisPelayanan>[] = [
   },
 ];
 
+// Komponen Skeleton untuk simulasi loading biru
+const LoadingSkeleton = () => (
+  <div className="space-y-2 mt-4">
+    <Skeleton className="h-4 w-3/4 bg-blue-200" />
+    <Skeleton className="h-4 w-full bg-blue-200" />
+    <Skeleton className="h-4 w-5/6 bg-blue-200" />
+    <Skeleton className="h-4 w-full bg-blue-200" />
+    <Skeleton className="h-4 w-2/3 bg-blue-200" />
+  </div>
+);
+
 export default function LayananPage() {
-  // Ambil state dari global store
   const { isTableVisible, selectedOpd } = useLayananStore();
   
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true); // State untuk loading 3 detik
+
+  // Efek untuk loading 3 detik di awal
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setInitialLoading(false);
+    }, 3000); // Setel 3 detik
+
+    return () => clearTimeout(timer); // Cleanup timer
+  }, []);
 
   // Efek untuk mengambil data saat tabel diaktifkan dan OPD dipilih
   useEffect(() => {
     async function fetchLayananData() {
-      if (!selectedOpd) return; // Jangan lakukan apa-apa jika tidak ada OPD
+      // Hanya fetch jika isTableVisible true dan selectedOpd ada
+      if (!isTableVisible || !selectedOpd) {
+        setLayananData([]);
+        return;
+      }
 
       setIsLoading(true);
       try {
@@ -77,52 +104,58 @@ export default function LayananPage() {
         if (!response.ok) {
           throw new Error("Gagal mengambil data standar layanan");
         }
-        // GORM mungkin mengembalikan `null` jika tidak ada data, bukan array kosong.
         const result = await response.json();
-        setLayananData(result.data || []); // Pastikan selalu array
+        setLayananData(result.data || []);
       } catch (error) {
         console.error(error);
-        setLayananData([]); // Kosongkan data jika error
+        setLayananData([]);
       } finally {
         setIsLoading(false);
       }
     }
 
-    if (isTableVisible) {
+    // Jika initialLoading sudah selesai, baru jalankan fetch data
+    if (!initialLoading) {
       fetchLayananData();
-    } else {
-      setLayananData([]); // Kosongkan data saat tabel disembunyikan
     }
-  }, [isTableVisible, selectedOpd]);
+  }, [isTableVisible, selectedOpd, initialLoading]);
+
+  // Tentukan apakah tabel harus menampilkan loading 3 detik, loading data, atau data sebenarnya
+  const isDisplayingLoading = initialLoading || isLoading;
 
   return (
     <div className="p-6 space-y-4">
-      <h1 className="text-2xl font-bold">Manajemen Standar Pelayanan</h1>
-      <p className="text-gray-600">
-        Pilih OPD dan klik tombol "Aktifkan" di pojok kanan atas untuk
-        menampilkan dan mengelola standar layanan.
-      </p>
-
-      {/* Tampilkan tabel hanya jika isTableVisible bernilai true */}
-      {isTableVisible ? (
-        <div className="mt-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl font-bold">Manajemen Standar Pelayanan</CardTitle>
+          <CardDescription className="text-gray-600">
+            Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola standar layanan.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {/* Bagian Daftar Layanan */}
           <h2 className="text-xl font-semibold mb-2">
-            Daftar Layanan untuk: {selectedOpd?.nama_opd}
+            Daftar Layanan{selectedOpd ? `: ${selectedOpd.nama_opd}` : ' (Pilih OPD)'}
           </h2>
-          <Table
-            data={layananData}
-            columns={columns}
-            isLoading={isLoading}
-          />
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center h-64 mt-8 border-2 border-dashed rounded-lg">
-          <LayoutGrid className="w-12 h-12 text-gray-400" />
-          <p className="mt-4 text-lg text-gray-500">
-            Tabel layanan belum diaktifkan.
-          </p>
-        </div>
-      )}
+          
+          {/* Tampilkan Loading Skeleton 3 detik atau Table */}
+          {initialLoading ? (
+            <LoadingSkeleton /> // Tampilkan loading biru 3 detik
+          ) : (
+            <Table
+              data={layananData}
+              columns={columns}
+              isLoading={isLoading} // Loading saat fetch data
+              // Tampilkan pesan kosong jika tidak aktif/belum ada data
+              emptyMessage={
+                isTableVisible 
+                  ? "Tidak ada data standar layanan untuk OPD ini."
+                  : "Pilih OPD dan aktifkan tabel untuk melihat data."
+              }
+            />
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

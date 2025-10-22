@@ -17,6 +17,7 @@ export interface Columns<T> {
 interface TableProps<T> {
   data: T[];
   columns: Columns<T>[];
+  emptyMessage?: string;
   isLoading?: boolean;
   onRowClick?: (item: T) => void;
   handleEdit?: (item: T) => void;

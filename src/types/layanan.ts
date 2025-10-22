@@ -59,6 +59,8 @@ export interface JenisPelayanan {
   jangka_waktu: string; // <-- DITAMBAHKAN
   created_at: string; // time.Time
 
+  status_validasi: StatusValidasi;
+
   // Relasi
   opd: OPD; // Objek OPD akan di-preload
 }
