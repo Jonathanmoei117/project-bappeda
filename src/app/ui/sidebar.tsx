@@ -5,7 +5,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cva, VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
 import Image from "next/image";
-
+import { motion } from "framer-motion";
 import { useMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/ui/button"
@@ -157,7 +157,7 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile } = useSidebar()
+  const {  state } = useSidebar()
 
   if (collapsible === "none") {
     return (
@@ -225,10 +225,10 @@ function Sidebar({
         >
           {/* Gambar latar belakang */}
           <Image
-            src="/bpd/jojo.png"
+            src="/bpd/IMG1.png"
             alt="Sidebar Background"
             fill
-            className="object-cover object-center absolute inset-0 z-0"
+            className="object-cover object-left md:object-[20%_center] absolute inset-0 z-0"
             priority
           />
 
@@ -452,7 +452,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("text-white flex w-full min-w-0 flex-col gap-1 hover:text-black", className)} // Sudah benar
+      className={cn("text-white flex w-full min-w-0 flex-col gap-1 hover:text-black ", className)} // Sudah benar
       {...props}
     />
   )
@@ -463,30 +463,30 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
-      className={cn("text-white group/menu-item relative hover:text-black", className)} // Sudah benar
+      className={cn("text-white group/menu-item relative hover:text-black ", className)} // Sudah benar
       {...props}
     />
   )
 }
 
 const sidebarMenuButtonVariants = cva(
-  // Base classes for layout, transition, etc.
+  // Base classes (struktur, animasi, layout)
   "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-colors duration-150 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
         default: [
-          // 1. Warna Dasar (Default State)
-          "text-white",
+          // 🌫️ 1. Background dasar: abu-abu transparan + efek blur
+          "bg-gray-200/30 backdrop-blur-sm rounded-md p-1 text-white",
 
-          // 2. Efek Hover (Saat kursor di atas)
+          // 🎨 2. Efek hover: putih bersih + teks hitam
           "hover:bg-white hover:text-black",
 
-          // 3. Tombol Aktif (Halaman saat ini atau Dropdown terbuka)
-          //    Styling-nya sama dengan hover untuk konsistensi.
+          // 📍 3. Tombol aktif atau dropdown terbuka = gaya sama dengan hover
           "data-[active=true]:bg-white data-[active=true]:text-black data-[active=true]:font-medium",
           "data-[state=open]:bg-white data-[state=open]:text-black",
         ],
+
         outline:
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-white hover:text-black hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
@@ -502,6 +502,7 @@ const sidebarMenuButtonVariants = cva(
     },
   }
 )
+
 
 function SidebarMenuButton({
   asChild = false,

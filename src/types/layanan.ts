@@ -46,23 +46,39 @@ export interface UserOPD {
  * Sesuai dengan struct `JenisPelayanan` di Go.
  */
 export interface JenisPelayanan {
-  id_jenis_pelayanan: number;
-  id_opd: number;
-  nama_standar: string;
-  biaya_tarif: string;
-  produk_pelayanan: string;
-  fasilitas: string; // <-- DIUBAH dari sarana_prasarana
-  jaminan_pelayanan: string;
-  jaminan_keselamatan: string;
-  evaluasi_kinerja: string;
-  jumlah_pelaksana: number;
-  jangka_waktu: string; // <-- DITAMBAHKAN
-  created_at: string; // time.Time
+  // ATRIBUT PRIMER & FK
+  id_jenis_pelayanan: number; // ID (uint)
+  id_opd: number; // IDOPD (uint)
+  id_validator_pemda?: number; // IDValidatorPemda (*uint)
 
-  status_validasi: StatusValidasi;
+  // --- ATRIBUT STANDAR PELAYANAN ---
+  nama_standar: string; // NamaStandar (varchar/unique)
+  dasar_hukum: string; // DasarHukum (text)
+  persyaratan: string; // Persyaratan (text)
+  sistem_mekanisme_prosedur_path: string; // SistemMekanismeProsedurPath (varchar)
+  waktu_pelayanan: string; // WaktuPelayanan (varchar)
+  biaya_tarif: string; // BiayaTarif (varchar)
+  produk_pelayanan: string; // ProdukPelayanan (varchar)
+  fasilitas: string; // Fasilitas (text)
+  kompetensi_pelaksana: string; // KompetensiPelaksana (text)
+  pengawasan_internal: string; // PengawasanInternal (text)
+  jumlah_pelaksana: number; // JumlahPelaksana (int)
+  jaminan_pelayanan: string; // JaminanPelayanan (text)
+  saran_dan_masukan: string; // SaranDanMasukan (text)
+  jaminan_keamanan: string; // JaminanKeamanan (text)
+  evaluasi_kinerja: string; // EvaluasiKinerja (text)
+
+  // --- KOLOM STATUS & WAKTU VALIDASI STANDAR ---
+  status_validasi: string; // StatusValidasi (varchar, menggunakan string untuk konsistensi dengan Go)
+  keterangan_validasi?: string; // KeteranganValidasi (*string)
+  tanggal_validasi?: string; // TanggalValidasi (*time.Time)
+
+  created_at: string; // CreatedAt (time.Time)
 
   // Relasi
-  opd: OPD; // Objek OPD akan di-preload
+  opd: OPD; // OPD (OPD)
+  validator_pemda?: UserPemda; // ValidatorPemda (*UserPemda)
+  // FormPengajuans tidak disertakan karena relasi ini di-ignore di FormPengajuan (`json:"-"`)
 }
 
 

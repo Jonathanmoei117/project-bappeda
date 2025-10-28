@@ -11,9 +11,9 @@ import { AlertNotification } from "@/app/ui/Alert"; // Impor SweetAlert Anda
 
 export default function Topbar() {
   const [search, setSearch] = useState("");
-  
+
   // Ambil state dan action dari global store
-  const { selectedOpd, toggleTableVisibility } = useLayananStore();
+  const { selectedOpd, toggleTableVisibility, isTableVisible } = useLayananStore();
 
   const handleAktivasiClick = () => {
     // Cek apakah OPD sudah dipilih sebelum mengaktifkan
@@ -28,8 +28,28 @@ export default function Topbar() {
       return; // Hentikan fungsi jika belum ada OPD
     }
     // Jika sudah ada OPD, toggle visibilitas tabel
+    const willBeVisible = !isTableVisible;
     toggleTableVisibility();
+
+    if (willBeVisible) {
+      AlertNotification(
+        "Berhasil!",
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} berhasil diaktifkan. Data sedang dimuat...`,
+        "success",
+        2000,
+        true // Gunakan HTML jika AlertNotification mendukung HTML
+      );
+    } else {
+      AlertNotification(
+        "Tabel Dinonaktifkan",
+        "Tampilan standar layanan telah dinonaktifkan.",
+        "info",
+        2000,
+        false
+      );
+    }
   };
+
 
   return (
     <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">
@@ -48,11 +68,18 @@ export default function Topbar() {
         <OpdCombobox />
         <Button
           variant="outline"
-          onClick={handleAktivasiClick} // Gunakan handler yang baru
+          onClick={handleAktivasiClick}
+          // Warna tombol berubah sesuai status tabel
+          className={
+            selectedOpd && isTableVisible
+              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200"
+              : ""
+          }
         >
           <SquareCheck className="w-4 h-4 mr-2" />
-          Aktifkan
+          {selectedOpd && isTableVisible ? "Nonaktifkan" : "Aktifkan"}
         </Button>
+
       </div>
     </div>
   );

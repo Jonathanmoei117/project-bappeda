@@ -41,7 +41,7 @@ export function LoginForm({
 
       if (response.ok && data.success && data.redirect) {
         // ✅ tampilkan alert sukses
-        AlertNotification("Login Berhasil", "Anda akan diarahkan...", "success", 2000, false);
+        AlertNotification("Login Berhasil", "Anda akan diarahkan...", "success", 3000, false);
 
         Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 });
 

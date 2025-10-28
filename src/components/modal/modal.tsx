@@ -1,38 +1,41 @@
+// src/components/modal/modal.tsx
+"use client";
 import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
-type ModalProps = {
-  title: string;
+interface ModalProps {
+  isOpen: boolean;
   onClose: () => void;
-  children: React.ReactNode;
-};
+  title?: string;
+  children?: React.ReactNode;
+}
 
-const Modal: React.FC<ModalProps> = ({ title, onClose, children }) => {
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Overlay */}
-      <div
-        onClick={onClose}
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-      ></div>
-
-      {/* Modal */}
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b">
-          <h2 className="text-lg font-semibold text-gray-800">{title}</h2>
-          <button
-            onClick={onClose}
-            className="text-xl text-gray-400 hover:text-gray-600 transition-colors"
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.2 }}
+            className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md"
           >
-            ×
-          </button>
+            {title && (
+              <h2 className="text-lg font-semibold mb-3 border-b pb-2 text-gray-800">
+                {title}
+              </h2>
+            )}
+            <div>{children}</div>
+          </motion.div>
         </div>
-
-        {/* Body */}
-        <div className="px-5 py-4">{children}</div>
-      </div>
-    </div>
-
+      )}
+    </AnimatePresence>
   );
 };
 

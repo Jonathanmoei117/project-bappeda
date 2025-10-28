@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation"; // <-- 1. Impor hook
 import {
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,

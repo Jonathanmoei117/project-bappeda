@@ -4,106 +4,121 @@ import { useEffect, useState } from "react";
 import { Table, Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
-import { AlertCircle, ShieldCheck, Clock, LayoutGrid } from "lucide-react";
-// ASUMSI: Import Card dan komponen terkait dari library UI Anda
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/app/ui/card";
-import { Skeleton } from "@/app/ui/skeleton"; // ASUMSI: Import Skeleton untuk loading
+import { ShieldCheck, FileText, XCircle } from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardDescription,
+} from "@/app/ui/card";
+import Modal from "@/components/modal/modal";
+import { useRouter } from "next/navigation";
+
 
 const apiUrl =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-// Definisikan kolom untuk tabel standar pelayanan
-const columns: Columns<JenisPelayanan>[] = [
+export const columns: Columns<JenisPelayanan>[] = [
   {
-    fieldId: "nama_standar",
-    label: "Nama Standar",
+    fieldId: "no",
+    label: "No",
+    render: (_, __, ___, rowIndex) => (
+      <span className="font-medium text-lg text-gray-700">{(rowIndex ?? 0) + 1}</span>
+    ),
   },
+  { fieldId: "nama_standar", label: "Nama Standar" },
+  { fieldId: "produk_pelayanan", label: "Produk" },
+  { fieldId: "waktu_pelayanan", label: "Waktu" },
+
   {
-    fieldId: "produk_pelayanan",
-    label: "Produk",
-  },
-  {
-    fieldId: "waktu_pelayanan",
-    label: "Waktu",
-  },
-  {
-    fieldId: "status_validasi",
-    label: "Status",
+    fieldId: "aksi",
+    label: "Aksi",
     render: (item) => {
-      const status = item.status_validasi;
-      if (status === "Disetujui") {
-        return (
-          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-green-700 bg-green-100 rounded-full">
-            <ShieldCheck className="w-3 h-3 mr-1" />
-            Disetujui
-          </span>
-        );
-      }
-      if (status === "Ditolak") {
-        return (
-          <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-red-700 bg-red-100 rounded-full">
-            <AlertCircle className="w-3 h-3 mr-1" />
-            Ditolak
-          </span>
-        );
-      }
+      const router = useRouter();
+      const [openModal, setOpenModal] = useState(false);
+      const [modalType, setModalType] = useState<"terima" | "tolak" | null>(null);
+
+      const handleOpenModal = (type: "terima" | "tolak") => {
+        setModalType(type);
+        setOpenModal(true);
+      };
+
       return (
-        <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-yellow-700 bg-yellow-100 rounded-full">
-          <Clock className="w-3 h-3 mr-1" />
-          Menunggu Validasi
-        </span>
+        <div className="flex flex-wrap items-center gap-2 w-[180px]">
+          <button
+            onClick={() => handleOpenModal("terima")}
+            className="px-3.5 py-1.5 text-[13px] font-semibold text-white rounded-md bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 transition-all shadow-sm"
+          >
+            <ShieldCheck className="w-4 h-4 inline-block mr-1" />
+            Terima
+          </button>
+
+          <button
+            onClick={() => handleOpenModal("tolak")}
+            className="px-3.5 py-1.5 text-[13px] font-semibold text-white rounded-md bg-gradient-to-r from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 transition-all shadow-sm"
+          >
+            <XCircle className="w-4 h-4 inline-block mr-1" />
+            Tolak
+          </button>
+
+          <button
+            onClick={() => router.push(`/pemda/dashboard/Layanan/detail/${item.id_jenis_pelayanan}`)}
+            className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border transition-all shadow-sm"
+          >
+            <FileText className="w-4 h-4 inline-block mr-1" />
+            Detail
+          </button>
+
+          {openModal && (
+            <Modal
+              isOpen={openModal}
+              onClose={() => setOpenModal(false)}
+              title={modalType === "terima" ? "Terima Layanan" : "Tolak Layanan"}
+            >
+              {/* isi modal tetap sama */}
+            </Modal>
+          )}
+        </div>
       );
     },
   },
 ];
 
-// Komponen Skeleton untuk simulasi loading biru
-const LoadingSkeleton = () => (
-  <div className="space-y-2 mt-4">
-    <Skeleton className="h-4 w-3/4 bg-blue-200" />
-    <Skeleton className="h-4 w-full bg-blue-200" />
-    <Skeleton className="h-4 w-5/6 bg-blue-200" />
-    <Skeleton className="h-4 w-full bg-blue-200" />
-    <Skeleton className="h-4 w-2/3 bg-blue-200" />
-  </div>
-);
 
 export default function LayananPage() {
   const { isTableVisible, selectedOpd } = useLayananStore();
-  
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true); // State untuk loading 3 detik
+  const [isLoading, setIsLoading] = useState(true); // loading awal halaman
 
-  // Efek untuk loading 3 detik di awal
+  // === LOADING SAAT HALAMAN BARU DIBUKA ===
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setInitialLoading(false);
-    }, 3000); // Setel 3 detik
-
-    return () => clearTimeout(timer); // Cleanup timer
+    const timer = setTimeout(() => setIsLoading(false), 1000);
+    return () => clearTimeout(timer);
   }, []);
 
-  // Efek untuk mengambil data saat tabel diaktifkan dan OPD dipilih
+  // === FETCH DATA SAAT AKTIFKAN TABEL / GANTI OPD ===
   useEffect(() => {
     async function fetchLayananData() {
-      // Hanya fetch jika isTableVisible true dan selectedOpd ada
+      // Selalu mulai dengan loading dulu
+      setIsLoading(true);
+
+      // Delay 3 detik sebelum ambil data (biar muncul spinner)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
       if (!isTableVisible || !selectedOpd) {
         setLayananData([]);
+        setIsLoading(false);
         return;
       }
 
-      setIsLoading(true);
       try {
         const response = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
-          {
-            credentials: "include",
-          }
+          { credentials: "include" }
         );
-        if (!response.ok) {
-          throw new Error("Gagal mengambil data standar layanan");
-        }
+        if (!response.ok) throw new Error("Gagal mengambil data standar layanan");
+
         const result = await response.json();
         setLayananData(result.data || []);
       } catch (error) {
@@ -114,46 +129,39 @@ export default function LayananPage() {
       }
     }
 
-    // Jika initialLoading sudah selesai, baru jalankan fetch data
-    if (!initialLoading) {
-      fetchLayananData();
-    }
-  }, [isTableVisible, selectedOpd, initialLoading]);
-
-  // Tentukan apakah tabel harus menampilkan loading 3 detik, loading data, atau data sebenarnya
-  const isDisplayingLoading = initialLoading || isLoading;
+    // Jalankan setiap kali OPD berubah atau tabel diaktifkan
+    fetchLayananData();
+  }, [isTableVisible, selectedOpd]);
 
   return (
     <div className="p-6 space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">Manajemen Standar Pelayanan</CardTitle>
+          <CardTitle className="text-2xl font-bold">
+            Manajemen Standar Pelayanan
+          </CardTitle>
           <CardDescription className="text-gray-600">
-            Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola standar layanan.
+            Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola
+            standar layanan.
           </CardDescription>
         </CardHeader>
+
         <CardContent>
-          {/* Bagian Daftar Layanan */}
           <h2 className="text-xl font-semibold mb-2">
-            Daftar Layanan{selectedOpd ? `: ${selectedOpd.nama_opd}` : ' (Pilih OPD)'}
+            Daftar Layanan
+            {selectedOpd ? `: ${selectedOpd.nama_opd}` : " (Pilih OPD)"}
           </h2>
-          
-          {/* Tampilkan Loading Skeleton 3 detik atau Table */}
-          {initialLoading ? (
-            <LoadingSkeleton /> // Tampilkan loading biru 3 detik
-          ) : (
-            <Table
-              data={layananData}
-              columns={columns}
-              isLoading={isLoading} // Loading saat fetch data
-              // Tampilkan pesan kosong jika tidak aktif/belum ada data
-              emptyMessage={
-                isTableVisible 
-                  ? "Tidak ada data standar layanan untuk OPD ini."
-                  : "Pilih OPD dan aktifkan tabel untuk melihat data."
-              }
-            />
-          )}
+
+          <Table
+            data={layananData}
+            columns={columns}
+            isLoading={isLoading}
+            emptyMessage={
+              isTableVisible
+                ? "Tidak ada data standar layanan untuk OPD ini."
+                : "Pilih OPD dan aktifkan tabel untuk melihat data."
+            }
+          />
         </CardContent>
       </Card>
     </div>

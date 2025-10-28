@@ -7,18 +7,18 @@ export default function LoginPage() {
       {/* ==== BAGIAN KIRI (Gambar & Deskripsi) ==== */}
       <div className="hidden lg:flex relative w-3/5">
         <Image
-          src="/bpd/blibli.png"
+          src="/bpd/IMG2.png"
           alt="Background"
           fill
           className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-gray-900/70 flex flex-col justify-center px-16">
-          <h1 className="text-4xl font-bold text-white mb-4">
-            Sistem Informasi BPD
+        <div className="absolute inset-0 bg-gray-900/70 flex flex-col justify-center items-center px-16">
+          <h1 className="text-4xl font-bold text-white mb-4 text-center">
+            Sistem Informasi SPP
           </h1>
-          <p className="text-gray-200 text-lg leading-relaxed max-w-md">
-            Selamat datang di portal internal BPD Kota Madiun. Silakan login untuk
+          <p className="text-gray-200 text-lg leading-relaxed max-w-md text-center">
+            Selamat datang di portal Standar pelayanan publik Kota Madiun. Silakan login untuk
             melanjutkan akses ke sistem layanan.
           </p>
         </div>
