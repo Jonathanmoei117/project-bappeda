@@ -8,6 +8,9 @@ import {
   BookOpenText,
   Database,
   Building2,
+  ClipboardList,
+  Globe2,
+  FilePlus2,
 } from "lucide-react"
 
 
@@ -23,6 +26,7 @@ import { NavUser } from "@/components/sidebar/nav-user"
 import { Navdashboard } from "./nav-dashboard"
 import { Navopd } from "@/components/sidebar/nav-opd"
 import { NavData } from "./nav-data" // Komponen dropdown data master
+import { Navdocument } from "./nav-documents"
 
 // ============================
 // Tipe data user
@@ -104,28 +108,51 @@ export function AppSidebar({
     if (user.role === "pemda") {
       return [
         {
-          title: "Laporan",
+          title: "Laporan Pelayanan Publik",
           href: "/pemda/dashboard/laporan",
           icon: BarChart3,
         },
-      ]
+      ];
     }
-    return []
-  }, [user])
+
+    if (user.role === "opd") {
+      return [
+        {
+          title: "Laporan Standar Pelayanan",
+          href: "/opd/dashboard/laporan",
+          icon: BarChart3,
+        },
+      ];
+    }
+
+    return [];
+  }, [user]);
+
 
   // ============================
   // Menu OPD
   // ============================
   const opdNavItems = [
     {
-      title: "Layanan Saya",
-      href: "/opd/dashboard/Layanan",
-      icon: BookOpenText,
-    },
-    {
-      title: "Pengajuan Pelayanan",
-      href: "/opd/dashboard/form",
-      icon: BookOpenText,
+      title: "Pelayanan",
+      icon: BookOpenText, // icon untuk parent
+      items: [
+        {
+          title: "Layanan Saya",
+          href: "/opd/dashboard/Layanan",
+          icon: ClipboardList, // icon untuk child
+        },
+        {
+          title: "Layanan Publik",
+          href: "/opd/dashboard/publik",
+          icon: Globe2, // icon untuk child
+        },
+        {
+          title: "Pengajuan Pelayanan",
+          href: "/opd/dashboard/form",
+          icon: FilePlus2, // icon untuk child
+        },
+      ],
     },
   ]
 
@@ -141,18 +168,21 @@ export function AppSidebar({
       {/* ===== Content ===== */}
       <SidebarContent>
         <Navdashboard items={dashboardNav} />
-
         {/* Dropdown Data Master (khusus Pemda) */}
         {user.role === "pemda" && <NavData items={navDataItems} />}
-
         {/* Menu Utama */}
         {user.role === "pemda" ? (
-          <NavMain items={[...navItems, ...documentItems]} />
+          <>
+            <NavMain items={navItems} />
+            <Navdocument items={documentItems}/>
+          </>
         ) : (
-          <Navopd items={[...opdNavItems]} />
+          <>
+            <Navopd items={opdNavItems} />
+            <Navdocument items={documentItems} />
+          </>
         )}
       </SidebarContent>
-
       {/* ===== Footer ===== */}
       <SidebarFooter />
     </Sidebar>

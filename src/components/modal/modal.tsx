@@ -1,7 +1,8 @@
-// src/components/modal/modal.tsx
 "use client";
+
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import ReactDOM from "react-dom";
 
 interface ModalProps {
   isOpen: boolean;
@@ -11,31 +12,48 @@ interface ModalProps {
 }
 
 const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
-  return (
+  // Kalau belum di-render di browser, jangan render portal (mencegah error SSR)
+  if (typeof window === "undefined") return null;
+
+  return ReactDOM.createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-          onClick={onClose}
-        >
+        <>
+          {/* === Layer Blur === */}
           <motion.div
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
-            className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md"
+            className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={onClose}
+          />
+
+          {/* === Modal Box === */}
+          <motion.div
+            className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center"
+            initial={{ opacity: 0, y: 100 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 100 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            onClick={onClose}
           >
-            {title && (
-              <h2 className="text-lg font-semibold mb-3 border-b pb-2 text-gray-800">
-                {title}
-              </h2>
-            )}
-            <div>{children}</div>
+            <motion.div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4"
+            >
+              {title && (
+                <h2 className="text-lg font-semibold mb-3 border-b pb-2 text-gray-800">
+                  {title}
+                </h2>
+              )}
+              <div>{children}</div>
+            </motion.div>
           </motion.div>
-        </div>
+        </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body // ← ini yang bikin modal dirender "global"
   );
 };
 

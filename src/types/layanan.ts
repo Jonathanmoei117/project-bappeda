@@ -69,7 +69,7 @@ export interface JenisPelayanan {
   evaluasi_kinerja: string; // EvaluasiKinerja (text)
 
   // --- KOLOM STATUS & WAKTU VALIDASI STANDAR ---
-  status_validasi: string; // StatusValidasi (varchar, menggunakan string untuk konsistensi dengan Go)
+  status_validasi: StatusValidasi; // StatusValidasi (varchar, menggunakan string untuk konsistensi dengan Go)
   keterangan_validasi?: string; // KeteranganValidasi (*string)
   tanggal_validasi?: string; // TanggalValidasi (*time.Time)
 
