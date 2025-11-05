@@ -233,7 +233,7 @@ export default function DashboardPage() {
                   icon: <Sparkles className="w-6 h-6 text-yellow-100" />,
                 },
                 {
-                  label: "Diterima",
+                  label: "Disetujui",
                   value: layananData.filter((p) => p.status_validasi === "Disetujui").length,
                   color: "from-green-500 to-emerald-600",
                   icon: <Sparkles className="w-6 h-6 text-green-100" />,

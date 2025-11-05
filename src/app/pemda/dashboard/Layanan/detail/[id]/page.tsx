@@ -45,7 +45,7 @@ export default function DetailLayananPage() {
 
     // Fetch data layanan
     useEffect(() => {
-        const timer = setTimeout(() => setMinTimeElapsed(true), 1000);
+        const timer = setTimeout(() => setMinTimeElapsed(true), 600);
 
         const fetchData = async () => {
             try {

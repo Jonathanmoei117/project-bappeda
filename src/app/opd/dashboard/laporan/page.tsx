@@ -266,7 +266,7 @@ export default function LaporanPage() {
       render: (item) => {
         let color = "", icon = null, label = item.status_validasi || "Menunggu";
         switch (item.status_validasi) {
-          case "Diterima":
+          case "Disetujui":
             color = "bg-emerald-100 text-emerald-800";
             icon = <CheckCircle className="w-4 h-4 mr-1" />;
             break;

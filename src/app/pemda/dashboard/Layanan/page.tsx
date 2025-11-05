@@ -14,22 +14,23 @@ import {
 } from "@/app/ui/card";
 import { useRouter, usePathname } from "next/navigation";
 
-const apiUrl =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 export default function LayananPage() {
   const { isTableVisible, selectedOpd } = useLayananStore();
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname(); // trigger fetch ulang saat route berubah
+  const pathname = usePathname();
 
   const columns: Columns<JenisPelayanan>[] = [
     {
       fieldId: "no",
       label: "No",
       render: (_, __, ___, rowIndex) => (
-        <span className="font-medium text-lg text-gray-700">{(rowIndex ?? 0) + 1}</span>
+        <span className="font-medium text-lg text-gray-700">
+          {(rowIndex ?? 0) + 1}
+        </span>
       ),
     },
     { fieldId: "nama_standar", label: "Nama Standar" },
@@ -70,19 +71,18 @@ export default function LayananPage() {
   ];
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     async function fetchLayananData() {
+      setIsLoading(true);
+
+      // Simulasi delay agar animasi loading sempat muncul
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
       if (!isTableVisible || !selectedOpd) {
         setLayananData([]);
         setIsLoading(false);
         return;
       }
 
-      setIsLoading(true);
       try {
         const response = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
@@ -91,9 +91,9 @@ export default function LayananPage() {
         if (!response.ok) throw new Error("Gagal mengambil data standar layanan");
 
         const result = await response.json();
-        // Hanya tampilkan layanan yang belum divalidasi
         const filtered = (result.data || []).filter(
-          (item: any) => !item.status_validasi || item.status_validasi === "Menunggu Validasi"
+          (item: any) =>
+            !item.status_validasi || item.status_validasi === "Menunggu Validasi"
         );
         setLayananData(filtered);
       } catch (error) {
@@ -105,7 +105,7 @@ export default function LayananPage() {
     }
 
     fetchLayananData();
-  }, [isTableVisible, selectedOpd, pathname]); // fetch ulang tiap kali route/pathname berubah
+  }, [isTableVisible, selectedOpd, pathname]);
 
   return (
     <div className="p-6 space-y-4">
