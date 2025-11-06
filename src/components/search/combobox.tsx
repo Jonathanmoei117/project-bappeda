@@ -51,27 +51,37 @@ export function OpdCombobox() {
         <Command>
           <CommandInput placeholder="Cari OPD..." />
           <CommandList>
-            {loading && <div className="p-2 text-sm">Memuat...</div>}
-            <CommandEmpty>OPD tidak ditemukan.</CommandEmpty>
-            <CommandGroup>
-              {opdList.map((opd) => (
-                <CommandItem
-                  key={opd.id_opd}
-                  value={opd.nama_opd}
-                  onSelect={() => {
-                    // Simpan OPD yang dipilih ke store global
-                    setSelectedOpd(opd.id_opd === selectedOpd?.id_opd ? null : opd);
-                    setOpen(false);
-                  }}
-                >
-                  <Check className={cn("mr-2 h-4 w-4", selectedOpd?.id_opd === opd.id_opd ? "opacity-100" : "opacity-0")} />
-                  {opd.nama_opd}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {loading ? (
+              <div className="p-3 text-sm text-gray-500">Memuat data OPD...</div>
+            ) : (
+              <>
+                <CommandEmpty>OPD tidak ditemukan.</CommandEmpty>
+                <CommandGroup>
+                  {opdList.map((opd) => (
+                    <CommandItem
+                      key={opd.id_opd}
+                      value={opd.nama_opd}
+                      onSelect={() => {
+                        setSelectedOpd(opd.id_opd === selectedOpd?.id_opd ? null : opd);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          selectedOpd?.id_opd === opd.id_opd ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      {opd.nama_opd}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
+
     </Popover>
   );
 }

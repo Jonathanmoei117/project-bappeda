@@ -1,26 +1,30 @@
-import { create } from 'zustand';
-import { OPD } from './layanan';
+import { create } from "zustand";
+import { OPD } from "./layanan";
 
-// Definisikan state dan action yang kita butuhkan
 interface LayananState {
   selectedOpd: OPD | null;
+  selectedYear: number | null;
   isTableVisible: boolean;
-  shouldRefetch: boolean;
+  shouldRefetchLayanan: boolean; // Untuk me-refresh tabel layanan
+  shouldRefetchDashboard: boolean; // Untuk me-refresh statistik dashboard
   setSelectedOpd: (opd: OPD | null) => void;
+  setSelectedYear: (year: number | null) => void;
   toggleTableVisibility: () => void;
   setTableVisibility: (isVisible: boolean) => void;
-  setShouldRefetch: (value: boolean) => void;
+  setShouldRefetchLayanan: (status: boolean) => void;
+  setShouldRefetchDashboard: (status: boolean) => void;
 }
 
 export const useLayananStore = create<LayananState>((set) => ({
-  // State awal
   selectedOpd: null,
+  selectedYear: null,
   isTableVisible: false,
-  shouldRefetch: false,
-  
-  // Actions untuk mengubah state
-  setSelectedOpd: (opd) => set({ selectedOpd: opd, isTableVisible: false }), // Reset visibilitas saat OPD baru dipilih
+  shouldRefetchLayanan: false,
+  shouldRefetchDashboard: false,
+  setSelectedOpd: (opd) => set(() => ({ selectedOpd: opd, isTableVisible: false })),
+  setSelectedYear: (year) => set(() => ({ selectedYear: year, isTableVisible: false })),
   toggleTableVisibility: () => set((state) => ({ isTableVisible: !state.isTableVisible })),
   setTableVisibility: (isVisible) => set({ isTableVisible: isVisible }),
-  setShouldRefetch: (value) => set({ shouldRefetch: value }),
+  setShouldRefetchLayanan: (status) => set({ shouldRefetchLayanan: status }),
+  setShouldRefetchDashboard: (status) => set({ shouldRefetchDashboard: status }),
 }));

@@ -1,23 +1,25 @@
 import Swal, { SweetAlertResult } from "sweetalert2";
 
 export const AlertNotification = (
-    title: string, 
-    text: string,
-    icon: "success" | "error" | "warning" | "info" | "question", 
-    timer?: number,
-    confirm?: true | false
+  title: string, 
+  text: string,
+  icon: "success" | "error" | "warning" | "info" | "question", 
+  timer?: number,
+  confirm?: boolean
 ) => {
-    Swal.fire({
-      icon: icon,
-      title: title,
-      text: text,
-      showConfirmButton: confirm,
-      timer: timer,
-      customClass: {
-        confirmButton: "bg-gradient-to-r from-[#007F73] to-[#40DA97] hover:from-[#4AAF9B] hover:to-[#64B07B] text-white font-bold"
-      }
-    });
-}
+  Swal.fire({
+    icon,
+    title,
+    text,
+    showConfirmButton: confirm ?? false,
+    timer,
+    buttonsStyling: false, // ⛔️ Matikan styling bawaan SweetAlert
+    customClass: {
+      confirmButton:
+        "px-4 py-2 rounded-md bg-gradient-to-r from-[#007F73] to-[#40DA97] hover:from-[#4AAF9B] hover:to-[#64B07B] text-white font-semibold transition-all duration-200",
+    },
+  });
+};
 
 export const AlertQuestion = (
     title: string, 

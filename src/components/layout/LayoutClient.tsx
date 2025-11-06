@@ -44,11 +44,8 @@ export default function LayoutClient({
             </header>
           )}
           {/* ==== MAIN CONTENT ==== */}
-          <main className="relative flex-1 overflow-y-auto">
-            <div className="absolute inset-0 flex flex-col -z-10">
-              <div className="sticky top-0 h-1/3 bg-gradient-to-b from-sky-950 via-sky-900 to-sky-800"/>
-              <div className="flex-1 bg-white" />
-            </div>
+          <main className="relative flex-1 overflow-y-auto bg-transparent">
+         <div className="fixed inset-0 -z-10 min-h-screen w-full [background:radial-gradient(125%_125%_at_50%_10%,#eaebed_40%,#006989_100%)]"/>
             <div className="relative z-10 p-4 sm:p-6 lg:p-8">
               {children}
             </div>
@@ -56,7 +53,5 @@ export default function LayoutClient({
         </div>
       </div>
     </SidebarProvider>
-
   )
 }
-
