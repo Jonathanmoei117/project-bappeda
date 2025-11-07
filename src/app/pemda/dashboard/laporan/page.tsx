@@ -12,7 +12,8 @@ import {
   CardContent,
   CardDescription,
 } from "@/app/ui/card";
-import { FileText, CheckCircle, XCircle, Clock } from "lucide-react";
+import { FileText, CheckCircle, XCircle, Clock, House } from "lucide-react";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -122,7 +123,27 @@ export default function LaporanPage() {
   ];
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-2">
+    <div className="space-y-4">
+      <div className="mb-12 -mt-2">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                href="/pemda/dashboard"
+                className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200"
+              >
+                <House className="w-6 h-6 text-gray-600 hover:text-black transition-colors duration-200" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Laporan</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+      
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl font-bold">
@@ -150,5 +171,6 @@ export default function LaporanPage() {
         </CardContent>
       </Card>
     </div>
+  </div>
   );
 }
