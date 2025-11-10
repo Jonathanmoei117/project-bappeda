@@ -1,34 +1,85 @@
 import { create } from "zustand";
-import { OPD } from "./layanan";
+import { OPD, JenisPelayanan } from "./layanan";
 
 interface LayananState {
+  // === State ===
   selectedOpd: OPD | null;
   selectedYear: number | null;
+  selectedJenisLayanan: JenisPelayanan | null;
+  filteredJenisLayanan: JenisPelayanan[];
   isTableVisible: boolean;
-  shouldRefetchLayanan: boolean; // Untuk me-refresh tabel layanan
-  shouldRefetchDashboard: boolean; // Untuk me-refresh statistik dashboard
-  refreshTrigger: number; // Tambah ini
+  shouldRefetchLayanan: boolean;
+  shouldRefetchDashboard: boolean;
+  refreshTrigger: number;
+
+  // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
   setSelectedYear: (year: number | null) => void;
+  setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
+  setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
+
   toggleTableVisibility: () => void;
   setTableVisibility: (isVisible: boolean) => void;
+
   setShouldRefetchLayanan: (status: boolean) => void;
   setShouldRefetchDashboard: (status: boolean) => void;
   triggerRefresh: () => void;
+
+  clearAllSelection: () => void;
 }
 
 export const useLayananStore = create<LayananState>((set) => ({
+  // === Initial State ===
   selectedOpd: null,
   selectedYear: null,
+  selectedJenisLayanan: null,
+  filteredJenisLayanan: [],
   isTableVisible: false,
   shouldRefetchLayanan: false,
   shouldRefetchDashboard: false,
-  refreshTrigger: 0, // Initial value
-  setSelectedOpd: (opd) => set(() => ({ selectedOpd: opd, isTableVisible: false })),
-  setSelectedYear: (year) => set(() => ({ selectedYear: year, isTableVisible: false })),
-  toggleTableVisibility: () => set((state) => ({ isTableVisible: !state.isTableVisible })),
-  setTableVisibility: (isVisible) => set({ isTableVisible: isVisible }),
-  setShouldRefetchLayanan: (status) => set({ shouldRefetchLayanan: status }),
-  setShouldRefetchDashboard: (status) => set({ shouldRefetchDashboard: status }),
-  triggerRefresh: () => set((state) => ({ refreshTrigger: state.refreshTrigger + 1 })),
+  refreshTrigger: 0,
+
+  // === Actions ===
+  setSelectedOpd: (opd) =>
+    set({
+      selectedOpd: opd,
+      isTableVisible: false,
+      selectedJenisLayanan: null, // Reset saat OPD berubah
+      filteredJenisLayanan: [], // Reset daftar jenis layanan
+    }),
+
+  setSelectedYear: (year) =>
+    set({
+      selectedYear: year,
+      isTableVisible: false,
+    }),
+
+  setSelectedJenisLayanan: (jenisLayanan) =>
+    set({ selectedJenisLayanan: jenisLayanan }),
+
+  setFilteredJenisLayanan: (jenisLayanan) =>
+    set({ filteredJenisLayanan: jenisLayanan }),
+
+  toggleTableVisibility: () =>
+    set((state) => ({ isTableVisible: !state.isTableVisible })),
+
+  setTableVisibility: (isVisible) =>
+    set({ isTableVisible: isVisible }),
+
+  setShouldRefetchLayanan: (status) =>
+    set({ shouldRefetchLayanan: status }),
+
+  setShouldRefetchDashboard: (status) =>
+    set({ shouldRefetchDashboard: status }),
+
+  triggerRefresh: () =>
+    set((state) => ({ refreshTrigger: state.refreshTrigger + 1 })),
+
+  clearAllSelection: () =>
+    set({
+      selectedOpd: null,
+      selectedJenisLayanan: null,
+      filteredJenisLayanan: [],
+      isTableVisible: false,
+    }),
 }));
