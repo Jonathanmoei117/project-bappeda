@@ -17,27 +17,27 @@ export function OpdCombobox() {
   const [loading, setLoading] = React.useState(true);
 
   // Ambil state dan action dari store
-  const { selectedOpd, setSelectedOpd } = useLayananStore();
+  const { selectedOpd, setSelectedOpd , refreshTrigger } = useLayananStore();
+
+   const fetchOPD = React.useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
+      if (!response.ok) {
+        throw new Error("Gagal mengambil data OPD dari server");
+      }
+      const data: OPD[] = await response.json();
+      setOpdList(data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
-    async function fetchOPD() {
-      // ... (kode fetch Anda tetap sama)
-      try {
-        setLoading(true);
-        const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
-        if (!response.ok) {
-          throw new Error("Gagal mengambil data OPD dari server");
-        }
-        const data: OPD[] = await response.json();
-        setOpdList(data);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    }
     fetchOPD();
-  }, []);
+  }, [fetchOPD, refreshTrigger]); // Tambah refreshTrigger sebagai dependency
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
