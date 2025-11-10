@@ -51,15 +51,14 @@ export default function HeroSection() {
   }, [charIndex, msgIndex, messages])
 
   return (
-    <section className="relative w-full overflow-hidden">
+    <section id="home" className="relative w-full overflow-hidden">
       {/* Gambar slider */}
       <div className="relative w-full h-[40rem] lg:h-[50rem]">
         {images.map((src, index) => (
           <div
             key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              index === currentIndex ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentIndex ? "opacity-100" : "opacity-0"
+              }`}
           >
             <Image
               src={src || "/placeholder.svg"}
@@ -74,15 +73,18 @@ export default function HeroSection() {
         {/* Overlay teks */}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center bg-black/40">
           <h1
-            className={`text-3xl md:text-5xl font-bold text-white uppercase transition-opacity duration-500 ${
-              isVisible ? "opacity-100" : "opacity-0"
-            }`}
+            className={`text-3xl md:text-5xl font-bold text-white uppercase transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0"
+              }`}
           >
             {text}
           </h1>
-          <p className="mt-4 text-lg text-white">Pemerintah Kota Madiun — Kota Pendekar yang Berdaya dan Berkarya.</p>
+
+          <p className="mt-4 text-lg text-white">
+            Pemerintah Kota Madiun — Kota Pendekar yang Berdaya dan Berkarya.
+          </p>
         </div>
       </div>
     </section>
+
   )
 }

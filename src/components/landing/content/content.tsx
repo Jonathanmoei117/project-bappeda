@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion"
 import { Clock, FileText, Zap } from "lucide-react"
+import PemohonForm from "../form/pemohon"
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -63,42 +64,27 @@ export default function LayananPengajuanContent() {
         </div>
       </section>
 
-      {/* ===================== SECTION 2: HERO ===================== */}
+      {/* ===================== SECTION 2: FORM PEMOHON ===================== */}
       <section
-        id="home"
-        className="relative pt-32 pb-28 px-6 overflow-hidden text-white"
+        id="layanan"
+        className="relative py-24 px-6 sm:px-8 lg:px-12 bg-gray-50 text-gray-900"
       >
-        {/* background radial gradient blur */}
-        <div className="absolute inset-0 -z-10 h-full w-full [background:radial-gradient(125%_125%_at_50%_10%,#000_40%,#63e_100%)]" />
-
-        <div className="max-w-6xl mx-auto text-left">
-          <motion.div {...fadeInUp}>
-            <h1 className="text-4xl lg:text-5xl font-bold mb-5 leading-tight">
-              Ajukan Permohonan dengan Mudah
-            </h1>
-            <p className="text-base lg:text-lg text-gray-200 mb-10 max-w-2xl">
-              Platform terintegrasi yang memudahkan pengajuan layanan publik. Proses cepat, transparan, dan dapat
-              dilacak secara real-time.
+        <div className="max-w-4xl mx-auto">
+          <motion.div className="text-center mb-12" {...fadeInUp}>
+            <h2 className="text-3xl lg:text-4xl font-bold mb-4">
+              Formulir Pengajuan
+            </h2>
+            <p className="text-gray-600">
+              Silakan isi data berikut untuk mengajukan permohonan layanan
             </p>
+          </motion.div>
 
-            {/* 3 benefit point */}
-            <div className="space-y-4">
-              {[
-                { icon: Zap, text: "Proses Cepat & Mudah" },
-                { icon: Clock, text: "Pantau Status Real-Time" },
-                { icon: FileText, text: "Dokumen Aman Tersimpan" },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                    <item.icon className="w-5 h-5 text-white" />
-                  </div>
-                  <span className="font-medium">{item.text}</span>
-                </div>
-              ))}
-            </div>
+          <motion.div {...fadeInUp}>
+            <PemohonForm />
           </motion.div>
         </div>
       </section>
+
 
       {/* ===================== SECTION 3: KOSONG ===================== */}
       <section className="py-24 bg-gray-50 text-center text-gray-500">

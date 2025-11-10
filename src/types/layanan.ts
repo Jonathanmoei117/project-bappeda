@@ -92,23 +92,28 @@ export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 // ==============================================================================
 
 export interface FormPemohon {
-  id_form_pemohon: number;
-  id_user_opd_input: number;
-  id_opd: number; // Relasi baru
+  id: number;                 
+  nama_lengkap: string;       
+  nik: string;                
+  alamat: string | null;      
+  nomor_hp: string | null;    
+  email: string | null;       
 
-  // --- Data Pemohon ---
-  nama_lengkap: string;
-  nik: string;
-  alamat: string | null;
-  nomor_hp: string | null;
-  email: string | null;
+  judul: string;              
+  deskripsi: string;         
 
-  created_at: string; // time.Time
+  id_opd: number;             
+  jenis_layanan: number;      
+  id_user_opd_input: number;  
+
+  dokumen: File | null;           
+  status_validasi: string;    
+  created_at: string;         
 
   // Relasi
-  user_opd_input: UserOPD;
-  opd: OPD;
+  user_opd_input: UserOPD;    
 }
+
 
 /**
  * FormPengajuan merepresentasikan tabel transaksi utama untuk semua pengajuan layanan.

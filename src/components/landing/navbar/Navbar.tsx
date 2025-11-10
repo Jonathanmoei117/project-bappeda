@@ -35,7 +35,7 @@ export default function Navbar() {
           : "backdrop-blur-sm bg-white/20"
       }`}
     >
-      <nav className="flex items-center justify-start px-8 py-6">
+      <nav className="flex items-center justify-start px-8 py-4">
         {/* Logo */}
         <a href="#home" className={`text-2xl font-bold mr-10 ${textColor}`}>
           Hero Header
