@@ -4,7 +4,7 @@ import * as React from "react"
 import { usePathname } from "next/navigation"
 import { SidebarProvider } from "@/app/ui/sidebar"
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
-import Topbar from "@/components/navbar/topbar"
+import Topbar from "@/components/topbar/topbar"
 
 
 // [DIUBAH] Sesuaikan tipe User agar cocok dengan yang diharapkan oleh AppSidebar

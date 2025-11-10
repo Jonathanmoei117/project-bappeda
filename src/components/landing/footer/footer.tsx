@@ -5,7 +5,7 @@ export default function Footer() {
       <div
         className="absolute inset-0 bg-cover bg-center opacity-10"
         style={{
-          backgroundImage: "url('/bpd/jojo.png')", // ganti sesuai nama file di public/
+          backgroundImage: "url('/bpd/jojo.png')",
         }}
       ></div>
 
@@ -17,9 +17,8 @@ export default function Footer() {
         <div>
           <h2 className="text-3xl font-bold mb-4">Pemerintah Kota Madiun</h2>
           <p className="text-gray-200 text-sm leading-relaxed mb-6">
-            Badan Perencanaan Pembangunan Daerah Kota Madiun berkomitmen
-            mendukung inovasi, transparansi, dan pembangunan berkelanjutan untuk
-            masyarakat yang lebih sejahtera.
+            Badan Perencanaan Pembangunan Daerah Kota Madiun berkomitmen mendukung inovasi, transparansi, dan
+            pembangunan berkelanjutan untuk masyarakat yang lebih sejahtera.
           </p>
           <div className="flex gap-3 mt-6">
             {[
@@ -27,11 +26,7 @@ export default function Footer() {
               { icon: "instagram", color: "hover:bg-pink-500" },
               { icon: "youtube", color: "hover:bg-red-600" },
             ].map(({ icon, color }) => (
-              <a
-                key={icon}
-                href="#"
-                className={`bg-white/10 ${color} p-3 rounded-full transition hover:scale-110`}
-              >
+              <a key={icon} href="#" className={`bg-white/10 ${color} p-3 rounded-full transition hover:scale-110`}>
                 <i className={`fa-brands fa-${icon} text-lg`}></i>
               </a>
             ))}
@@ -40,23 +35,19 @@ export default function Footer() {
 
         {/* === Kolom 2: Kontak === */}
         <div className="text-sm space-y-3">
-          <h3 className="text-xl font-semibold mb-3 border-l-4 border-sky-400 pl-3">
-            Kontak Kami
-          </h3>
+          <h3 className="text-xl font-semibold mb-3 border-l-4 border-sky-400 pl-3">Kontak Kami</h3>
           <p>
-            📍 <span className="font-medium">Alamat:</span> Jl. Pahlawan No.37,
-            Kartoharjo, Kota Madiun, Jawa Timur 63121
+            📍 <span className="font-medium">Alamat:</span> Jl. Pahlawan No.37, Kartoharjo, Kota Madiun, Jawa Timur
+            63121
           </p>
           <p>
             ☎️ <span className="font-medium">Telepon:</span> (0351) 462756
           </p>
           <p>
-            ✉️ <span className="font-medium">Email:</span>{" "}
-            bappeda@madiunkota.go.id
+            ✉️ <span className="font-medium">Email:</span> bappeda@madiunkota.go.id
           </p>
           <p>
-            🕓 <span className="font-medium">Jam Layanan:</span> Senin–Jumat,
-            08.00–16.00 WIB
+            🕓 <span className="font-medium">Jam Layanan:</span> Senin–Jumat, 08.00–16.00 WIB
           </p>
         </div>
 
@@ -81,10 +72,9 @@ export default function Footer() {
 
       {/* === Footer Bawah === */}
       <div className="relative text-center text-gray-300 text-sm mt-6 z-10">
-        © {new Date().getFullYear()}{" "}
-        <span className="font-semibold text-sky-300">Pemerintah Kota Madiun</span> ·
-        Semua hak cipta dilindungi
+        © {new Date().getFullYear()} <span className="font-semibold text-sky-300">Pemerintah Kota Madiun</span> · Semua
+        hak cipta dilindungi
       </div>
     </footer>
-  );
+  )
 }
