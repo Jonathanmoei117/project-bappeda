@@ -91,30 +91,30 @@ export function AppSidebar({
     if (user.role === "pemda") {
       return [
         {
-          title: "Manajemen Standar Pelayanan",
-          href: "/pemda/dashboard/Layanan",
+          title: "Pelayanan OPD",
+          href: "#",
           icon: ClipboardCheck,
-          isActive: true,
+          items: [
+            {
+              title: "Validasi Standar Pelayanan",
+              href: "/pemda/dashboard/Layanan",
+              icon: ClipboardList,
+            },
+            {
+              title: "Laporan Standar Pelayanan",
+              href: "/pemda/dashboard/laporan",
+              icon: BarChart3,
+            },
+          ],
         },
       ]
     }
     return []
   }, [user])
-
   // ============================
   // Dokumen / Laporan
   // ============================
   const documentItems = React.useMemo(() => {
-    if (user.role === "pemda") {
-      return [
-        {
-          title: "Laporan Pelayanan Publik",
-          href: "/pemda/dashboard/laporan",
-          icon: BarChart3,
-        },
-      ];
-    }
-
     if (user.role === "opd") {
       return [
         {
@@ -174,7 +174,7 @@ export function AppSidebar({
         {user.role === "pemda" ? (
           <>
             <NavMain items={navItems} />
-            <Navdocument items={documentItems}/>
+            {/* Hapus Navdocument untuk Pemda */}
           </>
         ) : (
           <>

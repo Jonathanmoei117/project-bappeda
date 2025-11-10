@@ -78,7 +78,7 @@ export function LoginForm({
             {/* === HEADER FORM === */}
             <div className="mb-8 text-center">
               <Image
-                src="/bpd/Logo.png"
+                src="/bpd/Marketing.png"
                 alt="Logo"
                 width={60}
                 height={60}
