@@ -8,12 +8,11 @@ import { FileText, House } from "lucide-react";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardContent,
-  CardDescription,
 } from "@/app/ui/card";
 import { useRouter, usePathname } from "next/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/app/ui/breadcrumb";
+import Search from "@/components/search/search";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -21,10 +20,18 @@ export default function LayananPage() {
   const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
   const year = selectedYear ?? null;
+
+  // Filter data berdasarkan search query
+  const filteredLayananData = layananData.filter(layanan =>
+    layanan.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    layanan.persyaratan.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   const columns: Columns<JenisPelayanan>[] = [
     {
       fieldId: "no",
@@ -101,6 +108,10 @@ export default function LayananPage() {
           .filter(
             (item: any) =>
               !item.status_validasi || item.status_validasi === "Menunggu Validasi"
+          )
+          // Tambahkan sorting untuk data terbaru di atas
+          .sort((a: any, b: any) => 
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
         setLayananData(filtered);
@@ -113,13 +124,12 @@ export default function LayananPage() {
     }
 
     fetchLayananData();
-    // gunakan primitive deps agar ukuran array dependency konsisten
   }, [isTableVisible, idOpd, pathname, year]);
 
   return (
     <div className="p-2">
       {/* BREADCRUMB dengan icon house */}
-      <div className="mb-12 -mt-2">
+      <div className="mb-6 -mt-2">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -138,31 +148,41 @@ export default function LayananPage() {
         </Breadcrumb>
       </div>
 
+      {/* HEADER DI ATAS CARD - seperti di OPDPage */}
+      <div className="text-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Manajemen Standar Pelayanan
+        </h1>
+        <p className="text-gray-600">
+          Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola standar layanan
+        </p>
+      </div>
+
       {/* CONTENT */}
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl font-bold">
-              Manajemen Standar Pelayanan
-            </CardTitle>
-            <CardDescription className="text-gray-600">
-              Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola
-              standar layanan.
-            </CardDescription>
+            <div className="flex justify-between items-center">
+              {/* SEARCH DI SISI KIRI */}
+              <div className="flex-1 max-w-md">
+                <Search
+                  placeholder="Cari layanan..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
           </CardHeader>
 
           <CardContent>
-            <h2 className="text-xl font-semibold mb-2">
-              Daftar Layanan
-              {selectedOpd ? `: ${selectedOpd.nama_opd}` : " (Pilih OPD)"}
-            </h2>
-
             <Table
-              data={layananData}
+              data={filteredLayananData}
               columns={columns}
               isLoading={isLoading}
               emptyMessage={
-                isTableVisible
+                searchQuery
+                  ? `Tidak ditemukan layanan dengan kata kunci "${searchQuery}"`
+                  : isTableVisible
                   ? "Tidak ada data standar layanan untuk OPD ini."
                   : "Pilih OPD dan aktifkan tabel untuk melihat data."
               }

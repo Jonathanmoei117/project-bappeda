@@ -3,9 +3,8 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, VariantProps } from "class-variance-authority"
-import { PanelLeftClose, PanelLeftIcon, PanelRightClose } from "lucide-react"
+import { PanelLeftClose, PanelRightClose } from "lucide-react"
 import Image from "next/image";
-import { motion } from "framer-motion";
 import { useMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/ui/button"

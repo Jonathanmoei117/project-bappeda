@@ -1,60 +1,48 @@
-import { LoginForm } from "@/components/login/login-form"
-import { Star } from "lucide-react"
-import Image from "next/image"
+"use client";
+
+import { LoginForm } from "@/components/login/login-form";
+import GridMotion from "@/app/ui/GridMotion";
+import {
+  SiReact,
+  SiNextdotjs,
+  SiTypescript,
+  SiTailwindcss,
+  SiNodedotjs,
+  SiMongodb,
+  SiPython,
+  SiDjango,
+  SiHtml5,
+  SiCss3,
+  SiGit,
+} from "react-icons/si";
 
 export default function LoginPage() {
+  // total 10 ikon
+  const items = [
+    <SiReact key="react" className="text-sky-500 text-2xl" />,
+    <SiNextdotjs key="next" className="text-white dark:text-white text-2xl" />,
+    <SiTypescript key="ts" className="text-blue-600 text-2xl" />,
+    <SiTailwindcss key="tw" className="text-cyan-400 text-2xl" />,
+    <SiNodedotjs key="node" className="text-green-600 text-2xl" />,
+    <SiMongodb key="mongo" className="text-green-500 text-2xl" />,
+    <SiPython key="py" className="text-yellow-400 text-2xl" />,
+    <SiDjango key="dj" className="text-emerald-700 text-2xl" />,
+    <SiHtml5 key="html" className="text-orange-500 text-2xl" />,
+    <SiCss3 key="css" className="text-blue-500 text-2xl" />,
+    <SiGit key="git" className="text-gray-500 text-2xl" />,
+  ];
+
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-white dark:bg-gray-900">
-      {/* ==== BAGIAN KIRI (Gambar & Deskripsi) ==== */}
-      <div className="hidden lg:flex relative w-3/5 bg-gradient-to-br from-[#f2fcfe] to-[#1c92d2]">
-        {/* Dekorasi lingkaran */}
-        <div className="absolute top-0 right-0 w-72 h-72 bg-white/10 rounded-full -translate-y-36 translate-x-36" />
-        <div className="absolute bottom-0 left-0 w-60 h-60 bg-white/10 rounded-full translate-y-24 -translate-x-24" />
-
-        {/* Bintang-bintang dengan variasi ukuran */}
-        <div className="absolute top-20 left-20">
-          <Star className="w-12 h-12 text-white/25" /> {/* Besar */}
-        </div>
-        <div className="absolute top-40 right-48">
-          <Star className="w-8 h-8 text-white/35" /> {/* Sedang */}
-        </div>
-        <div className="absolute bottom-48 left-48">
-          <Star className="w-6 h-6 text-white/40" /> {/* Kecil */}
-        </div>
-        <div className="absolute bottom-28 right-32">
-          <Star className="w-10 h-10 text-white/30" /> {/* Sedang-besar */}
-        </div>
-
-        {/* Gambar Garuda yang lebih besar */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Image
-            src="/bpd/Garuda.png"
-            alt="Garuda"
-            width={450} /* Diperbesar menjadi 450 */
-            height={450}
-            className="object-contain opacity-80" /* Opacity dikurangi agar tidak terlalu dominan */
-            priority
-          />
-        </div>
-
-        {/* Teks di atas Garuda */}
-        <div className="absolute inset-0 flex flex-col justify-center items-center px-16 z-10">
-          <h1 className="text-4xl font-bold text-white mb-4 text-center">
-            Sistem Informasi SPP
-          </h1>
-          <p className="text-white text-lg leading-relaxed max-w-md text-center">
-            Selamat datang di portal Standar pelayanan publik Kota Madiun. Silakan login untuk
-            melanjutkan akses ke sistem layanan.
-          </p>
-        </div>
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden">
+      {/* === Background GridMotion === */}
+      <div className="absolute inset-0 -z-10">
+        <GridMotion items={items} />
       </div>
 
-      {/* ==== BAGIAN KANAN (Form Login) ==== */}
-      <div className="flex w-full lg:w-2/5 items-center justify-center p-6 bg-white dark:bg-gray-900">
-        <div className="w-full max-w-md">
-          <LoginForm />
-        </div>
+      {/* === Form login tetap di atas background === */}
+      <div className="relative z-10 w-full max-w-sm md:max-w-4xl">
+        <LoginForm />
       </div>
     </div>
-  )
+  );
 }
