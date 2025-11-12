@@ -56,6 +56,12 @@ export interface JenisPelayanan {
   dasar_hukum: string; // DasarHukum (text)
   persyaratan: string; // Persyaratan (text)
   sistem_mekanisme_prosedur_path: string; // SistemMekanismeProsedurPath (varchar)
+  
+  // ===============================================
+  // === TAMBAHKAN BARIS INI, BANG ===
+  gambar_alur_path: string; // (varchar) Sesuai kolom baru di database
+  // ===============================================
+
   waktu_pelayanan: string; // WaktuPelayanan (varchar)
   biaya_tarif: string; // BiayaTarif (varchar)
   produk_pelayanan: string; // ProdukPelayanan (varchar)
@@ -121,6 +127,7 @@ export interface FormPengajuan {
   id_user_opd: number;
   id_jenis_pelayanan: number;
   id_validator_pemda: number | null; // *uint di Go -> number | null
+  file_url?: string | null;
 
   // Atribut Transaksi
   judul_kegiatan: string;

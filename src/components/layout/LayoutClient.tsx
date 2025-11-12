@@ -30,25 +30,28 @@ export default function LayoutClient({
   const showTopbar = user?.role !== 'opd'
 
 
-  return (
+return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <div className="fixed inset-0 flex">
         <aside className="sticky top-0 h-screen">
           <AppSidebar user={user} />
         </aside>
-        <div className="relative flex flex-col flex-1">
+        
+        {/* [PERBAIKAN] Gradasi diubah jadi 'to-b' (ke bawah) */}
+        <div className="relative flex flex-col flex-1 bg-gradient-to-b from-white via-sky-100 to-sky-300">
+          
           {/* ==== TOPBAR ==== */}
           {showTopbar && (
             <header className="sticky top-0 z-40  text-black shadow">
               <Topbar />
             </header>
           )}
+          
           {/* ==== MAIN CONTENT ==== */}
-          <main className="relative flex-1 overflow-y-auto">
-            <div className="absolute inset-0 flex flex-col -z-10">
-              <div className="sticky top-0 h-1/3 bg-gradient-to-b from-sky-950 via-sky-900 to-sky-800"/>
-              <div className="flex-1 bg-white" />
-            </div>
+          <main className="flex-1 overflow-y-auto">
+            
+            {/* Div background di dalam <main> sudah dihapus */}
+
             <div className="relative z-10 p-4 sm:p-6 lg:p-8">
               {children}
             </div>
@@ -56,7 +59,6 @@ export default function LayoutClient({
         </div>
       </div>
     </SidebarProvider>
-
-  )
+  );
 }
 
