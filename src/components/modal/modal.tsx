@@ -53,7 +53,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
         </>
       )}
     </AnimatePresence>,
-    document.body // ← ini yang bikin modal dirender "global"
+    document.body
   );
 };
 
