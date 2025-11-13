@@ -1,21 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import Cookies from "js-cookie";
-import { Table, Columns } from "@/components/table/table";
-import { Card, CardHeader, CardTitle, CardContent } from "@/app/ui/card";
-import { Sparkles, FileText } from "lucide-react";
+import { motion, easeInOut, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+import { Card, CardContent } from "@/app/ui/card";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+} from "@/app/ui/breadcrumb";
+import { Mail, Send, XCircle, CheckCircle, House } from "lucide-react";
 import { useLayananStore } from "@/types/layananStore";
 import { JenisPelayanan } from "@/types/layanan";
-import { usePathname, useRouter } from "next/navigation";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+// ====================================================================
+// PEMETAAN STATUS
+// ====================================================================
 const mapStatus = (status: string | undefined) => {
   if (!status) return "Menunggu Validasi";
   switch (status.toLowerCase()) {
-    case "diterima":
+    case "disetujui":
       return "Disetujui";
     case "ditolak":
       return "Ditolak";
@@ -23,271 +30,244 @@ const mapStatus = (status: string | undefined) => {
       return "Menunggu Validasi";
   }
 };
+// ====================================================================
 
 export default function DashboardPage() {
-  const [user, setUser] = useState<{ nama: string; opd: string } | null>(null);
-  const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasAnimatedHeader, setHasAnimatedHeader] = useState(false); // 🔹 kontrol animasi header
 
-  const { selectedOpd, isTableVisible, shouldRefetch, setShouldRefetch } = useLayananStore();
-  const pathname = usePathname();
-  const router = useRouter();
+  const selectedOpd = useLayananStore((state) => state.selectedOpd);
+  const isTableVisible = useLayananStore((state) => state.isTableVisible);
 
-  // Loading spinner awal
+  const shouldRefetchDashboard = useLayananStore(
+    (state) => state.shouldRefetchDashboard
+  );
+  const setShouldRefetchDashboard = useLayananStore(
+    (state) => state.setShouldRefetchDashboard
+  );
+
+  // Loading awal
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 300);
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
     return () => clearTimeout(timer);
   }, []);
 
-  // Ambil info user dari cookie
-  useEffect(() => {
-    const userInfo = Cookies.get("user_info");
-    if (userInfo) {
-      try {
-        const parsed = JSON.parse(userInfo);
-        setUser({ nama: parsed.nama || "User", opd: parsed.opd || "OPD" });
-      } catch {
-        setUser({ nama: "User", opd: "OPD" });
-      }
-    }
-    setCurrentTime(new Date());
-  }, []);
-
-  // Jalankan animasi header hanya sekali waktu refresh
-  useEffect(() => {
-    if (!hasAnimatedHeader) {
-      setHasAnimatedHeader(true);
-    }
-  }, [hasAnimatedHeader]);
-
-  // Fetch data layanan
+  // Fetch data dashboard
   useEffect(() => {
     if (!selectedOpd || !isTableVisible) return;
 
-    const fetchLayananData = async () => {
+    const fetchLayanan = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch(
+        const res = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
-          { credentials: "include" }
+          {
+            credentials: "include",
+            cache: "no-store",
+          }
         );
-        const result = await response.json();
-        const mappedData = (result.data || result).map((item: any) => ({
+
+        const result = await res.json();
+        const mapped = (result.data || result).map((item: any) => ({
           ...item,
           status_validasi: mapStatus(item.status_validasi),
         }));
-        setLayananData(mappedData);
-      } catch (err) {
-        console.error(err);
-        setLayananData([]);
+
+        setLayananData(mapped);
+      } catch (error) {
+        console.error("Gagal fetch data:", error);
       } finally {
-        setIsLoading(false);
-        setShouldRefetch(false);
+        setTimeout(() => setIsLoading(false), 400);
+        setShouldRefetchDashboard(false);
       }
     };
 
-    if (shouldRefetch) fetchLayananData();
-    if (!shouldRefetch) fetchLayananData();
-  }, [selectedOpd, isTableVisible, pathname, shouldRefetch, setShouldRefetch]);
+    fetchLayanan();
+  }, [selectedOpd, isTableVisible, shouldRefetchDashboard]);
 
-  const getGreeting = () => {
-    const hour = currentTime.getHours();
-    if (hour < 12) return "Selamat Pagi";
-    if (hour < 15) return "Selamat Siang";
-    if (hour < 18) return "Selamat Sore";
-    return "Selamat Malam";
-  };
+  // Hitung statistik
+  const totalMasuk = layananData.length;
+  const nungguValidasi = layananData.filter(
+    (item) => item.status_validasi === "Menunggu Validasi"
+  ).length;
+  const diterima = layananData.filter(
+    (item) => item.status_validasi === "Disetujui"
+  ).length;
+  const ditolak = layananData.filter(
+    (item) => item.status_validasi === "Ditolak"
+  ).length;
 
-  const columns: Columns<JenisPelayanan>[] = [
-    {
-      fieldId: "no",
-      label: "No",
-      render: (_, __, ___, rowIndex) => (
-        <span className="font-medium text-gray-700">{(rowIndex ?? 0) + 1}</span>
-      ),
-    },
-    { fieldId: "nama_standar", label: "Nama Standar" },
-    {
-      fieldId: "status_validasi",
-      label: "Status Validasi",
-      render: (item) => {
-        const color =
-          item.status_validasi === "Disetujui"
-            ? "bg-green-100 text-green-800"
-            : item.status_validasi === "Ditolak"
-              ? "bg-red-100 text-red-800"
-              : "bg-yellow-100 text-yellow-800";
-        return (
-          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${color}`}>
-            {item.status_validasi}
-          </span>
-        );
+  // Variants untuk animasi
+  const headerVariants = {
+    hidden: { opacity: 0, y: 50 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.8,
+        ease: easeInOut,
       },
     },
-    {
-      fieldId: "aksi",
-      label: "Aksi",
-      render: (item) => (
-        <button
-          onClick={() =>
-            router.push(`/pemda/dashboard/Layanan/detail/${item.id_jenis_pelayanan}`)
-          }
-          className="flex items-center gap-1 px-3 py-1 text-sm font-semibold rounded-md bg-gray-100 hover:bg-gray-200"
-        >
-          <FileText className="w-4 h-4" /> Detail
-        </button>
-      ),
-    },
-  ];
+  };
 
-  // Kalau sedang loading, tampilkan spinner
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
+  };
+
+  const cardVariants = {
+    hidden: { opacity: 0, y: 30 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.6,
+        ease: easeInOut,
+      },
+    },
+  };
+
+  // LOADING SCREEN
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[60vh] mt-24 space-y-4">
+      <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
         <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-blue-500 text-lg font-medium">Memuat data...</p>
+        <p className="text-blue-400 text-lg font-medium">Memuat data...</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-14 space-y-8">
-      {/* Header (animasi saat mount saja) */}
+    <div className="p-2">
+      {/* BREADCRUMB */}
+      <div className="mb-12 -mt-2">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+             <BreadcrumbLink
+                href="/pemda/dashboard"
+                className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200"
+              >
+                <House className="w-6 h-6 text-gray-600 hover:text-black transition-colors duration-200" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* HEADER dengan animasi dari bawah */}
       <motion.div
-        initial={{ opacity: 0, y: 25 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="bg-gradient-to-r from-slate-700 via-slate-800 to-gray-900 rounded-2xl p-8 shadow-xl relative overflow-hidden"
+        variants={headerVariants}
+        initial="hidden"
+        animate="show"
+        className="relative mt-4 flex flex-col items-center space-y-10"
       >
-        {/* Lingkaran dekoratif */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-32 translate-x-32" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-24" />
+        {/* Header utama */}
+        <div className="bg-gradient-to-br from-[#f2fcfe] to-[#1c92d2] rounded-3xl p-10 shadow-2xl flex flex-col items-center justify-center text-center relative overflow-hidden w-[95%] max-w-[1200px] min-h-[380px]">
+          {/* Dekorasi bulat */}
+          <div className="absolute top-0 right-0 w-72 h-72 bg-white/10 rounded-full -translate-y-36 translate-x-36" />
+          <div className="absolute bottom-0 left-0 w-60 h-60 bg-white/10 rounded-full translate-y-24 -translate-x-24" />
 
-        {/* Isi “Selamat Pagi” */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
-          className="relative z-10"
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <Sparkles className="w-6 h-6 text-amber-400" />
-            <span className="text-amber-400 font-semibold text-sm uppercase tracking-wider">
-              {getGreeting()}
-            </span>
+          <div className="relative z-10 flex flex-col items-center">
+            <Image
+              src="/bpd/madiun.png"
+              alt="Logo Pemerintah Kota Madiun"
+              width={170}
+              height={170}
+              className="mb-5"
+              priority
+            />
+            <h1 className="text-3xl font-bold text-white tracking-wide mb-2">
+              Pemerintah Kota Madiun
+            </h1>
+            <p className="text-black text-base max-w-[600px]">
+              Sistem Informasi Standar Pelayanan Terpadu Kota Madiun. Akses data terverifikasi
+              dan pantau perkembangan layanan publik dengan teknologi terkini.
+            </p>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-2">{user?.nama ?? "User"}</h1>
-          <p className="text-slate-300 text-lg">
-            {currentTime.toLocaleDateString("id-ID", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </p>
-        </motion.div>
-      </motion.div>
-
-      {/* Loading State */}
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center h-[60vh] mt-24 space-y-4">
-          <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-blue-500 text-lg font-medium">Memuat data...</p>
         </div>
-      ) : (
-        isTableVisible &&
-        selectedOpd && (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="space-y-6"
-          >
-            {/* Statistik dengan animasi satu per satu */}
+
+        {/* CARD STATISTIK - muncul berurutan hanya ketika table visible */}
+        <AnimatePresence>
+          {isTableVisible && (
             <motion.div
-              className="grid grid-cols-1 md:grid-cols-4 gap-6"
+              key="stats-cards"
+              variants={containerVariants}
               initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: {},
-                visible: {
-                  transition: {
-                    staggerChildren: 0.15,
-                  },
-                },
-              }}
+              animate="show"
+              exit="hidden"
+              className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
             >
-              {[
-                {
-                  label: "Total",
-                  value: layananData.length,
-                  color: "from-blue-500 to-blue-600",
-                  icon: <FileText className="w-6 h-6 text-blue-100" />,
-                },
-                {
-                  label: "Menunggu Validasi",
-                  value: layananData.filter((p) => p.status_validasi === "Menunggu Validasi").length,
-                  color: "from-yellow-400 to-amber-500",
-                  icon: <Sparkles className="w-6 h-6 text-yellow-100" />,
-                },
-                {
-                  label: "Disetujui",
-                  value: layananData.filter((p) => p.status_validasi === "Disetujui").length,
-                  color: "from-green-500 to-emerald-600",
-                  icon: <Sparkles className="w-6 h-6 text-green-100" />,
-                },
-                {
-                  label: "Ditolak",
-                  value: layananData.filter((p) => p.status_validasi === "Ditolak").length,
-                  color: "from-red-500 to-rose-600",
-                  icon: <Sparkles className="w-6 h-6 text-red-100" />,
-                },
-              ].map((item, i) => (
-                <motion.div
-                  key={i}
-                  variants={{
-                    hidden: { opacity: 0, y: 20 },
-                    visible: { opacity: 1, y: 0 },
-                  }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                >
-                  <Card className={`relative overflow-hidden shadow-md rounded-2xl`}>
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${item.color} opacity-90`}
-                    />
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-12 translate-x-12" />
-                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12" />
+              {/* Total Masuk */}
+              <motion.div variants={cardVariants}>
+                <Card className="relative overflow-hidden bg-gradient-to-br from-gray-200 to-gray-400 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <Mail className="absolute -right-8 -bottom-8 h-32 w-32 text-gray-500/20" />
+                  <CardContent className="relative p-6">
+                    <h3 className="text-base font-medium text-gray-700">
+                      Total Masuk
+                    </h3>
+                    <p className="mt-1 text-4xl font-bold text-gray-900">
+                      {totalMasuk}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
 
-                    <CardContent className="relative z-10 p-5 text-white flex flex-col justify-between min-h-[120px]">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-white/80">{item.label}</p>
-                          <p className="text-3xl font-bold">{item.value}</p>
-                        </div>
-                        <div className="p-3 bg-white/20 rounded-full backdrop-blur-sm">
-                          {item.icon}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
+              {/* Menunggu Validasi */}
+              <motion.div variants={cardVariants}>
+                <Card className="relative overflow-hidden bg-gradient-to-br from-yellow-300 to-amber-500 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <Send className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                  <CardContent className="relative p-6">
+                    <h3 className="text-base font-medium text-white/90">
+                      Menunggu Validasi
+                    </h3>
+                    <p className="mt-1 text-4xl font-bold text-white">
+                      {nungguValidasi}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+
+              {/* Disetujui */}
+              <motion.div variants={cardVariants}>
+                <Card className="relative overflow-hidden bg-gradient-to-br from-lime-300 to-green-500 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <CheckCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                  <CardContent className="relative p-6">
+                    <h3 className="text-base font-medium text-white/90">
+                      Disetujui
+                    </h3>
+                    <p className="mt-1 text-4xl font-bold text-white">
+                      {diterima}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+
+              {/* Ditolak */}
+              <motion.div variants={cardVariants}>
+                <Card className="relative overflow-hidden bg-gradient-to-br from-red-400 to-red-600 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <XCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                  <CardContent className="relative p-6">
+                    <h3 className="text-base font-medium text-white/90">
+                      Ditolak
+                    </h3>
+                    <p className="mt-1 text-4xl font-bold text-white">
+                      {ditolak}
+                    </p>
+                  </CardContent>
+                </Card>
+              </motion.div>
             </motion.div>
-
-            {/* Table */}
-            <Card className="shadow-md">
-              <CardHeader>
-                <CardTitle className="text-lg font-bold">Standar Pelayanan Publik</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table data={layananData} columns={columns} isLoading={isLoading} emptyMessage="Belum ada data layanan." />
-              </CardContent>
-            </Card>
-          </motion.div>
-        )
-      )}
+          )}
+        </AnimatePresence>
+      </motion.div>
     </div>
   );
 }

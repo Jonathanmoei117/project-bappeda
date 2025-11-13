@@ -45,12 +45,12 @@ export function Table<T>({
             <table className="min-w-full text-sm text-gray-700 border-collapse">
 
               {/* === HEADER === */}
-              <thead className="bg-gradient-to-r from-cyan-700 via-cyan-600 to-cyan-500">
+              <thead className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]">
                 <tr>
                   {columns.map((column, index) => (
                     <th
                       key={index}
-                      className={`px-5 py-3 text-left text-xs font-semibold text-white uppercase tracking-wide border-r border-cyan-400/30
+                      className={`px-5 py-3 text-left text-xs font-semibold text-sky-950 uppercase tracking-wide border-r border-sky-800/30
                       ${index === columns.length - 1 ? "border-none" : ""}
                       ${column.fieldId === "id" ? "w-[80px]": column.fieldId === "aksi"
                         ? "w-[220px]": "max-w-[240px]"}

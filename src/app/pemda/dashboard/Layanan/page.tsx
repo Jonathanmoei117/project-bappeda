@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Table, Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
-import { FileText } from "lucide-react";
+import { FileText, House } from "lucide-react";
 import {
   Card,
   CardHeader,
@@ -13,16 +13,18 @@ import {
   CardDescription,
 } from "@/app/ui/card";
 import { useRouter, usePathname } from "next/navigation";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/app/ui/breadcrumb";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 export default function LayananPage() {
-  const { isTableVisible, selectedOpd } = useLayananStore();
+  const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
-
+  const idOpd = selectedOpd?.id_opd ?? null;
+  const year = selectedYear ?? null;
   const columns: Columns<JenisPelayanan>[] = [
     {
       fieldId: "no",
@@ -73,11 +75,10 @@ export default function LayananPage() {
   useEffect(() => {
     async function fetchLayananData() {
       setIsLoading(true);
-
-      // Simulasi delay agar animasi loading sempat muncul
       await new Promise((resolve) => setTimeout(resolve, 600));
 
-      if (!isTableVisible || !selectedOpd) {
+      // pastikan hanya fetch bila tabel aktif dan OPD + tahun terpilih
+      if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
         setIsLoading(false);
         return;
@@ -85,16 +86,23 @@ export default function LayananPage() {
 
       try {
         const response = await fetch(
-          `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
+          `${apiUrl}/standar-pelayanan/opd/${idOpd}`,
           { credentials: "include" }
         );
         if (!response.ok) throw new Error("Gagal mengambil data standar layanan");
 
         const result = await response.json();
-        const filtered = (result.data || []).filter(
-          (item: any) =>
-            !item.status_validasi || item.status_validasi === "Menunggu Validasi"
-        );
+
+        const filtered = (result.data || [])
+          .filter((item: any) => {
+            const y = new Date(item.created_at).getFullYear();
+            return y === year;
+          })
+          .filter(
+            (item: any) =>
+              !item.status_validasi || item.status_validasi === "Menunggu Validasi"
+          );
+
         setLayananData(filtered);
       } catch (error) {
         console.error(error);
@@ -105,39 +113,63 @@ export default function LayananPage() {
     }
 
     fetchLayananData();
-  }, [isTableVisible, selectedOpd, pathname]);
+    // gunakan primitive deps agar ukuran array dependency konsisten
+  }, [isTableVisible, idOpd, pathname, year]);
 
   return (
-    <div className="p-6 space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">
-            Manajemen Standar Pelayanan
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola
-            standar layanan.
-          </CardDescription>
-        </CardHeader>
+    <div className="p-2">
+      {/* BREADCRUMB dengan icon house */}
+      <div className="mb-12 -mt-2">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                href="/pemda/dashboard"
+                className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200"
+              >
+                <House className="w-6 h-6 text-gray-500 hover:text-black transition-colors duration-200" />
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Layanan</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
 
-        <CardContent>
-          <h2 className="text-xl font-semibold mb-2">
-            Daftar Layanan
-            {selectedOpd ? `: ${selectedOpd.nama_opd}` : " (Pilih OPD)"}
-          </h2>
+      {/* CONTENT */}
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold">
+              Manajemen Standar Pelayanan
+            </CardTitle>
+            <CardDescription className="text-gray-600">
+              Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola
+              standar layanan.
+            </CardDescription>
+          </CardHeader>
 
-          <Table
-            data={layananData}
-            columns={columns}
-            isLoading={isLoading}
-            emptyMessage={
-              isTableVisible
-                ? "Tidak ada data standar layanan untuk OPD ini."
-                : "Pilih OPD dan aktifkan tabel untuk melihat data."
-            }
-          />
-        </CardContent>
-      </Card>
+          <CardContent>
+            <h2 className="text-xl font-semibold mb-2">
+              Daftar Layanan
+              {selectedOpd ? `: ${selectedOpd.nama_opd}` : " (Pilih OPD)"}
+            </h2>
+
+            <Table
+              data={layananData}
+              columns={columns}
+              isLoading={isLoading}
+              emptyMessage={
+                isTableVisible
+                  ? "Tidak ada data standar layanan untuk OPD ini."
+                  : "Pilih OPD dan aktifkan tabel untuk melihat data."
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

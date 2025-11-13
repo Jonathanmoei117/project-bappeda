@@ -28,7 +28,9 @@ export function LoginForm({
     setStatus("submitting");
 
     try {
-      const response = await fetch("http://localhost:8080/api/login", {
+       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      console.log('API URL:', apiUrl); // Debug log
+      const response = await fetch(`${apiUrl}/login`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -76,7 +78,7 @@ export function LoginForm({
             {/* === HEADER FORM === */}
             <div className="mb-8 text-center">
               <Image
-                src="/bpd/Logo.png"
+                src="/bpd/Marketing.png"
                 alt="Logo"
                 width={60}
                 height={60}
