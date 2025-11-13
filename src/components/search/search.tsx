@@ -2,7 +2,7 @@
 import { Search as SearchIcon } from "lucide-react";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useDebouncedCallback } from "use-debounce";
-import { useEffect } from "react";
+
 
 interface SearchProps {
   placeholder: string;
@@ -26,24 +26,18 @@ export default function Search({ placeholder, value, onChange }: SearchProps) {
     replace(`${pathname}?${params.toString()}`);
   }, 300);
 
-  // 🚀 Gunakan useEffect agar hanya jalan di client
-  useEffect(() => {
-    if (typeof window === "undefined") return; // cegah SSR mismatch
-  }, []);
-
   return (
-   <div className="relative">
+    <div className="relative flex flex-1 flex-shrink-0">
       <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
       <input
         type="text"
         placeholder={placeholder}
         value={value}
         onChange={(e) => {
-          onChange(e); // tetap update state di parent
-          handleSearch(e.target.value); // panggil fungsi debounce untuk update URL
+          onChange(e); // update state di parent component
+          handleSearch(e.target.value); // update URL
         }}
-        className="w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-        // ✅ TAMBAHKAN INI UNTUK MENGABAIKAN PERINGATAN
+        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         suppressHydrationWarning={true}
       />
     </div>

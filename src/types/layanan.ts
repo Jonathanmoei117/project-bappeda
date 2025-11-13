@@ -11,6 +11,8 @@ export interface OPD {
   id_opd: number;
   nama_opd: string;
   alamat_opd: string;
+  created_at: string; // atau Date jika mau convert ke Date object
+  updated_at: string; // atau Date jika mau convert ke Date object
 }
 
 /**

@@ -1,4 +1,4 @@
- "use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
@@ -8,31 +8,103 @@ import { useLayananStore } from "@/types/layananStore";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardContent,
-  CardDescription,
 } from "@/app/ui/card";
-import { FileText, CheckCircle, XCircle, Clock, House } from "lucide-react";
+import { FileText, CheckCircle, XCircle, Clock, House, ChevronDown } from "lucide-react";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
+import Search from "@/components/search/search";
+import { Button } from "@/app/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/app/ui/dropdown-menu";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+type FilterStatus = "all" | "Menunggu Validasi" | "Ditolak" | "Disetujui";
+
+const getFilterLabel = (filterKey: FilterStatus): string => {
+  switch (filterKey) {
+    case "Menunggu Validasi":
+      return "Menunggu Validasi";
+    case "Ditolak":
+      return "Ditolak";
+    case "Disetujui":
+      return "Disetujui";
+    default:
+      return "Semua Status";
+  }
+};
+
+const getStatusColor = (filterKey: FilterStatus): string => {
+  switch (filterKey) {
+    case "Menunggu Validasi":
+      return "text-yellow-600";
+    case "Ditolak":
+      return "text-red-600";
+    case "Disetujui":
+      return "text-green-600";
+    default:
+      return "text-gray-600";
+  }
+};
+
 export default function LaporanPage() {
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
+  const [filteredData, setFilteredData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFiltering, setIsFiltering] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
   const year = selectedYear ?? null;
+ 
+ 
+ 
+  useEffect(() => {
+    
+    if (activeFilter !== "all") {
+      setIsFiltering(true);
+    }
+
+    let result = layananData;
+
+    
+    if (searchQuery) {
+      result = result.filter(item =>
+        item.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.persyaratan.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+   
+    if (activeFilter !== "all") {
+      result = result.filter(item =>
+        item.status_validasi === activeFilter
+      );
+      
+     
+      setTimeout(() => {
+        setFilteredData(result);
+        setIsFiltering(false);
+      }, 300);
+    } else {
+     
+      setFilteredData(result);
+    }
+    
+  }, [layananData, searchQuery, activeFilter]);
 
   useEffect(() => {
     async function fetchLayananData() {
       setIsLoading(true);
-      // Beri sedikit jeda agar loading state terlihat
       await new Promise((resolve) => setTimeout(resolve, 600));
 
-      // Pastikan hanya fetch bila tabel aktif dan OPD + tahun terpilih
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
         setIsLoading(false);
@@ -47,11 +119,15 @@ export default function LaporanPage() {
         if (!response.ok) throw new Error("Gagal mengambil data");
 
         const result = await response.json();
-        // Filter data berdasarkan tahun yang dipilih di dashboard
-        const filteredByYear = (result.data || []).filter((item: any) => {
-          const itemYear = new Date(item.created_at).getFullYear();
-          return itemYear === year;
-        });
+
+        const filteredByYear = (result.data || [])
+          .filter((item: any) => {
+            const itemYear = new Date(item.created_at).getFullYear();
+            return itemYear === year;
+          })
+          .sort((a: any, b: any) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
 
         setLayananData(filteredByYear);
       } catch (error) {
@@ -63,6 +139,7 @@ export default function LaporanPage() {
     }
     fetchLayananData();
   }, [isTableVisible, idOpd, year, pathname]);
+
 
   const columns: Columns<JenisPelayanan>[] = [
     {
@@ -82,18 +159,18 @@ export default function LaporanPage() {
         const status = item.status_validasi || "Menunggu Validasi";
         let color, icon;
         if (status === "Disetujui") {
-          color = "bg-green-100 text-green-800";
+          color = "bg-green-300 text-green-800";
           icon = <CheckCircle className="w-4 h-4 mr-1.5" />;
         } else if (status === "Ditolak") {
-          color = "bg-red-100 text-red-800";
+          color = "bg-red-300 text-red-800";
           icon = <XCircle className="w-4 h-4 mr-1.5" />;
         } else {
-          color = "bg-yellow-100 text-yellow-800";
+          color = "bg-yellow-300 text-yellow-800";
           icon = <Clock className="w-4 h-4 mr-1.5" />;
         }
         return (
           <span
-            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${color}`}
+            className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-semibold ${color} gap-2 min-w-[120px] justify-center`}
           >
             {icon}
             {status}
@@ -106,7 +183,7 @@ export default function LaporanPage() {
       label: "Aksi",
       render: (item) => (
         <div className="flex items-center justify-center">
-          <button
+          <Button
             onClick={() =>
               router.push(
                 `/pemda/dashboard/laporan/detail/${item.id_jenis_pelayanan}`
@@ -116,16 +193,23 @@ export default function LaporanPage() {
           >
             <FileText className="w-4 h-4" />
             Detail
-          </button>
+          </Button>
         </div>
       ),
     },
   ];
 
+  const filterOptions = [
+    { key: "all" as FilterStatus, label: "Semua Status", count: layananData.length },
+    { key: "Menunggu Validasi" as FilterStatus, label: "Menunggu Validasi", count: layananData.filter(item => item.status_validasi === "Menunggu Validasi").length },
+    { key: "Ditolak" as FilterStatus, label: "Ditolak", count: layananData.filter(item => item.status_validasi === "Ditolak").length },
+    { key: "Disetujui" as FilterStatus, label: "Disetujui", count: layananData.filter(item => item.status_validasi === "Disetujui").length },
+  ];
+
   return (
     <div className="p-2">
-    <div className="space-y-4">
-      <div className="mb-12 -mt-2">
+      {/* BREADCRUMB */}
+      <div className="mb-6 -mt-2">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -133,7 +217,7 @@ export default function LaporanPage() {
                 href="/pemda/dashboard"
                 className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200"
               >
-                <House className="w-6 h-6 text-gray-600 hover:text-black transition-colors duration-200" />
+                <House className="w-6 h-6 text-gray-500 hover:text-black transition-colors duration-200" />
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
@@ -143,34 +227,95 @@ export default function LaporanPage() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">
-            Laporan Standar Pelayanan
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Berikut adalah daftar semua standar pelayanan berdasarkan OPD dan
-            Tahun yang dipilih.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <h2 className="text-xl font-semibold mb-2">
-            Daftar Laporan {selectedOpd ? `: ${selectedOpd.nama_opd}` : ""}
-          </h2>
-          <Table
-            data={layananData}
-            columns={columns}
-            isLoading={isLoading}
-            emptyMessage={
-              isTableVisible
-                ? "Tidak ada data laporan untuk OPD dan tahun ini."
-                : "Pilih OPD dan Tahun, lalu aktifkan tabel untuk melihat laporan."
-            }
-          />
-        </CardContent>
-      </Card>
+
+      {/* HEADER DI ATAS CARD */}
+      <div className="text-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Laporan Standar Pelayanan
+        </h1>
+        <p className="text-gray-600">
+          Berikut adalah daftar semua standar pelayanan berdasarkan OPD dan Tahun yang dipilih.
+        </p>
+      </div>
+
+      {/* CONTENT */}
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              {/* SEARCH DI SISI KIRI */}
+              <div className="flex-1 max-w-md">
+                <Search
+                  placeholder="Cari laporan..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              {/* SPACER DI TENGAH */}
+              <div className="flex-1" />
+
+              {/* DROPDOWN FILTER DI SISI KANAN */}
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="flex items-center gap-2 px-6 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[180px] justify-between"
+                    >
+                      <span className={`font-medium ${getStatusColor(activeFilter)}`}>
+                        {getFilterLabel(activeFilter)}
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-gray-500" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-64" align="end">
+                    {filterOptions.map((filter) => (
+                      <DropdownMenuItem
+                        key={filter.key}
+                        onClick={() => setActiveFilter(filter.key)}
+                        className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${activeFilter === filter.key
+                            ? "bg-gray-100 border-l-4 border-l-gray-400"
+                            : "hover:bg-gray-50"
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-2 h-2 rounded-full ${filter.key === "Menunggu Validasi" ? "bg-yellow-500" :
+                              filter.key === "Ditolak" ? "bg-red-500" :
+                                filter.key === "Disetujui" ? "bg-green-500" :
+                                  "bg-gray-500"
+                            }`} />
+                          <span className={`font-medium ${getStatusColor(filter.key)}`}>
+                            {filter.label}
+                          </span>
+                        </div>
+                        <span className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded-full font-medium">
+                          {filter.count}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent>
+            <Table
+              data={filteredData}
+              columns={columns}
+              isLoading={isLoading || isFiltering}
+              emptyMessage={
+                searchQuery || activeFilter !== "all"
+                  ? `Tidak ditemukan laporan dengan filter yang dipilih`
+                  : isTableVisible
+                    ? "Tidak ada data laporan untuk OPD dan tahun ini."
+                    : "Pilih OPD dan Tahun, lalu aktifkan tabel untuk melihat laporan."
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
     </div>
-  </div>
   );
 }

@@ -42,7 +42,7 @@ export function Table<T>({
       <div className="overflow-x-auto">
         <div className="min-w-full align-middle">
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-            <table className="min-w-full text-sm text-gray-700 border-collapse">
+            <table className="min-w-full text-xs text-gray-700 border-collapse">
 
               {/* === HEADER === */}
               <thead className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]">
@@ -111,7 +111,7 @@ export function Table<T>({
                       {columns.map((column, colIndex) => (
                         <td
                           key={colIndex}
-                          className="px-5 py-3 text-sm align-top border-l border-gray-200 first:border-l-0"
+                          className="px-5 py-3 text-base align-top border-l border-gray-200 first:border-l-0"
                         >
                           <div className="line-clamp-2 break-words">
                             {column.render

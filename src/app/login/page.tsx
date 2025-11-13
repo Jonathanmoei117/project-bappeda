@@ -1,60 +1,79 @@
-import { LoginForm } from "@/components/login/login-form"
-import { Star } from "lucide-react"
-import Image from "next/image"
+"use client";
+
+import { useState, useEffect } from "react";
+import { LoginForm } from "@/components/login/login-form";
+import Image from "next/image";
+import Waves from "@/app/ui/Waves";
 
 export default function LoginPage() {
+  const [isLoading, setIsLoading] = useState(true);
+
+  // simulasi loading saat halaman pertama dibuka
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 200); // 1.5 detik
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-white text-blue-500 space-y-4">
+        <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-blue-500 text-lg font-medium">Memuat data...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-white dark:bg-gray-900">
-      {/* ==== BAGIAN KIRI (Gambar & Deskripsi) ==== */}
-      <div className="hidden lg:flex relative w-3/5 bg-gradient-to-br from-[#f2fcfe] to-[#1c92d2]">
-        {/* Dekorasi lingkaran */}
-        <div className="absolute top-0 right-0 w-72 h-72 bg-white/10 rounded-full -translate-y-36 translate-x-36" />
-        <div className="absolute bottom-0 left-0 w-60 h-60 bg-white/10 rounded-full translate-y-24 -translate-x-24" />
-
-        {/* Bintang-bintang dengan variasi ukuran */}
-        <div className="absolute top-20 left-20">
-          <Star className="w-12 h-12 text-white/25" /> {/* Besar */}
-        </div>
-        <div className="absolute top-40 right-48">
-          <Star className="w-8 h-8 text-white/35" /> {/* Sedang */}
-        </div>
-        <div className="absolute bottom-48 left-48">
-          <Star className="w-6 h-6 text-white/40" /> {/* Kecil */}
-        </div>
-        <div className="absolute bottom-28 right-32">
-          <Star className="w-10 h-10 text-white/30" /> {/* Sedang-besar */}
-        </div>
-
-        {/* Gambar Garuda yang lebih besar */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Image
-            src="/bpd/Garuda.png"
-            alt="Garuda"
-            width={450} /* Diperbesar menjadi 450 */
-            height={450}
-            className="object-contain opacity-80" /* Opacity dikurangi agar tidak terlalu dominan */
-            priority
+    <div className="grid min-h-svh lg:grid-cols-2">
+      {/* Kiri: Wave animasi */}
+      <div className="relative hidden lg:block overflow-hidden bg-gradient-to-bl from-green-400 to-indigo-300">
+        {/* Background animasi */}
+        <div className="absolute inset-0">
+          <Waves
+            backgroundColor="transparent"
+            waveSpeedX={0.05}
+            waveSpeedY={0.05}
+            waveAmpX={25}
+            waveAmpY={20}
+            friction={0.9}
+            tension={0.01}
+            maxCursorMove={120}
+            xGap={12}
+            yGap={36}
           />
         </div>
 
-        {/* Teks di atas Garuda */}
-        <div className="absolute inset-0 flex flex-col justify-center items-center px-16 z-10">
-          <h1 className="text-4xl font-bold text-white mb-4 text-center">
-            Sistem Informasi SPP
-          </h1>
-          <p className="text-white text-lg leading-relaxed max-w-md text-center">
-            Selamat datang di portal Standar pelayanan publik Kota Madiun. Silakan login untuk
-            melanjutkan akses ke sistem layanan.
-          </p>
+        {/* Konten overlay */}
+        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center px-6">
+          {/* Logo di tengah */}
+          <Image
+            src="/bpd/madiun.png"
+            alt="Logo Madiun"
+            width={200}
+            height={200}
+            className="object-contain mb-6"
+          />
+
+          {/* Judul & subjudul di bawah logo */}
+          <div>
+            <h1 className="text-5xl font-bold text-black mb-2 drop-shadow-sm">
+              SISPP
+            </h1>
+            <p className="text-lg text-gray-900 font-medium">
+              Sistem Informasi Standar Pelayanan Publik
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* ==== BAGIAN KANAN (Form Login) ==== */}
-      <div className="flex w-full lg:w-2/5 items-center justify-center p-6 bg-white dark:bg-gray-900">
-        <div className="w-full max-w-md">
-          <LoginForm />
+      {/* Kanan: Form Login */}
+      <div className="flex flex-col gap-4 p-6 md:p-10 bg-background">
+        <div className="flex flex-1 items-center justify-center">
+          <div className="w-full max-w-xs">
+            <LoginForm />
+          </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

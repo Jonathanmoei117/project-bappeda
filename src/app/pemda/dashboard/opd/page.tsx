@@ -31,6 +31,11 @@ export default function OPDPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const { triggerRefresh } = useLayananStore();
 
+  const filteredOPDData = opdData.filter(opd =>
+    opd.nama_opd.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    opd.alamat_opd.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   const openModal = (opd: OPD | null, type: "detail" | "edit" | "tambah") => {
     setSelectedOPD(opd);
     setModalType(type);
@@ -115,14 +120,28 @@ export default function OPDPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Gagal menambahkan data OPD");
+        const errorData = await response.json(); 
+        if (response.status === 409) {
+          AlertNotification(
+            "Gagal!", 
+            errorData.error || "Nama OPD ini sudah terdaftar.",
+            "error"
+          );
+        } else {
+          AlertNotification(
+            "Gagal!", 
+            errorData.error || "Terjadi kesalahan di server.", 
+            "error"
+          );
+        }
+        return; 
       }
-
+      
       const result = await response.json();
       console.log("Create success:", result);
 
       // Tambah data baru ke state
-      setOpdData(prev => [...prev, result]);
+      setOpdData(prev => [result, ...prev]);
 
       triggerRefresh();
 
@@ -179,45 +198,50 @@ export default function OPDPage() {
     },
   ];
 
-  useEffect(() => {
-    async function fetchOPDData() {
-      setIsLoading(true);
+ useEffect(() => {
+  async function fetchOPDData() {
+    setIsLoading(true);
 
-      try {
-        const response = await fetch(
-          `${apiUrl}/opd`,
-          { credentials: "include" }
-        );
+    try {
+      const response = await fetch(
+        `${apiUrl}/opd`,
+        { credentials: "include" }
+      );
 
-        console.log("Response status:", response.status);
-        if (!response.ok) throw new Error("Gagal mengambil data OPD");
+      console.log("Response status:", response.status);
+      if (!response.ok) throw new Error("Gagal mengambil data OPD");
 
-        const result = await response.json();
-        console.log("API Response:", result);
+      const result = await response.json();
+      console.log("API Response:", result);
 
-        let data = result;
+      let data = result;
 
-        if (result.data) {
-          data = result.data;
-        } else if (result.opd) {
-          data = result.opd;
-        } else if (Array.isArray(result)) {
-          data = result;
-        }
-
-        console.log("Processed data:", data);
-        setOpdData(data || []);
-
-      } catch (error) {
-        console.error("Error fetching OPD data:", error);
-        setOpdData([]);
-      } finally {
-        setIsLoading(false);
+      if (result.data) {
+        data = result.data;
+      } else if (result.opd) {
+        data = result.opd;
+      } else if (Array.isArray(result)) {
+        data = result;
       }
-    }
 
-    fetchOPDData();
-  }, [pathname]);
+      // ✅ SORTING BERDASARKAN created_at DESCENDING (data terbaru di atas)
+      const sortedData = (data || []).sort((a: OPD, b: OPD) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+
+      console.log("Processed and sorted data:", sortedData);
+      setOpdData(sortedData);
+
+    } catch (error) {
+      console.error("Error fetching OPD data:", error);
+      setOpdData([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  fetchOPDData();
+}, [pathname]);
 
   return (
     <div className="p-2">
@@ -279,11 +303,13 @@ export default function OPDPage() {
 
           <CardContent>
             <Table
-              data={opdData}
+              data={filteredOPDData}
               columns={columns}
               isLoading={isLoading}
               emptyMessage={
-                "Tidak ada data OPD."
+                searchQuery
+                  ? `Tidak ditemukan OPD dengan kata kunci "${searchQuery}"`
+                  : "Tidak ada data OPD."
               }
             />
           </CardContent>
