@@ -120,9 +120,23 @@ export default function OPDPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Gagal menambahkan data OPD");
+        const errorData = await response.json(); 
+        if (response.status === 409) {
+          AlertNotification(
+            "Gagal!", 
+            errorData.error || "Nama OPD ini sudah terdaftar.",
+            "error"
+          );
+        } else {
+          AlertNotification(
+            "Gagal!", 
+            errorData.error || "Terjadi kesalahan di server.", 
+            "error"
+          );
+        }
+        return; 
       }
-
+      
       const result = await response.json();
       console.log("Create success:", result);
 

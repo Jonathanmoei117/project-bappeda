@@ -1,47 +1,78 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { LoginForm } from "@/components/login/login-form";
-import GridMotion from "@/app/ui/GridMotion";
-import {
-  SiReact,
-  SiNextdotjs,
-  SiTypescript,
-  SiTailwindcss,
-  SiNodedotjs,
-  SiMongodb,
-  SiPython,
-  SiDjango,
-  SiHtml5,
-  SiCss3,
-  SiGit,
-} from "react-icons/si";
+import Image from "next/image";
+import Waves from "@/app/ui/Waves";
 
 export default function LoginPage() {
-  // total 10 ikon
-  const items = [
-    <SiReact key="react" className="text-sky-500 text-2xl" />,
-    <SiNextdotjs key="next" className="text-white dark:text-white text-2xl" />,
-    <SiTypescript key="ts" className="text-blue-600 text-2xl" />,
-    <SiTailwindcss key="tw" className="text-cyan-400 text-2xl" />,
-    <SiNodedotjs key="node" className="text-green-600 text-2xl" />,
-    <SiMongodb key="mongo" className="text-green-500 text-2xl" />,
-    <SiPython key="py" className="text-yellow-400 text-2xl" />,
-    <SiDjango key="dj" className="text-emerald-700 text-2xl" />,
-    <SiHtml5 key="html" className="text-orange-500 text-2xl" />,
-    <SiCss3 key="css" className="text-blue-500 text-2xl" />,
-    <SiGit key="git" className="text-gray-500 text-2xl" />,
-  ];
+  const [isLoading, setIsLoading] = useState(true);
+
+  // simulasi loading saat halaman pertama dibuka
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 200); // 1.5 detik
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-white text-blue-500 space-y-4">
+        <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-blue-500 text-lg font-medium">Memuat data...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden">
-      {/* === Background GridMotion === */}
-      <div className="absolute inset-0 -z-10">
-        <GridMotion items={items} />
+    <div className="grid min-h-svh lg:grid-cols-2">
+      {/* Kiri: Wave animasi */}
+      <div className="relative hidden lg:block overflow-hidden bg-gradient-to-bl from-green-400 to-indigo-300">
+        {/* Background animasi */}
+        <div className="absolute inset-0">
+          <Waves
+            backgroundColor="transparent"
+            waveSpeedX={0.05}
+            waveSpeedY={0.05}
+            waveAmpX={25}
+            waveAmpY={20}
+            friction={0.9}
+            tension={0.01}
+            maxCursorMove={120}
+            xGap={12}
+            yGap={36}
+          />
+        </div>
+
+        {/* Konten overlay */}
+        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center px-6">
+          {/* Logo di tengah */}
+          <Image
+            src="/bpd/madiun.png"
+            alt="Logo Madiun"
+            width={200}
+            height={200}
+            className="object-contain mb-6"
+          />
+
+          {/* Judul & subjudul di bawah logo */}
+          <div>
+            <h1 className="text-5xl font-bold text-black mb-2 drop-shadow-sm">
+              SISPP
+            </h1>
+            <p className="text-lg text-gray-900 font-medium">
+              Sistem Informasi Standar Pelayanan Publik
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* === Form login tetap di atas background === */}
-      <div className="relative z-10 w-full max-w-sm md:max-w-4xl">
-        <LoginForm />
+      {/* Kanan: Form Login */}
+      <div className="flex flex-col gap-4 p-6 md:p-10 bg-background">
+        <div className="flex flex-1 items-center justify-center">
+          <div className="w-full max-w-xs">
+            <LoginForm />
+          </div>
+        </div>
       </div>
     </div>
   );
