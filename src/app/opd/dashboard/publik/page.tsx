@@ -2,6 +2,7 @@
 
 // Import React dan hook
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
@@ -24,13 +25,19 @@ import { AlertNotification, AlertQuestion } from '@/app/ui/Alert'; // <-- Pastik
 
 // 4. Tipe data untuk 'FormPemohon'
 interface FormPemohon {
-  id_form_pemohon: number;
+  id: number;
   judul: string;
   nama_lengkap: string;
-  nama_opd: string; 
-  jenis_layanan: string; 
-  status: string; 
-  created_at: string; 
+  jenis_layanan: number;
+  status_validasi: string;
+  created_at: string;
+  // Ini adalah data nested (bertingkat) dari backend
+  user_opd_input: {
+    opd: {
+      nama_opd: string;
+    }
+  };
+  // 'nama_opd: string;' bisa Anda hapus
 }
 
 // 5. Fungsi helper untuk Jenis Layanan
@@ -45,10 +52,14 @@ const formatJenisLayanan = (jenis: string) => {
 };
 
 // 6. Fungsi helper untuk Status
-const formatStatus = (status: string) => {
+const formatStatus = (status: string | null | undefined) => {
+  // Tambahkan 'guard clause' untuk data kosong
+  if (!status) {
+    return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Unknown</span>;
+  }
   let className = "px-2 py-0.5 rounded-full text-xs font-medium ";
   switch (status.toLowerCase()) {
-    case "pending":
+    case "menunggu":
       className += "bg-yellow-100 text-yellow-800";
       break;
     case "diproses":
@@ -95,6 +106,7 @@ const getIdOpdFromCookie = (): number | null => {
 export default function LayananPublikPage() {
   
   // === 1. STATE ===
+  const router = useRouter();
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -146,6 +158,7 @@ export default function LayananPublikPage() {
   const handleEdit = (item: FormPemohon) => {
     console.log("Aksi Edit (data):", item);
     // AlertNotification( "Mode Edit", ... ); // Dimatikan sementara
+    router.push(`/dashboard/layanan-publik/${item.id}/edit`)
   };
 
   // (Handler ini untuk tombol Hapus)
@@ -163,6 +176,7 @@ export default function LayananPublikPage() {
   const handleDetail = (item: FormPemohon) => {
     console.log("Aksi Detail (data):", item);
     // AlertNotification( "Membuka Detail", ... ); // Dimatikan sementara
+    router.push(`/dashboard/layanan-publik/${item.id}`);
   };
 
 
@@ -185,16 +199,17 @@ export default function LayananPublikPage() {
     {
       fieldId: "nama_opd",
       label: "OPD Tujuan",
+      render: (data) => <span>{data.user_opd_input?.opd?.nama_opd || 'N/A'}</span>
     },
     {
       fieldId: "jenis_layanan",
       label: "Jenis Layanan",
-      render: (data) => <span>{formatJenisLayanan(data.jenis_layanan)}</span>
+      render: (data) => <span>{formatJenisLayanan(String(data.jenis_layanan))}</span>
     },
     {
-      fieldId: "status",
+      fieldId: "status_validasi",
       label: "Status",
-      render: (data) => <div className="text-center">{formatStatus(data.status)}</div>
+      render: (data) => <div className="text-center">{formatStatus(data.status_validasi)}</div>
     },
     {
       fieldId: "created_at",
@@ -215,8 +230,9 @@ export default function LayananPublikPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={(e) => { e.stopPropagation(); handleDetail(data); }}
+            // onClick={(e) => { e.stopPropagation(); handleDetail(data); }}
             title="Lihat Detail"
+            disabled
           >
             <Eye className="w-4 h-4" />
           </Button>
@@ -238,7 +254,7 @@ export default function LayananPublikPage() {
             className="text-red-600 border-red-500 hover:bg-red-50 hover:text-red-700"
             onClick={(e) => {
               e.stopPropagation();
-              if (handleDelete) handleDelete(data.id_form_pemohon); 
+              if (handleDelete) handleDelete(data.id);
             }}
             title="Hapus Data"
           >
@@ -271,7 +287,7 @@ export default function LayananPublikPage() {
             columns={columns}
             isLoading={isLoading}
             emptyMessage="Belum ada data pengajuan yang masuk."
-            onRowClick={handleDetail} 
+            // onRowClick={handleDetail} 
             handleEdit={handleEdit}
             handleDelete={handleDelete}
           />

@@ -61,7 +61,7 @@ const renderStatusBadge = (status: string) => {
       icon = <AlertCircle className="w-4 h-4 mr-1" />;
       break;
     default:
-      color = "bg-amber-100 text-amber-800";
+      color = "bg-green-50 text-green-600";
       icon = <Clock className="w-4 h-4 mr-1" />;
       break;
   }

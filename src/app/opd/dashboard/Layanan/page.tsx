@@ -67,6 +67,10 @@ interface UserCookie {
   id_opd: number;
 }
 
+// [BARU] Konstanta untuk batas ukuran file (dalam byte)
+const MAX_PDF_SIZE = 50 * 1024 * 1024; // 50 MB
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
+
 const numberInputStyle = `
   input[type=number]::-webkit-inner-spin-button,
   input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -212,10 +216,34 @@ export default function LayananPage() {
 
   // Handler BARU untuk komponen FileUploadInput
   const handlePdfFileSelect = (file: File) => {
+// [VALIDASI UKURAN DITAMBAHKAN]
+    if (file.size > MAX_PDF_SIZE) {
+      AlertNotification(
+        "Ukuran File Gagal",
+        `Ukuran file PDF tidak boleh melebihi 50 MB.`,
+        "error",
+        3000,
+        false
+      );
+      if (pdfInputRef.current) pdfInputRef.current.value = ""; // Reset input
+      return; // Batalkan
+    }
     setSelectedPdfFiles([file]);
   };
 
   const handleImageFileSelect = (file: File) => {
+// [VALIDASI UKURAN DITAMBAHKAN]
+    if (file.size > MAX_IMAGE_SIZE) {
+      AlertNotification(
+        "Ukuran File Gagal",
+        `Ukuran file Gambar tidak boleh melebihi 10 MB.`,
+        "error",
+        3000,
+        false
+      );
+      if (imageInputRef.current) imageInputRef.current.value = ""; // Reset input
+      return; // Batalkan
+    }
     setSelectedImageFile(file);
   };
 
@@ -468,7 +496,7 @@ export default function LayananPage() {
         <Card className="bg-white border border-gray-200 overflow-hidden shadow-md">
           <CardHeader>
             <CardTitle className="text-2xl font-bold">
-              Registrasi Standar Pelayanan Baru
+              Tambah Standar Pelayanan Baru
             </CardTitle>
             <CardDescription>
               Daftarkan standar pelayanan baru untuk OPD Anda. Pastikan semua

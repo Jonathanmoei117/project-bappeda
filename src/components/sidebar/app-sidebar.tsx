@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Globe2,
   FilePlus2,
+  ArrowRightLeft,
 } from "lucide-react"
 
 
@@ -121,6 +122,11 @@ export function AppSidebar({
           title: "Laporan Standar Pelayanan",
           href: "/opd/dashboard/laporan",
           icon: BarChart3,
+        },
+        {
+          title: "Pengajuan Antar OPD",
+          href: "/opd/dashboard/pengajuan-internal", // <-- Halaman baru
+          icon: ArrowRightLeft, // <-- Ikon baru
         },
       ];
     }
