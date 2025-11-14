@@ -25,6 +25,8 @@ import {
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 const COLOR_NAVY = "#24364B";
 const COLOR_ACCENT = "#67A1CA";
 
@@ -67,6 +69,17 @@ export default function PemohonForm() {
 
   // ================= FILE HANDLER =====================
   const processFile = (uploadedFile: File) => {
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/jpg"];
+    if (!allowedTypes.includes(uploadedFile.type)) {
+      toast.error("Tipe file tidak diizinkan. Harap unggah PDF atau gambar.");
+      return;
+    }
+
+    if (uploadedFile.size > MAX_FILE_SIZE) {
+      toast.error("Ukuran file terlalu besar. Maksimal 5MB.");
+      return;
+    }
+
     setFile(uploadedFile);
     setFormData((prev) => ({ ...prev, dokumen: uploadedFile }));
   };

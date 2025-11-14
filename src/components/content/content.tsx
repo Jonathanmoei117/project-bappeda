@@ -4,7 +4,7 @@ import React from "react";
 import { CheckCircle, Clock, FileText, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import { HoverPanImage } from "@/app/ui/hover-pan-image";
-import FormPengajuan from "@/components/form/page"; // ✅ Tambahkan import ini
+// import FormPengajuan from "@/components/form/page"; // ✅ Tambahkan import ini
 
 // ======================================================================
 // KOMPONEN UI SEDERHANA
@@ -79,7 +79,7 @@ export default function LayananPengajuanLandingPage() {
         <hr className="my-16 border-gray-200" />
 
         {/* ===================== SECTION FORM ===================== */}
-        <FormPengajuan /> {/* ✅ Dipanggil di tengah sini */}
+        {/* <FormPengajuan /> ✅ Dipanggil di tengah sini */}
 
         <hr className="my-16 border-gray-200" />
 

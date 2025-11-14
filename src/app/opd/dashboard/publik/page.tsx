@@ -275,7 +275,7 @@ export default function LayananPublikPage() {
       <Card className="bg-white border border-gray-200 shadow-sm rounded-xl">
         <CardHeader>
           <CardTitle className="text-2xl font-bold">
-            Data Pengajuan Layanan Publik
+            Data Pengajuan Pelayanan Publik
           </CardTitle>
           <CardDescription>
             Berikut adalah semua data pengajuan yang masuk dari masyarakat.

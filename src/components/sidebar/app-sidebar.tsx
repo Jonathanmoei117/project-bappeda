@@ -149,7 +149,7 @@ export function AppSidebar({
           icon: ClipboardList, // icon untuk child
         },
         {
-          title: "Layanan Publik",
+          title: "Pelayanan Publik",
           href: "/opd/dashboard/publik",
           icon: Globe2, // icon untuk child
         },
