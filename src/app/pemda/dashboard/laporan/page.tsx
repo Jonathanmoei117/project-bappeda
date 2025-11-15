@@ -58,6 +58,8 @@ export default function LaporanPage() {
   const [isFiltering, setIsFiltering] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
   const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
   const router = useRouter();
   const pathname = usePathname();
@@ -140,6 +142,21 @@ export default function LaporanPage() {
     fetchLayananData();
   }, [isTableVisible, idOpd, year, pathname]);
 
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+  // Handler untuk ganti page
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Reset ke page 1 ketika search atau filter berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, activeFilter]);
 
   const columns: Columns<JenisPelayanan>[] = [
     {
@@ -301,8 +318,8 @@ export default function LaporanPage() {
           </CardHeader>
 
           <CardContent>
-            <Table
-              data={filteredData}
+             <Table
+              data={currentItems} // Gunakan currentItems untuk pagination
               columns={columns}
               isLoading={isLoading || isFiltering}
               emptyMessage={
@@ -312,6 +329,11 @@ export default function LaporanPage() {
                     ? "Tidak ada data laporan untuk OPD dan tahun ini."
                     : "Pilih OPD dan Tahun, lalu aktifkan tabel untuk melihat laporan."
               }
+              // Tambahkan props pagination - SAMA SEPERTI DI OPD PAGE
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              itemsPerPage={itemsPerPage}
             />
           </CardContent>
         </Card>

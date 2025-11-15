@@ -1,8 +1,11 @@
 "use client"
 import { useState, useEffect } from "react"
+import { Menu, X } from "lucide-react"
+import Link from "next/link"
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50)
@@ -10,50 +13,114 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  const textColor = isScrolled ? "text-gray-800" : "text-white"
-  const hoverColor = "hover:text-indigo-500"
-
   const handleScrollTo = (id: string) => {
     const section = document.getElementById(id)
     if (section) {
       section.scrollIntoView({ behavior: "smooth" })
+      setIsMenuOpen(false)
     }
   }
 
   const menuItems = [
-    { name: "Home", id: "home" },
+    { name: "Beranda", id: "home" },
     { name: "Tentang", id: "tentang" },
-    { name: "Layanan", id: "layanan" },
     { name: "Kontak", id: "kontak" },
   ]
 
   return (
     <header
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${
-        isScrolled
-          ? "bg-white shadow-md"
-          : "backdrop-blur-sm bg-white/20"
+      className={`fixed top-0 left-0 md:right-[30px] right-0 w-full z-50 transition-all duration-500 border-b border-white/10 ${
+        isScrolled ? "bg-white shadow-xl" : "backdrop-blur-md bg-transparent"
       }`}
     >
-      <nav className="flex items-center justify-start px-8 py-6">
-        {/* Logo */}
-        <a href="#home" className={`text-2xl font-bold mr-10 ${textColor}`}>
-          Hero Header
+      <nav className="flex items-center justify-start px-6 md:px-12 py-4 max-w-7xl mx-auto md:pr-40 ml-1">
+
+        {/* LOGO */}
+        <a href="#home" className="text-2xl font-extrabold mr-0 md:mr-4">
+          <span
+            className="text-transparent bg-clip-text bg-gradient-to-r from-[#182848] via-[#4b79a1] to-[#88c6ff]"
+            style={{
+              textShadow: isScrolled
+                ? "1px 1px 2px rgba(0,0,0,0.15)"
+                : "2px 2px 4px rgba(0,0,0,0.4)",
+            }}
+          >
+            KOTA MADIUN
+          </span>
         </a>
 
-        {/* Menu */}
-        <div className="flex space-x-8">
+        {/* DESKTOP MENU */}
+        <div className="hidden md:flex items-center space-x-8 ml-10">
+          {/* LAYANAN – gunakan Link */}
+          <Link
+            href="/layanan"
+            className={`font-medium text-base tracking-wide transition-all 
+              ${isScrolled ? "text-[#1b2a3d]" : "text-white"}
+              hover:text-transparent hover:bg-clip-text 
+              hover:bg-gradient-to-r hover:from-[#4b79a1] hover:to-[#88c6ff]
+            `}
+          >
+            Layanan
+          </Link>
+
+          {/* menu lain scroll */}
           {menuItems.map((item) => (
             <button
               key={item.id}
               onClick={() => handleScrollTo(item.id)}
-              className={`${textColor} ${hoverColor} font-medium transition-colors duration-300`}
+              className={`font-medium text-base tracking-wide transition-all 
+                ${isScrolled ? "text-[#1b2a3d]" : "text-white"}
+                hover:text-transparent hover:bg-clip-text 
+                hover:bg-gradient-to-r hover:from-[#4b79a1] hover:to-[#88c6ff]
+              `}
             >
               {item.name}
             </button>
           ))}
         </div>
+
+        {/* MOBILE HAMBURGER */}
+        <div className="md:hidden ml-auto">
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className={`p-2 rounded-lg ${
+              isScrolled ? "text-[#1b2a3d]" : "text-white"
+            }`}
+          >
+            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </nav>
+
+      {/* MOBILE MENU */}
+      <div
+        className={`md:hidden w-full transition-all duration-300 overflow-hidden 
+          ${isMenuOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"}
+          bg-[#1b2a3d] shadow-lg`}
+      >
+        <div className="flex flex-col p-4 space-y-2">
+          
+          {/* Layanan → Link */}
+          <Link
+            href="/layanan"
+            onClick={() => setIsMenuOpen(false)}
+            className="text-white hover:bg-white/10 p-3 rounded-md transition-colors"
+          >
+            Layanan
+          </Link>
+
+          {/* Menu lain scroll */}
+          {menuItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => handleScrollTo(item.id)}
+              className="text-white hover:bg-white/10 p-3 text-left rounded-md transition-colors"
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+      </div>
     </header>
   )
 }

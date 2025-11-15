@@ -1,77 +1,179 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, DragEvent } from "react";
 import toast from "react-hot-toast";
-import { JenisPelayanan } from "@/types/layanan";
+
+import { FormPemohon, JenisPelayanan } from "@/types/layanan";
 import { OpdCombobox } from "@/components/search/combobox";
 import { JenisLayananCombobox } from "@/components/search/layanancombobox";
 import { useLayananStore } from "@/types/layananStore";
-
-// ✅ Gunakan komponen UI modular
+import { Card, CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import { Input } from "@/app/ui/input";
 import { Textarea } from "@/app/ui/textarea";
 import { Label } from "@/app/ui/label";
 
+import {
+  UploadCloud,
+  X,
+  User,
+  FileText,
+  Smartphone,
+  CheckCircle,
+} from "lucide-react";
+import { AlertNotification } from "@/app/ui/Alert";
+import PolygonBackground from "@/app/ui/PolygonBackground";
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
 export default function PemohonForm() {
-  // ============================
-  // STATE
-  // ============================
-  const [loadingJenis, setLoadingJenis] = useState(false);
-  const [filteredJenisLayanan, setFilteredJenisLayanan] = useState<JenisPelayanan[]>([]);
+  const [step, setStep] = useState<1 | 2>(1);
+  const {
+    selectedOpd,
+    selectedJenisLayanan,
+    setSelectedJenisLayanan,
+    setSelectedOpd,
+  }: {
+    selectedOpd: any;
+    selectedJenisLayanan: JenisPelayanan | null;
+    setSelectedJenisLayanan: (v: JenisPelayanan | null) => void;
+    setSelectedOpd: (v: any | null) => void;
+  } = useLayananStore();
 
-  const { selectedOpd, selectedJenisLayanan, setSelectedJenisLayanan } = useLayananStore();
-
-  const [formData, setFormData] = useState({
-    id_opd: "",
-    id_jenis_pelayanan: "",
-    nama_pemohon: "",
+  const [formData, setFormData] = useState<Partial<FormPemohon>>({
+    nama_lengkap: "",
     nik: "",
     alamat: "",
     nomor_hp: "",
-    dokumen: null as File | null,
+    email: "",
+    judul: "",
+    deskripsi: "",
+    dokumen: null,
+    id_opd: undefined,
+    jenis_layanan: undefined,
   });
 
-  // ============================
-  // FETCH JENIS LAYANAN (by OPD)
-  // ============================
-  useEffect(() => {
-    if (!selectedOpd) {
-      setFilteredJenisLayanan([]);
-      setSelectedJenisLayanan(null);
-      setFormData((prev) => ({ ...prev, id_opd: "", id_jenis_pelayanan: "" }));
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false); // Variabel ini sekarang digunakan
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // ================= FILE HANDLER =====================
+  const processFile = (uploadedFile: File) => {
+    const allowedTypes = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/jpg",
+    ];
+    if (!allowedTypes.includes(uploadedFile.type)) {
+      toast.error("Tipe file tidak diizinkan. Harap unggah PDF atau gambar.");
       return;
     }
 
-    setLoadingJenis(true);
-    setFormData((prev) => ({ ...prev, id_opd: selectedOpd.id_opd.toString() }));
+    if (uploadedFile.size > MAX_FILE_SIZE) {
+      toast.error("Ukuran file terlalu besar. Maksimal 5MB.");
+      return;
+    }
 
-    fetch(`${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`)
-      .then((res) => res.json())
-      .then((data) => setFilteredJenisLayanan(data.data || data || []))
-      .catch(() => toast.error("Gagal memuat jenis pelayanan"))
-      .finally(() => setLoadingJenis(false));
+    setFile(uploadedFile);
+    setFormData((prev) => ({ ...prev, dokumen: uploadedFile }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const uploaded = e.target.files?.[0];
+    if (uploaded) processFile(uploaded);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const dropped = e.dataTransfer.files[0];
+    if (dropped) processFile(dropped);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+  };
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    if (file.type.startsWith("image/")) {
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewUrl(null); // Pastikan preview null untuk non-gambar (spt PDF)
+    }
+  }, [file]);
+
+  const removeFile = () => {
+    setFile(null);
+    setPreviewUrl(null);
+    setFormData((prev) => ({ ...prev, dokumen: null }));
+  };
+
+  // ================= SUBMISSION LIMITER =====================
+  const canSubmitToday = () => {
+    const nik = formData.nik;
+    if (!nik) return true; // Izinkan jika NIK kosong (akan divalidasi required)
+
+    const key = `submit_${nik}`;
+    const last = localStorage.getItem(key);
+
+    if (!last) return true;
+
+    const lastDate = new Date(last);
+    const now = new Date();
+
+    return (
+      lastDate.getFullYear() !== now.getFullYear() ||
+      lastDate.getMonth() !== now.getMonth() ||
+      lastDate.getDate() !== now.getDate()
+    );
+  };
+
+  const saveSubmitDate = () => {
+    const nik = formData.nik;
+    if (!nik) return;
+    localStorage.setItem(`submit_${nik}`, new Date().toString());
+  };
+
+  // ================== FORM STATE SYNC ==================
+  useEffect(() => {
+    // Reset jenis layanan jika OPD diganti atau dikosongkan
+    if (!selectedOpd) {
+      setSelectedJenisLayanan(null);
+      setFormData((prev) => ({
+        ...prev,
+        id_opd: undefined,
+        jenis_layanan: undefined,
+      }));
+      return;
+    }
+
+    // Set ID OPD di form data saat OPD dipilih
+    setFormData((prev) => ({ ...prev, id_opd: selectedOpd.id_opd }));
   }, [selectedOpd, setSelectedJenisLayanan]);
 
-  // ============================
-  // UPDATE FORM DATA (by Jenis Layanan)
-  // ============================
   useEffect(() => {
+    // Set ID Jenis Layanan di form data saat Jenis Layanan dipilih
     if (selectedJenisLayanan) {
       setFormData((prev) => ({
         ...prev,
-        id_jenis_pelayanan: selectedJenisLayanan.id_jenis_pelayanan.toString(),
+        jenis_layanan: selectedJenisLayanan.id_jenis_pelayanan,
       }));
     } else {
-      setFormData((prev) => ({ ...prev, id_jenis_pelayanan: "" }));
+      setFormData((prev) => ({ ...prev, jenis_layanan: undefined }));
     }
   }, [selectedJenisLayanan]);
 
-  // ============================
-  // HANDLE CHANGE INPUT
-  // ============================
+  // ================= HANDLE INPUT ==================
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -79,17 +181,7 @@ export default function PemohonForm() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // ============================
-  // HANDLE FILE UPLOAD
-  // ============================
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    setFormData((prev) => ({ ...prev, dokumen: file }));
-  };
-
-  // ============================
-  // HANDLE SUBMIT
-  // ============================
+  // ================= HANDLE SUBMIT ==================
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -98,139 +190,373 @@ export default function PemohonForm() {
       return;
     }
 
-    const data = new FormData();
-    data.append("id_opd", formData.id_opd);
-    data.append("id_jenis_pelayanan", formData.id_jenis_pelayanan);
-    data.append("nama_pemohon", formData.nama_pemohon);
-    data.append("nik", formData.nik);
-    data.append("alamat", formData.alamat);
-    data.append("nomor_hp", formData.nomor_hp);
-    if (formData.dokumen) data.append("dokumen", formData.dokumen);
+    if (!canSubmitToday()) {
+      AlertNotification(
+        "Gagal",
+        "Anda sudah mengajukan permohonan dengan NIK ini hari ini. Silakan coba lagi besok.",
+        "warning",
+        3000
+      );
+      return;
+    }
+
+    setIsLoading(true);
+
+    const body = new FormData();
+    body.append("id_opd", String(formData.id_opd));
+    body.append("jenis_layanan", String(formData.jenis_layanan));
+    body.append("nama_lengkap", formData.nama_lengkap || "");
+    body.append("nik", formData.nik || "");
+    body.append("alamat", formData.alamat || "");
+    body.append("nomor_hp", formData.nomor_hp || "");
+    body.append("email", formData.email || "");
+    body.append("judul", formData.judul || "");
+    body.append("deskripsi", formData.deskripsi || "");
+    if (file) body.append("dokumen", file);
 
     try {
       const res = await fetch(`${apiUrl}/form-pemohon`, {
         method: "POST",
-        body: data,
+        body,
       });
 
       if (!res.ok) throw new Error("Gagal mengirim data");
 
-      toast.success("Data berhasil dikirim!");
+      AlertNotification(
+        "Pengajuan Berhasil",
+        "Data Anda berhasil dikirim!",
+        "success",
+        2000
+      );
 
-      // Reset form & store
+      saveSubmitDate(); // Simpan waktu submit
+      setIsSubmitted(true);
+      setStep(1); // Reset step ke 1 untuk pengajuan baru
+
+      // RESET FORM
       setFormData({
-        id_opd: "",
-        id_jenis_pelayanan: "",
-        nama_pemohon: "",
+        nama_lengkap: "",
         nik: "",
         alamat: "",
         nomor_hp: "",
+        email: "",
+        judul: "",
+        deskripsi: "",
         dokumen: null,
+        id_opd: undefined,
+        jenis_layanan: undefined,
       });
-      useLayananStore.getState().setSelectedOpd(null);
-      useLayananStore.getState().setSelectedJenisLayanan(null);
+
+      setFile(null);
+      setPreviewUrl(null);
+      setSelectedOpd(null);
+      setSelectedJenisLayanan(null);
     } catch {
-      toast.error("Gagal mengirim data");
+      AlertNotification("Gagal", "Gagal mengirim data", "error");
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  // ============================
-  // RENDER FORM
-  // ============================
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* === OPD COMBOBOX === */}
-      <div>
-        <Label className="block mb-2 font-semibold text-gray-700">Pilih OPD</Label>
-        <OpdCombobox />
-        {selectedOpd && (
-          <p className="mt-2 text-sm text-green-600">
-            OPD terpilih: <strong>{selectedOpd.nama_opd}</strong>
-          </p>
-        )}
-      </div>
+  const handleNewSubmission = () => setIsSubmitted(false);
 
-      {/* === JENIS LAYANAN === */}
-      <div>
-        <Label className="block mb-2 font-semibold text-gray-700">Jenis Pelayanan</Label>
-        <JenisLayananCombobox />
-        {loadingJenis && (
-          <p className="mt-2 text-sm text-blue-600">Memuat jenis layanan...</p>
-        )}
-        {selectedJenisLayanan && (
-          <p className="mt-2 text-sm text-green-600">
-            Jenis Layanan terpilih: <strong>{selectedJenisLayanan.nama_standar}</strong>
-          </p>
-        )}
-        {selectedOpd && filteredJenisLayanan.length === 0 && !loadingJenis && (
-          <p className="mt-2 text-sm text-yellow-600">
-            Tidak ada jenis layanan untuk OPD ini.
-          </p>
-        )}
-      </div>
-
-      {/* === FORM INPUT === */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          type="text"
-          name="nama_pemohon"
-          placeholder="Nama Pemohon"
-          value={formData.nama_pemohon}
-          onChange={handleChange}
-          required
-        />
-        <Input
-          type="text"
-          name="nik"
-          placeholder="NIK"
-          value={formData.nik}
-          onChange={handleChange}
-          required
-        />
-      </div>
-
-      <Textarea
-        name="alamat"
-        placeholder="Alamat Lengkap"
-        rows={3}
-        value={formData.alamat}
-        onChange={handleChange}
-        required
-      />
-
-      <Input
-        type="tel"
-        name="nomor_hp"
-        placeholder="Nomor HP / WhatsApp"
-        value={formData.nomor_hp}
-        onChange={handleChange}
-        required
-      />
-
-      {/* === FILE UPLOAD === */}
-      <div>
-        <Label className="block mb-2 font-semibold text-gray-700">
-          Upload Dokumen Pendukung
-        </Label>
-        <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-blue-400 transition-colors duration-300">
-          <Input
-            type="file"
-            onChange={handleFileChange}
-            accept=".pdf,.jpg,.jpeg,.png"
-          />
-          <p className="text-sm text-gray-500 mt-2">
-            Format: PDF, JPG, PNG (Maks. 5MB)
-          </p>
-        </div>
-      </div>
-
-      {/* === SUBMIT BUTTON === */}
+  // ================ COMPONENT: SUCCESS MESSAGE ===================
+  const SuccessMessage = () => (
+    <div className="flex flex-col items-center justify-center text-center p-12 space-y-6">
+      <CheckCircle className="w-20 h-20 text-[#67A1CA]" />
+      <h2 className="text-3xl font-extrabold text-[#24364B]">
+        Pengajuan Berhasil Dikirim!
+      </h2>
+      <p className="text-gray-600 text-lg max-w-md">
+        Terima kasih, permohonan layanan Anda telah kami terima. Anda dapat
+        memeriksa status pengajuan melalui Whatsapp atau email Anda.
+      </p>
       <Button
-        type="submit"
-        className="w-full p-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+        onClick={handleNewSubmission}
+        className="mt-4 bg-[#67A1CA] hover:bg-[#5a93bb] transition text-white font-bold rounded-full"
       >
-        Ajukan Permohonan
+        Ajukan Permohonan Baru
       </Button>
-    </form>
+    </div>
+  );
+
+  // ====================== RETURN ==========================
+  return (
+    <div className="w-full flex justify-center px-6 sm:px-10 lg:px-20 py-10">
+      <PolygonBackground/>
+      <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100">
+        <CardHeader className="rounded-t-2xl p-6 flex-row items-center space-y-0">
+          <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
+          <CardTitle className="text-2xl font-extrabold text-black">
+            Form Pengajuan Pelayanan Publik
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent className="p-8">
+          {isSubmitted ? (
+            <SuccessMessage />
+          ) : (
+            <>
+              {/* INDIKATOR STEP */}
+              <div className="flex justify-center mb-8">
+                <div className="flex items-center gap-4">
+                  <div
+                    className={`w-10 h-10 flex justify-center items-center rounded-full text-white font-bold transition-all
+                      ${
+                        step === 1
+                          ? "bg-[#67A1CA] scale-110"
+                          : "bg-gray-300"
+                      }`}
+                  >
+                    1
+                  </div>
+                  <div className="w-16 h-[3px] bg-gray-300 rounded-full"></div>
+                  <div
+                    className={`w-10 h-10 flex justify-center items-center rounded-full text-white font-bold transition-all
+                      ${
+                        step === 2
+                          ? "bg-[#67A1CA] scale-110"
+                          : "bg-gray-300"
+                      }`}
+                  >
+                    2
+                  </div>
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                {/* ====================== STEP 1 ====================== */}
+                {step === 1 && (
+                  <div className="space-y-10 animate-fadeIn">
+                    {/* ==== DETAIL LAYANAN ==== */}
+                    <div className="space-y-6">
+                      <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
+                        <FileText className="w-5 h-5 mr-2 text-[#67A1CA]" />
+                        Detail Layanan
+                      </h3>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <Label className="text-[#24364B] font-semibold mb-1 block">
+                            Pilih OPD <span className="text-red-500">*</span>
+                          </Label>
+                          <OpdCombobox />
+                        </div>
+
+                        <div>
+                          <Label className="text-[#24364B] font-semibold mb-1 block">
+                            Jenis Pelayanan{" "}
+                            <span className="text-red-500">*</span>
+                          </Label>
+                          <JenisLayananCombobox />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-gray-200" />
+
+                    {/* ==== DATA PEMOHON ==== */}
+                    <div className="space-y-6">
+                      <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
+                        <User className="w-5 h-5 mr-2 text-[#67A1CA]" />
+                        Data Pemohon
+                      </h3>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Input
+                          name="nama_lengkap"
+                          placeholder="Nama Lengkap"
+                          value={formData.nama_lengkap || ""}
+                          onChange={handleChange}
+                          required
+                        />
+                        <Input
+                          name="nik"
+                          placeholder="NIK (16 Digit)"
+                          value={formData.nik || ""}
+                          onChange={handleChange}
+                          required
+                          minLength={16}
+                          maxLength={16}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Input
+                          name="nomor_hp"
+                          placeholder="Nomor HP (cth: 0812...)"
+                          value={formData.nomor_hp || ""}
+                          onChange={handleChange}
+                          required
+                        />
+                        <Input
+                          type="email"
+                          name="email"
+                          placeholder="Email (cth: email@anda.com)"
+                          value={formData.email || ""}
+                          onChange={handleChange}
+                          required
+                        />
+                      </div>
+
+                      <Textarea
+                        name="alamat"
+                        placeholder="Alamat Lengkap Sesuai KTP"
+                        rows={3}
+                        value={formData.alamat || ""}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      className="w-full py-4 mt-4 bg-[#67A1CA] text-white font-bold rounded-xl"
+                      onClick={() => {
+                        if (
+                          !selectedOpd ||
+                          !selectedJenisLayanan ||
+                          !formData.nama_lengkap ||
+                          !formData.nik ||
+                          !formData.nomor_hp ||
+                          !formData.email ||
+                          !formData.alamat
+                        ) {
+                          AlertNotification(
+                            "Belum Lengkap",
+                            "Harap isi semua data pemohon dan layanan terlebih dahulu.",
+                            "warning"
+                          );
+                          return;
+                        }
+                        setStep(2);
+                      }}
+                    >
+                      Lanjut ke Langkah 2
+                    </Button>
+                  </div>
+                )}
+
+                {/* ====================== STEP 2 ====================== */}
+                {step === 2 && (
+                  <div className="space-y-10 animate-fadeIn">
+                    {/* === DESKRIPSI === */}
+                    <div className="space-y-6">
+                      <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
+                        <Smartphone className="w-5 h-5 mr-2 text-[#67A1CA]" />
+                        Deskripsi Pengajuan
+                      </h3>
+
+                      <Input
+                        name="judul"
+                        placeholder="Judul Pengajuan (cth: Permohonan IMB)"
+                        value={formData.judul || ""}
+                        onChange={handleChange}
+                        required
+                      />
+
+                      <Textarea
+                        name="deskripsi"
+                        placeholder="Deskripsikan kebutuhan pengajuan Anda secara jelas..."
+                        rows={5}
+                        value={formData.deskripsi || ""}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
+
+                    <div className="h-px bg-gray-200" />
+
+                    {/* === UPLOAD === */}
+                    <div className="space-y-4">
+                      <Label className="text-[#24364B] font-extrabold text-lg block">
+                        Dokumen Pendukung{" "}
+                        <span className="text-sm font-normal text-gray-500">
+                          (Opsional)
+                        </span>
+                      </Label>
+
+                      <div
+                        onDrop={handleDrop}
+                        onDragOver={handleDragOver}
+                        onClick={() =>
+                          document.getElementById("fileInput")?.click()
+                        }
+                        className="border-4 border-dashed border-[#67A1CA] bg-sky-50/20 p-8 rounded-2xl text-center cursor-pointer transition-all hover:bg-sky-50/50"
+                      >
+                        <UploadCloud
+                          className="mx-auto mb-3 text-[#24364B]"
+                          size={48}
+                        />
+                        <p className="font-bold text-[#24364B]">
+                          Seret atau klik untuk upload
+                        </p>
+                        <p className="text-sm text-gray-600 mt-1">
+                          (Maks. 5MB, format PDF, JPG, PNG)
+                        </p>
+                        <input
+                          id="fileInput"
+                          type="file"
+                          className="hidden"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={handleFileChange}
+                        />
+                      </div>
+
+                      {file && (
+                        <div className="mt-4 relative p-4 border-2 border-[#67A1CA] rounded-xl bg-white shadow-lg flex items-center justify-between">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            {previewUrl ? (
+                              <img
+                                src={previewUrl}
+                                alt="preview"
+                                className="w-12 h-12 object-cover rounded-md border flex-shrink-0"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 flex items-center justify-center bg-[#67A1CA] rounded-md text-white font-bold flex-shrink-0">
+                                PDF
+                              </div>
+                            )}
+                            <p className="font-semibold text-[#24364B] truncate">
+                              {file.name}
+                            </p>
+                          </div>
+                          <button
+                            onClick={removeFile}
+                            type="button"
+                            className="text-red-500 hover:text-red-700 p-1 rounded-full transition flex-shrink-0 ml-2"
+                          >
+                            <X size={24} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* === BUTTON === */}
+                    <div className="flex flex-col sm:flex-row gap-4 mt-6">
+                      <Button
+                        type="button"
+                        className="w-full sm:w-1/2 bg-gray-300 hover:bg-gray-400 text-[#24364B] font-bold"
+                        onClick={() => setStep(1)}
+                      >
+                        Kembali
+                      </Button>
+
+                      <Button
+                        type="submit"
+                        disabled={isLoading}
+                        className="w-full sm:w-1/2 bg-[#67A1CA] hover:bg-[#5a93bb] text-white font-bold"
+                      >
+                        {isLoading ? "Mengirim..." : "Kirim Pengajuan"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

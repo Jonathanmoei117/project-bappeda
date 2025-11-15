@@ -31,38 +31,46 @@ export function JenisLayananCombobox() {
     refreshTrigger, // ✅ akan trigger refetch saat berubah
   } = useLayananStore();
 
-  // Fetch data jenis layanan berdasarkan OPD
-  const fetchJenisLayanan = React.useCallback(async () => {
-    if (!selectedOpd) {
-      setJenisLayananList([]);
-      return;
+  
+const fetchJenisLayanan = React.useCallback(async () => {
+  if (!selectedOpd) {
+    setJenisLayananList([]);
+    return;
+  }
+
+  try {
+    setLoading(true);
+    console.log("Fetching jenis layanan untuk OPD:", selectedOpd.id_opd);
+
+    const response = await fetch(
+      `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}/publik`,
+      { credentials: "include" }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Gagal mengambil data jenis layanan (${response.status})`);
     }
 
-    try {
-      setLoading(true);
-      console.log("Fetching jenis layanan untuk OPD:", selectedOpd.id_opd);
+    const result = await response.json();
+    console.log("Data diterima:", result);
 
-      const response = await fetch(
-        `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
-        { credentials: "include" }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Gagal mengambil data jenis layanan (${response.status})`);
-      }
-
-      const result = await response.json();
-      console.log("Data diterima:", result);
-
-      // Sesuaikan dengan struktur response backend-mu
-      setJenisLayananList(result.data || result || []);
-    } catch (error) {
-      console.error("Error fetching jenis layanan:", error);
-      setJenisLayananList([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedOpd]);
+    // Ambil data dari response
+    const rawData = result.data || result || [];
+    
+    // FILTER: hanya tampilkan yang status_validasi = "Disetujui"
+    const approvedData = rawData.filter(
+      (item: JenisPelayanan) => item.status_validasi === "Disetujui"
+    );
+    
+    console.log("Data setelah filter:", approvedData);
+    setJenisLayananList(approvedData);
+  } catch (error) {
+    console.error("Error fetching jenis layanan:", error);
+    setJenisLayananList([]);
+  } finally {
+    setLoading(false);
+  }
+}, [selectedOpd]);
 
   // Refetch setiap kali OPD berubah atau refreshTrigger naik
   React.useEffect(() => {
