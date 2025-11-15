@@ -108,7 +108,7 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
-                Log out
+               keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
