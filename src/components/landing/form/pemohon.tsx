@@ -283,7 +283,6 @@ export default function PemohonForm() {
   // ====================== RETURN ==========================
   return (
     <div className="w-full flex justify-center px-6 sm:px-10 lg:px-20 py-10">
-      <PolygonBackground/>
       <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100">
         <CardHeader className="rounded-t-2xl p-6 flex-row items-center space-y-0">
           <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
