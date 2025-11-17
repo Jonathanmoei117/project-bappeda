@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react"; // Hapus useEffect
 import { Button } from "@/app/ui/button";
 import {
   Popover,
@@ -19,49 +19,25 @@ import { cn } from "@/lib/utils";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+// 1. Tentukan tipe props yang akan diterima
+interface JenisLayananComboboxProps {
+  items: JenisPelayanan[];
+  isLoading?: boolean;
+}
 
-export default function JenisLayananCombobox() {
+// 2. Terima props "items" dan "isLoading"
+export default function JenisLayananCombobox({
+  items = [], // default ke array kosong
+  isLoading = false, // default ke false
+}: JenisLayananComboboxProps) {
   const [open, setOpen] = useState(false);
-  const [jenisLayananList, setJenisLayananList] = useState<JenisPelayanan[]>([]);
-  const [loading, setLoading] = useState(false);
 
-  // Ambil data dari Zustand store
-  const {
-    selectedOpd,
-    selectedJenisLayanan,
-    setSelectedJenisLayanan,
-    refreshTrigger,
-  } = useLayananStore();
+  // 3. Ambil data dari Zustand (ini tetap)
+  const { selectedOpd, selectedJenisLayanan, setSelectedJenisLayanan } =
+    useLayananStore();
 
-  // Fetch daftar jenis layanan berdasarkan OPD
-  useEffect(() => {
-    if (!selectedOpd) {
-      setJenisLayananList([]);
-      return;
-    }
-
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch(
-          `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
-          { credentials: "include" }
-        );
-        if (!response.ok) throw new Error("Gagal mengambil data jenis layanan");
-
-        const result = await response.json();
-        setJenisLayananList(result.data || result || []);
-      } catch (err) {
-        console.error("Error fetching jenis layanan:", err);
-        setJenisLayananList([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [selectedOpd, refreshTrigger]);
+  // 4. SELURUH BLOK useEffect(fetchData) DIHAPUS
+  //    karena data sudah didapat dari props "items"
 
   return (
     <div className="w-full max-w-lg">
@@ -71,10 +47,12 @@ export default function JenisLayananCombobox() {
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            disabled={!selectedOpd || loading}
+            // 5. Gunakan isLoading dari props
+            disabled={!selectedOpd || isLoading}
             className="w-full justify-between text-gray-700 truncate"
           >
-            {loading
+            {/* 6. Gunakan isLoading dari props */}
+            {isLoading
               ? "Memuat..."
               : selectedJenisLayanan
               ? selectedJenisLayanan.nama_standar
@@ -95,7 +73,8 @@ export default function JenisLayananCombobox() {
                 : "Jenis layanan tidak ditemukan"}
             </CommandEmpty>
             <CommandGroup>
-              {jenisLayananList.map((item) => (
+              {/* 7. Gunakan "items" dari props untuk me-render list */}
+              {items.map((item) => (
                 <CommandItem
                   key={item.id_jenis_pelayanan}
                   value={item.nama_standar}
