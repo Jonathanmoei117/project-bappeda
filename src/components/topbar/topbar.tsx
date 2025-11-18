@@ -9,6 +9,10 @@ import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertNotification } from "@/app/ui/Alert";
 
+// Helper classnames jika tidak menggunakan cn utility, 
+// tapi jika Anda punya cn di @/lib/utils sebaiknya gunakan itu.
+// Di sini saya gunakan template literal standar agar aman.
+
 export default function Topbar() {
   const {
     selectedOpd,
@@ -18,47 +22,49 @@ export default function Topbar() {
     setTableVisibility,
   } = useLayananStore();
 
-  // 🧩 Reset table visibility setiap kali OPD atau Tahun berubah
   useEffect(() => {
-    if (isTableVisible) {
-      setTableVisibility(false);
+    setTableVisibility(false);
+  }, [selectedOpd, selectedYear, setTableVisibility]);
+
+  const handleAktivasiClick = () => {
+    if (!selectedOpd || !selectedYear) {
+      AlertNotification(
+        "Peringatan",
+        "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
+        "warning",
+        2500,
+        false
+      );
+      return;
     }
-  }, [selectedOpd, selectedYear]);
 
- const handleAktivasiClick = () => {
-  if (!selectedOpd || !selectedYear) {
-    AlertNotification(
-      "Peringatan",
-      "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
-      "warning",
-      2500,
-      false 
-    );
-    return;
-  }
+    // Simpan state yang akan terjadi
+    const willBeVisible = !isTableVisible;
+    
+    // Lakukan toggle
+    toggleTableVisibility();
 
-  const willBeVisible = !isTableVisible;
-  toggleTableVisibility();
+    if (willBeVisible) {
+      AlertNotification(
+        "Berhasil!",
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
+        "success",
+        2000,
+        false
+      );
+    } else {
+      AlertNotification(
+        "Tabel Dinonaktifkan",
+        "Tampilan standar layanan telah dinonaktifkan.",
+        "info",
+        2000,
+        false
+      );
+    }
+  };
 
-  if (willBeVisible) {
-    AlertNotification(
-      "Berhasil!",
-      `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
-      "success",
-      2000,
-      false 
-    );
-  } else {
-    AlertNotification(
-      "Tabel Dinonaktifkan",
-      "Tampilan standar layanan telah dinonaktifkan.",
-      "info",
-      2000,
-      false 
-    );
-  }
-};
-
+  // Cek apakah tombol aktif untuk styling
+  const isActive = !!(selectedOpd && isTableVisible);
 
   return (
     <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">
@@ -73,15 +79,16 @@ export default function Topbar() {
         <Button
           variant="outline"
           onClick={handleAktivasiClick}
+          // Disabled jika OPD atau Tahun belum dipilih
           disabled={!selectedOpd || !selectedYear}
-          className={
-            selectedOpd && isTableVisible
-              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200"
+          className={`transition-colors duration-200 ${
+            isActive
+              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200 hover:text-green-800"
               : ""
-          }
+          }`}
         >
-          <SquareCheck className="w-4 h-4 mr-2" />
-          {selectedOpd && isTableVisible ? "Nonaktifkan" : "Aktifkan"}
+          <SquareCheck className={`w-4 h-4 mr-2 ${isActive ? "text-green-700" : ""}`} />
+          {isActive ? "Nonaktifkan" : "Aktifkan"}
         </Button>
       </div>
     </div>

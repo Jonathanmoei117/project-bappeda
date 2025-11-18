@@ -13,13 +13,15 @@ import {
 import { Mail, Send, XCircle, CheckCircle, House } from "lucide-react";
 import { useLayananStore } from "@/types/layananStore";
 import { JenisPelayanan } from "@/types/layanan";
+import type { StatusValidasi } from "@/types/layanan";
+
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 // ====================================================================
 // PEMETAAN STATUS
 // ====================================================================
-const mapStatus = (status: string | undefined) => {
+const mapStatus = (status: string | undefined): StatusValidasi => {
   if (!status) return "Menunggu Validasi";
   switch (status.toLowerCase()) {
     case "disetujui":
@@ -31,6 +33,11 @@ const mapStatus = (status: string | undefined) => {
   }
 };
 // ====================================================================
+
+interface DashboardResponse {
+  data: JenisPelayanan[];
+}
+
 
 export default function DashboardPage() {
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
@@ -56,37 +63,42 @@ export default function DashboardPage() {
 
   // Fetch data dashboard
   useEffect(() => {
-    if (!selectedOpd || !isTableVisible) return;
+  if (!selectedOpd || !isTableVisible) return;
 
-    const fetchLayanan = async () => {
-      setIsLoading(true);
-      try {
-        const res = await fetch(
-          `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
-          {
-            credentials: "include",
-            cache: "no-store",
-          }
-        );
+  const fetchLayanan = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch(
+        `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
 
-        const result = await res.json();
-        const mapped = (result.data || result).map((item: any) => ({
-          ...item,
-          status_validasi: mapStatus(item.status_validasi),
-        }));
+      const json: DashboardResponse = await res.json();
 
-        setLayananData(mapped);
-      } catch (error) {
-        console.error("Gagal fetch data:", error);
-      } finally {
-        setTimeout(() => setIsLoading(false), 400);
-        setShouldRefetchDashboard(false);
-      }
-    };
+      const mapped = json.data.map((item) => ({
+        ...item,
+        status_validasi: mapStatus(item.status_validasi),
+      }));
 
-    fetchLayanan();
-  }, [selectedOpd, isTableVisible, shouldRefetchDashboard]);
+      setLayananData(mapped);
+    } catch (error) {
+      console.error("Gagal fetch data:", error);
+    } finally {
+      setTimeout(() => setIsLoading(false), 400);
+      setShouldRefetchDashboard(false);
+    }
+  };
 
+  fetchLayanan();
+}, [
+  selectedOpd,
+  isTableVisible,
+  shouldRefetchDashboard,
+  setShouldRefetchDashboard,
+]);
   // Hitung statistik
   const totalMasuk = layananData.length;
   const nungguValidasi = layananData.filter(

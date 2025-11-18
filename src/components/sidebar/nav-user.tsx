@@ -53,9 +53,8 @@ export function NavUser({ user }: { user: User }) {
     } finally {
       // Langkah 2: Hapus cookie sisi client
       Cookies.remove("user_info")
-
-      // Langkah 3: Arahkan ke halaman login dengan refresh penuh
-      window.location.href = "/login"
+       router.push("/login")
+       router.refresh() 
     }
   }
 
@@ -108,7 +107,7 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
-                Log out
+               Keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

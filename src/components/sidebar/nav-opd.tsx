@@ -21,9 +21,6 @@ import {
   SidebarMenuItem,
 } from "@/app/ui/sidebar";
 
-// ============================
-// Tipe Data
-// ============================
 export type NavOpdItem = {
   title: string;
   href?: string;
@@ -35,46 +32,58 @@ export type NavOpdItem = {
   }[];
 };
 
-// ============================
-// Komponen Utama
-// ============================
 export function Navopd({ items }: { items: NavOpdItem[] }) {
   const pathname = usePathname();
+
+  // Buat array boolean untuk semua submenu
+  const [openStates, setOpenStates] = React.useState<boolean[]>(
+    items.map((item) =>
+      item.items?.some((sub) => pathname === sub.href) ?? false
+    )
+  );
+
+  const toggleOpen = (index: number) => {
+    setOpenStates((prev) => {
+      const updated = [...prev];
+      updated[index] = !updated[index];
+      return updated;
+    });
+  };
 
   return (
     <SidebarGroup>
       <SidebarGroupContent className="flex flex-col gap-2">
-         <SidebarGroupLabel>Standar pelayanan publik</SidebarGroupLabel>
+        <SidebarGroupLabel>Standar pelayanan publik</SidebarGroupLabel>
+
         <SidebarMenu>
-          {items.map((item) => {
+          {items.map((item, index) => {
             const hasSubmenu = item.items && item.items.length > 0;
             const Icon = item.icon;
 
-            // ==== MENU DENGAN SUBMENU ====
-            if (hasSubmenu) {
-              const isChildActive = item.items!.some(
-                (subItem) => pathname === subItem.href
-              );
-              const [open, setOpen] = React.useState(isChildActive);
+            const open = openStates[index];
 
+            /* ===== ITEM DENGAN SUBMENU ===== */
+            if (hasSubmenu) {
               return (
-                <Collapsible key={item.title} open={open} onOpenChange={setOpen}>
+                <Collapsible
+                  key={item.title}
+                  open={open}
+                  onOpenChange={() => toggleOpen(index)}
+                >
                   <SidebarMenuItem>
-                    {/* Parent Menu */}
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
-                        className={`flex w-full items-center justify-between rounded-md transition-all duration-300
-                        ${
-                          isChildActive
+                        className={`flex w-full items-center justify-between rounded-md transition-all duration-300 ${
+                          open
                             ? "bg-white text-black font-semibold"
                             : "text-white hover:bg-white hover:text-black"
                         }`}
-                        onClick={() => setOpen(!open)}
                       >
                         <div className="flex items-center space-x-2">
                           {Icon && <Icon className="w-4 h-4" />}
                           <span>{item.title}</span>
                         </div>
+
                         <motion.div
                           animate={{ rotate: open ? 90 : 0 }}
                           transition={{ duration: 0.25 }}
@@ -84,30 +93,25 @@ export function Navopd({ items }: { items: NavOpdItem[] }) {
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
 
-                    {/* Submenu */}
                     <AnimatePresence initial={false}>
                       {open && (
                         <CollapsibleContent asChild forceMount>
                           <motion.div
-                            key="submenu"
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            transition={{
-                              duration: 0.35,
-                              ease: [0.4, 0, 0.2, 1],
-                            }}
+                            transition={{ duration: 0.35 }}
                             className="relative ml-5 mt-1 space-y-1 border-l-2 border-white pl-3"
                           >
                             {item.items?.map((subItem, idx) => {
                               const isActive = pathname === subItem.href;
+
                               return (
                                 <SidebarMenuButton
                                   key={idx}
                                   asChild
                                   isActive={isActive}
-                                  className={`flex items-center text-sm rounded-md px-2 py-1.5 transition-all duration-200
-                                  ${
+                                  className={`flex items-center text-sm rounded-md px-2 py-1.5 transition-all duration-200 ${
                                     isActive
                                       ? "bg-white text-black font-semibold"
                                       : "text-white hover:bg-white hover:text-black"
@@ -131,15 +135,14 @@ export function Navopd({ items }: { items: NavOpdItem[] }) {
               );
             }
 
-            // ==== MENU TANPA SUBMENU ====
+            /* ===== ITEM TANPA SUBMENU ===== */
             return (
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   asChild
                   isActive={pathname === item.href}
                   tooltip={item.title}
-                  className={`rounded-md transition-all duration-300
-                  ${
+                  className={`rounded-md transition-all duration-300 ${
                     pathname === item.href
                       ? "bg-white text-black font-semibold"
                       : "text-white hover:bg-white hover:text-black"
@@ -158,3 +161,4 @@ export function Navopd({ items }: { items: NavOpdItem[] }) {
     </SidebarGroup>
   );
 }
+

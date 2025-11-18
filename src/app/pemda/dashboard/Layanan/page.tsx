@@ -54,9 +54,11 @@ export default function LayananPage() {
     {
       fieldId: "no",
       label: "No",
+      className: 'w-16',
+      cellClassName: 'w-16 whitespace-nowrap',
       render: (_, __, ___, rowIndex) => (
         <span className="font-medium text-lg text-gray-700">
-          {(rowIndex ?? 0) + 1}
+          {(rowIndex ?? 0) + 1 + (currentPage - 1) * itemsPerPage}
         </span>
       ),
     },
@@ -119,16 +121,16 @@ export default function LayananPage() {
         const result = await response.json();
 
         const filtered = (result.data || [])
-          .filter((item: any) => {
+          .filter((item: JenisPelayanan) => {
             const y = new Date(item.created_at).getFullYear();
             return y === year;
           })
           .filter(
-            (item: any) =>
+            (item: JenisPelayanan) =>
               !item.status_validasi || item.status_validasi === "Menunggu Validasi"
           )
           // Tambahkan sorting untuk data terbaru di atas
-          .sort((a: any, b: any) =>
+          .sort((a: JenisPelayanan, b: JenisPelayanan) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
@@ -172,7 +174,7 @@ export default function LayananPage() {
           Manajemen Standar Pelayanan
         </h1>
         <p className="text-gray-600">
-          Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola standar layanan
+          Pilih OPD dan klik tombol Aktifkan untuk menampilkan dan mengelola standar layanan
         </p>
       </div>
 

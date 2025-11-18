@@ -65,18 +65,18 @@ export default function LaporanPage() {
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
   const year = selectedYear ?? null;
- 
- 
- 
+
+
+
   useEffect(() => {
-    
+
     if (activeFilter !== "all") {
       setIsFiltering(true);
     }
 
     let result = layananData;
 
-    
+
     if (searchQuery) {
       result = result.filter(item =>
         item.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -84,22 +84,22 @@ export default function LaporanPage() {
       );
     }
 
-   
+
     if (activeFilter !== "all") {
       result = result.filter(item =>
         item.status_validasi === activeFilter
       );
-      
-     
+
+
       setTimeout(() => {
         setFilteredData(result);
         setIsFiltering(false);
       }, 300);
     } else {
-     
+
       setFilteredData(result);
     }
-    
+
   }, [layananData, searchQuery, activeFilter]);
 
   useEffect(() => {
@@ -123,11 +123,11 @@ export default function LaporanPage() {
         const result = await response.json();
 
         const filteredByYear = (result.data || [])
-          .filter((item: any) => {
+          .filter((item: JenisPelayanan) => {
             const itemYear = new Date(item.created_at).getFullYear();
             return itemYear === year;
           })
-          .sort((a: any, b: any) =>
+          .sort((a: JenisPelayanan, b: JenisPelayanan) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
@@ -162,9 +162,11 @@ export default function LaporanPage() {
     {
       fieldId: "no",
       label: "No",
+      className: 'w-16',
+      cellClassName: 'w-16 whitespace-nowrap',
       render: (_, __, ___, rowIndex) => (
         <span className="font-medium text-lg text-gray-700">
-          {(rowIndex ?? 0) + 1}
+          {(rowIndex ?? 0) + 1 + (currentPage - 1) * itemsPerPage}
         </span>
       ),
     },
@@ -292,15 +294,15 @@ export default function LaporanPage() {
                         key={filter.key}
                         onClick={() => setActiveFilter(filter.key)}
                         className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${activeFilter === filter.key
-                            ? "bg-gray-100 border-l-4 border-l-gray-400"
-                            : "hover:bg-gray-50"
+                          ? "bg-gray-100 border-l-4 border-l-gray-400"
+                          : "hover:bg-gray-50"
                           }`}
                       >
                         <div className="flex items-center gap-3">
                           <div className={`w-2 h-2 rounded-full ${filter.key === "Menunggu Validasi" ? "bg-yellow-500" :
-                              filter.key === "Ditolak" ? "bg-red-500" :
-                                filter.key === "Disetujui" ? "bg-green-500" :
-                                  "bg-gray-500"
+                            filter.key === "Ditolak" ? "bg-red-500" :
+                              filter.key === "Disetujui" ? "bg-green-500" :
+                                "bg-gray-500"
                             }`} />
                           <span className={`font-medium ${getStatusColor(filter.key)}`}>
                             {filter.label}
@@ -318,7 +320,7 @@ export default function LaporanPage() {
           </CardHeader>
 
           <CardContent>
-             <Table
+            <Table
               data={currentItems} // Gunakan currentItems untuk pagination
               columns={columns}
               isLoading={isLoading || isFiltering}
@@ -329,7 +331,6 @@ export default function LaporanPage() {
                     ? "Tidak ada data laporan untuk OPD dan tahun ini."
                     : "Pilih OPD dan Tahun, lalu aktifkan tabel untuk melihat laporan."
               }
-              // Tambahkan props pagination - SAMA SEPERTI DI OPD PAGE
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}

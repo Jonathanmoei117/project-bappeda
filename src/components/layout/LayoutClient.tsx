@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { usePathname } from "next/navigation"
 import { SidebarProvider } from "@/app/ui/sidebar"
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import Topbar from "@/components/topbar/topbar"
@@ -24,7 +23,6 @@ export default function LayoutClient({
   defaultOpen: boolean
   user: User
 }) {
-  const pathname = usePathname()
 
   // [DIUBAH] Perbaiki rute agar sesuai dengan struktur OPD
   const showTopbar = user?.role !== 'opd'

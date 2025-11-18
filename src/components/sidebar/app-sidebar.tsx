@@ -13,7 +13,6 @@ import {
   FilePlus2,
 } from "lucide-react"
 
-
 import {
   Sidebar,
   SidebarContent,
@@ -25,12 +24,9 @@ import { NavMain } from "@/components/sidebar/nav-main"
 import { NavUser } from "@/components/sidebar/nav-user"
 import { Navdashboard } from "./nav-dashboard"
 import { Navopd } from "@/components/sidebar/nav-opd"
-import { NavData } from "./nav-data" // Komponen dropdown data master
+import { NavData } from "./nav-data"
 import { Navdocument } from "./nav-documents"
 
-// ============================
-// Tipe data user
-// ============================
 type User = {
   nama: string
   jabatan: string
@@ -38,34 +34,17 @@ type User = {
   opd: string
 }
 
-// ============================
-// Komponen Sidebar Utama
-// ============================
 export function AppSidebar({
   user,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { user: User }) {
-  if (!user || !user.role) return null
+}: React.ComponentProps<typeof Sidebar> & { user: User | null }) {
 
-  // ============================
-  // Dashboard Navigation
-  // ============================
-  const dashboardHref =
-    user.role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
+  // Gunakan role dari user atau default
+  const role = user?.role || "pemda" 
 
-  const dashboardNav = [
-    {
-      title: "Dashboard",
-      href: dashboardHref,
-      icon: House,
-    },
-  ]
-
-  // ============================
-  // Data Master (Dropdown)
-  // ============================
+  // --- Semua hooks harus ada DI SINI ---
   const navDataItems = React.useMemo(() => {
-    if (user.role === "pemda") {
+    if (role === "pemda") {
       return [
         {
           title: "Data",
@@ -82,13 +61,10 @@ export function AppSidebar({
       ]
     }
     return []
-  }, [user])
+  }, [role])
 
-  // ============================
-  // Menu Utama
-  // ============================
   const navItems = React.useMemo(() => {
-    if (user.role === "pemda") {
+    if (role === "pemda") {
       return [
         {
           title: "Pelayanan OPD",
@@ -110,72 +86,48 @@ export function AppSidebar({
       ]
     }
     return []
-  }, [user])
-  // ============================
-  // Dokumen / Laporan
-  // ============================
-  const documentItems = React.useMemo(() => {
-    if (user.role === "opd") {
-      return [
-        {
-          title: "Laporan Standar Pelayanan",
-          href: "/opd/dashboard/laporan",
-          icon: BarChart3,
-        },
-      ];
-    }
+  }, [role])
 
-    return [];
-  }, [user]);
-
-
-  // ============================
-  // Menu OPD
-  // ============================
   const opdNavItems = [
     {
       title: "Pelayanan",
-      icon: BookOpenText, // icon untuk parent
+      icon: BookOpenText,
       items: [
-        {
-          title: "Layanan Saya",
-          href: "/opd/dashboard/Layanan",
-          icon: ClipboardList, // icon untuk child
-        },
-        {
-          title: "Layanan Publik",
-          href: "/opd/dashboard/publik",
-          icon: Globe2, // icon untuk child
-        },
-        {
-          title: "Pengajuan Pelayanan",
-          href: "/opd/dashboard/form",
-          icon: FilePlus2, // icon untuk child
-        },
+        { title: "Layanan Saya", href: "/opd/dashboard/Layanan", icon: ClipboardList },
+        { title: "Layanan Publik", href: "/opd/dashboard/publik", icon: Globe2 },
+        { title: "Pengajuan Pelayanan", href: "/opd/dashboard/form", icon: FilePlus2 },
       ],
     },
   ]
 
-  // ============================
-  // Render Sidebar
-  // ============================
+  const documentItems =
+    role === "opd"
+      ? [
+          {
+            title: "Laporan Standar Pelayanan",
+            href: "/opd/dashboard/laporan",
+            icon: BarChart3,
+          },
+        ]
+      : []
+
+  // --- Baru boleh return atau berhenti render di bawah ---
+  if (!user) return null
+
+  const dashboardHref = role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
+
   return (
     <Sidebar collapsible="icon" className="peer" {...props}>
-      {/* ===== Header ===== */}
       <SidebarHeader>
         <NavUser user={user} />
       </SidebarHeader>
-      {/* ===== Content ===== */}
+
       <SidebarContent>
-        <Navdashboard items={dashboardNav} />
-        {/* Dropdown Data Master (khusus Pemda) */}
-        {user.role === "pemda" && <NavData items={navDataItems} />}
-        {/* Menu Utama */}
-        {user.role === "pemda" ? (
-          <>
-            <NavMain items={navItems} />
-            {/* Hapus Navdocument untuk Pemda */}
-          </>
+        <Navdashboard items={[{ title: "Dashboard", href: dashboardHref, icon: House }]} />
+
+        {role === "pemda" && <NavData items={navDataItems} />}
+        {role === "pemda" ? (
+          <NavMain items={navItems} />
         ) : (
           <>
             <Navopd items={opdNavItems} />
@@ -183,7 +135,7 @@ export function AppSidebar({
           </>
         )}
       </SidebarContent>
-      {/* ===== Footer ===== */}
+
       <SidebarFooter />
     </Sidebar>
   )
