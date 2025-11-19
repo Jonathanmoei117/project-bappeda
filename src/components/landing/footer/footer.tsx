@@ -1,24 +1,22 @@
-import { MapPin, Phone, Mail, Clock, Facebook, Instagram, Youtube } from "lucide-react";
+import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaClock, FaFacebook, FaInstagram, FaYoutube } from 'react-icons/fa';
 
 const COLOR_NAVY = "#24364B";
 const COLOR_ACCENT = "#67A1CA"; 
-const COLOR_DARKER_NAVY = "#1a2c3d";
-const COLOR_LIGHT_ACCENT = "#8FBEE7"; 
 
 export default function Footer() {
   return (
     <footer
       id="kontak"
       className="relative overflow-hidden text-white pt-20 pb-10"
-      style={{ backgroundColor: COLOR_ACCENT }} // ✅ background full biru muda
+      style={{ backgroundColor: COLOR_ACCENT }}
     >
-      {/* ✅ Background samar (tanpa blur, tanpa gradient) */}
+      {/* Background samar */}
       <div
         className="absolute inset-0 bg-cover bg-center opacity-5"
         style={{
-          backgroundImage: "url('/bpd/jojo.png')",
+          backgroundImage: "url('/bpd/IMG1.png')",
         }}
-      ></div>
+      />
 
       <div className="relative max-w-7xl mx-auto px-6 grid lg:grid-cols-3 gap-12 z-10">
         
@@ -33,16 +31,35 @@ export default function Footer() {
             transparansi, dan pembangunan berkelanjutan.
           </p>
 
+          {/* Social Media dengan React Icons */}
           <div className="flex gap-3 mt-6">
-            {[Facebook, Instagram, Youtube].map((Icon, i) => (
-              <a
-                key={i}
-                href="#"
-                className="bg-white/20 p-3 rounded-full transition hover:scale-110 hover:bg-white/30"
-              >
-                <Icon className="w-5 h-5 text-white" />
-              </a>
-            ))}
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white/20 p-3 rounded-full transition hover:scale-110 hover:bg-white/30"
+              aria-label="Facebook"
+            >
+              <FaFacebook size={20} className="text-white" />
+            </a>
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white/20 p-3 rounded-full transition hover:scale-110 hover:bg-white/30"
+              aria-label="Instagram"
+            >
+              <FaInstagram size={20} className="text-white" />
+            </a>
+            <a
+              href="https://youtube.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white/20 p-3 rounded-full transition hover:scale-110 hover:bg-white/30"
+              aria-label="YouTube"
+            >
+              <FaYoutube size={20} className="text-white" />
+            </a>
           </div>
         </div>
 
@@ -55,7 +72,7 @@ export default function Footer() {
           </h3>
 
           <div className="flex items-start gap-3 text-white/90">
-            <MapPin className="w-5 h-5 mt-0.5 text-[#24364B]" />
+            <FaMapMarkerAlt size={20} className="mt-0.5 text-[#24364B] flex-shrink-0" />
             <p>
               <span className="font-semibold text-[#24364B]">Alamat:</span> Jl. Pahlawan No.37,
               Kartoharjo, Kota Madiun, Jawa Timur 63121
@@ -63,21 +80,21 @@ export default function Footer() {
           </div>
 
           <div className="flex items-center gap-3 text-white/90">
-            <Phone className="w-5 h-5 text-[#24364B]" />
+            <FaPhone size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
               <span className="font-semibold text-[#24364B]">Telepon:</span> (0351) 462756
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-white/90">
-            <Mail className="w-5 h-5 text-[#24364B]" />
+            <FaEnvelope size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
               <span className="font-semibold text-[#24364B]">Email:</span> bappeda@madiunkota.go.id
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-white/90">
-            <Clock className="w-5 h-5 text-[#24364B]" />
+            <FaClock size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
               <span className="font-semibold text-[#24364B]">Jam Layanan:</span> Senin–Jumat,
               08.00–16.00 WIB
@@ -98,7 +115,8 @@ export default function Footer() {
             style={{ border: 0 }}
             allowFullScreen
             loading="lazy"
-          ></iframe>
+            referrerPolicy="no-referrer-when-downgrade"
+          />
         </div>
       </div>
 

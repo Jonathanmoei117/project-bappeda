@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, LegacyRef, ReactNode } from 'react';
+import { useState,  ReactNode, MutableRefObject } from 'react';
 import { toast } from 'react-hot-toast'; // Kita pakai toast untuk error
-import { FileIcon, ImageIcon, UploadCloud } from 'lucide-react'; // Impor ikon yang mungkin
  
 // Definisikan 'kontrak' atau props yang bisa diterima komponen ini
 type FileUploadInputProps = {
@@ -11,7 +10,7 @@ type FileUploadInputProps = {
   name: string;
   accept: string; // Tipe file, cth: "application/pdf"
   selectedFile: File | null; // File yang sedang dipilih
-  inputRef: LegacyRef<HTMLInputElement> | undefined; // Ref untuk reset
+  inputRef: MutableRefObject<HTMLInputElement | null>;  // Ref untuk reset
   emptyIcon: ReactNode; // Ikon saat kosong (cth: <FileIcon />)
   detailButtonText: string; // Teks tombol (cth: "Detail PDF")
 

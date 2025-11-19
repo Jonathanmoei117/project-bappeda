@@ -36,9 +36,6 @@ export default function JenisLayananCombobox({
   const { selectedOpd, selectedJenisLayanan, setSelectedJenisLayanan } =
     useLayananStore();
 
-  // 4. SELURUH BLOK useEffect(fetchData) DIHAPUS
-  //    karena data sudah didapat dari props "items"
-
   return (
     <div className="w-full max-w-lg">
       <Popover open={open} onOpenChange={setOpen}>

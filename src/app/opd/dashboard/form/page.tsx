@@ -1,25 +1,19 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
-import toast, { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check,
-  CalendarDays,
-  User,
-  Building,
-  Hash,
-  Type,
-  X,
   ArrowLeft,
   ArrowRight,
   Send,
   UploadCloud,
   FileText,
   Image as ImageIcon,
-  Eye
+  Eye,
+  X,
 } from "lucide-react";
 import {
   Card,
@@ -27,8 +21,9 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-} from "@/app/ui/card"; 
+} from "@/app/ui/card";
 import { JenisPelayanan } from "@/types/layanan";
+import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
 
 // =======================================================
 // === KOMPONEN BANTUAN STYLE ===
@@ -52,8 +47,6 @@ const FormField = ({
 
 const inputStyle =
   "w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-[#67A1CA] focus:border-[#67A1CA] block p-3 transition-all duration-200 outline-none";
-const inputIconStyle =
-  "pl-11 w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-[#67A1CA] focus:border-[#67A1CA] block p-3 transition-all duration-200 outline-none";
 
 // Tipe Data
 type FormPengajuanData = {
@@ -75,23 +68,6 @@ interface UserCookie {
   opd: { nama_opd: string };
 }
 
-const dummyLayananList: JenisPelayanan[] = [
-  {
-    id_jenis_pelayanan: 1,
-    id_opd: 10,
-    nama_standar: "Penyediaan Data Makro (Internal)",
-    status_validasi: "Disetujui",
-    opd: { id_opd: 10, nama_opd: "BAPPEDA", alamat_opd: "" },
-  } as JenisPelayanan,
-  {
-    id_jenis_pelayanan: 2,
-    id_opd: 20,
-    nama_standar: "Permintaan Data Stunting",
-    status_validasi: "Disetujui",
-    opd: { id_opd: 20, nama_opd: "Dinas Kesehatan", alamat_opd: "" },
-  } as JenisPelayanan,
-];
-
 export default function FormPengajuanLayanan() {
   const [form, setForm] = useState<FormPengajuanData>({
     id_jenis_pelayanan: 0,
@@ -109,7 +85,7 @@ export default function FormPengajuanLayanan() {
   const [dragActive, setDragActive] = useState(false);
   const [layananList, setLayananList] = useState<JenisPelayanan[]>([]);
   const [idUserOPD, setIdUserOPD] = useState<number | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [isLoadingLayanan, setIsLoadingLayanan] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [step, setStep] = useState(1);
@@ -118,6 +94,9 @@ export default function FormPengajuanLayanan() {
   const nextStep = () => setStep((prev) => Math.min(prev + 1, totalSteps));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
 
+  // =================================================================
+  // === FETCH DATA LAYANAN ===
+  // =================================================================
   useEffect(() => {
     const userInfoCookie = Cookies.get("user_info");
     if (userInfoCookie) {
@@ -128,7 +107,30 @@ export default function FormPengajuanLayanan() {
         console.error("Gagal parsing cookie user:", err);
       }
     }
-    setLayananList(dummyLayananList);
+
+    const fetchLayanan = async () => {
+      setIsLoadingLayanan(true);
+      try {
+        const apiUrl =
+          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+        // Menggunakan endpoint yang benar sesuai Backend Anda
+        const response = await axios.get<JenisPelayanan[]>(
+          `${apiUrl}/standar-pelayanan`
+        );
+        setLayananList(response.data);
+      } catch (error) {
+        console.error("Gagal mengambil data layanan:", error);
+        AlertNotification(
+          "Gagal Memuat Layanan",
+          "Pastikan server backend berjalan.",
+          "error"
+        );
+      } finally {
+        setIsLoadingLayanan(false);
+      }
+    };
+
+    fetchLayanan();
   }, []);
 
   const handleInputChange = (
@@ -152,17 +154,33 @@ export default function FormPengajuanLayanan() {
 
   const handleFileChange = (file: File | null) => {
     if (file) {
-      // Validasi tipe file (PDF, Doc, Gambar)
-      const allowedExtensions = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"];
-      const fileExtension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-      
+      const allowedExtensions = [
+        ".pdf",
+        ".doc",
+        ".docx",
+        ".jpg",
+        ".jpeg",
+        ".png",
+      ];
+      const fileExtension = file.name
+        .slice(file.name.lastIndexOf("."))
+        .toLowerCase();
+
       if (!allowedExtensions.includes(fileExtension)) {
-        toast.error("Format file tidak didukung (Hanya PDF, Word, Gambar).");
+        AlertNotification(
+          "Format File Salah",
+          "Format file tidak didukung (Hanya PDF, Word, Gambar).",
+          "error"
+        );
         return;
       }
-      
+
       if (file.size > 10 * 1024 * 1024) {
-        toast.error("Ukuran file maksimal 10MB!");
+        AlertNotification(
+          "Ukuran File Terlalu Besar",
+          "Ukuran file maksimal 10MB!",
+          "error"
+        );
         return;
       }
       setFileBerkas(file);
@@ -187,7 +205,6 @@ export default function FormPengajuanLayanan() {
     if (droppedFile) handleFileChange(droppedFile);
   };
 
-  // Fungsi untuk membuka preview file
   const handlePreviewFile = () => {
     if (fileBerkas) {
       const fileURL = URL.createObjectURL(fileBerkas);
@@ -195,90 +212,122 @@ export default function FormPengajuanLayanan() {
     }
   };
 
-  // Fungsi helper untuk mendapatkan teks tombol detail
   const getDetailButtonText = () => {
     if (!fileBerkas) return "";
     const type = fileBerkas.type;
     if (type === "application/pdf") return "Detail PDF";
     if (type.startsWith("image/")) return "Detail Gambar";
-    if (type.includes("word") || fileBerkas.name.endsWith(".doc") || fileBerkas.name.endsWith(".docx")) return "Detail Doc";
+    if (
+      type.includes("word") ||
+      fileBerkas.name.endsWith(".doc") ||
+      fileBerkas.name.endsWith(".docx")
+    )
+      return "Detail Doc";
     return "Lihat File";
   };
 
+  // =================================================================
+  // === HANDLER SUBMIT & VALIDASI ===
+  // =================================================================
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    // --- LANGKAH 1 (Detail Layanan) ---
     if (step === 1) {
+      // Validasi dimatikan agar bisa next walau kosong
       nextStep();
       return;
     }
 
+    // --- VALIDASI LANGKAH 2 (Identitas) ---
     if (step === 2) {
+      // Validasi dimatikan agar bisa next walau kosong
       nextStep();
       return;
     }
 
+    // --- LANGKAH 3 (SUBMIT KE SERVER) ---
     if (step === 3) {
-      if (
-        !form.id_jenis_pelayanan ||
-        !form.judul_pengajuan.trim() ||
-        !form.deskripsi_singkat.trim()
-      ) {
-        toast.error("Mohon lengkapi data 'Detail Layanan' (Langkah 1).");
-        setStep(1);
-        return;
+      
+      // [PERBAIKAN UTAMA] 
+      // Mencegah pengiriman jika ID Layanan masih 0 (default)
+      // Ini untuk mencegah error database "Violates foreign key constraint"
+      if (!form.id_jenis_pelayanan || form.id_jenis_pelayanan === 0) {
+        AlertNotification(
+          "Layanan Belum Dipilih",
+          "Mohon kembali ke Langkah 1 dan pilih 'Layanan OPD Tujuan' agar data bisa disimpan.",
+          "warning"
+        );
+        return; // Berhenti di sini, jangan lanjut ke axios
       }
 
-      if (
-        !form.periode_mulai ||
-        !form.periode_selesai ||
-        !form.nama_pemohon_lengkap.trim() ||
-        !form.instansi_pemohon.trim() ||
-        !form.nik_pemohon.trim()
-      ) {
-        toast.error("Mohon lengkapi data 'Identitas Pemohon' (Langkah 2).");
-        setStep(2);
-        return;
-      }
-
-      if (form.nik_pemohon.length !== 16) {
-        toast.error("NIK harus 16 digit (Langkah 2).");
-        setStep(2);
-        return;
-      }
-
+      // Validasi File (Opsional, sudah dimatikan sesuai request sebelumnya)
+      /*
       if (!fileBerkas) {
-        toast.error("Harap upload berkas pendukung.");
+        AlertNotification("Berkas Belum Ada", "Harap upload dokumen pendukung.", "warning");
         return;
       }
+      */
 
       setIsSubmitting(true);
+
+      const result = await AlertQuestion(
+        "Konfirmasi Pengajuan",
+        "Pastikan semua data sudah benar. Apakah Anda yakin ingin mengirim pengajuan layanan ini?",
+        "question",
+        "Ya, Kirim!",
+        "Batal"
+      );
+
+      if (!result.isConfirmed) {
+        setIsSubmitting(false);
+        return;
+      }
+
       const apiUrl =
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
       const formDataSubmit = new FormData();
 
+      // Append data text
       formDataSubmit.append(
         "id_jenis_pelayanan",
         String(form.id_jenis_pelayanan)
       );
       formDataSubmit.append("id_opd", String(form.id_opd_tujuan));
       if (idUserOPD) formDataSubmit.append("id_user_opd", String(idUserOPD));
-      formDataSubmit.append("judul_pengajuan", form.judul_pengajuan);
-      formDataSubmit.append("deskripsi_singkat", form.deskripsi_singkat);
-      formDataSubmit.append("periode_mulai", form.periode_mulai);
-      formDataSubmit.append("periode_selesai", form.periode_selesai);
-      formDataSubmit.append("nama_pemohon_lengkap", form.nama_pemohon_lengkap);
-      formDataSubmit.append("instansi_pemohon", form.instansi_pemohon);
-      formDataSubmit.append("nik_pemohon", form.nik_pemohon);
+
+      formDataSubmit.append("judul_pengajuan", form.judul_pengajuan || "");
+      formDataSubmit.append("deskripsi_singkat", form.deskripsi_singkat || "");
+      formDataSubmit.append("periode_mulai", form.periode_mulai || "");
+      formDataSubmit.append("periode_selesai", form.periode_selesai || "");
+      formDataSubmit.append(
+        "nama_pemohon_lengkap",
+        form.nama_pemohon_lengkap || ""
+      );
+      formDataSubmit.append("instansi_pemohon", form.instansi_pemohon || "");
+      formDataSubmit.append("nik_pemohon", form.nik_pemohon || "");
       formDataSubmit.append("is_agreed", "true");
-      formDataSubmit.append("dokumen_pengajuan", fileBerkas as Blob);
+
+      // LOGIKA BARU: Hanya append file KALO fileBerkas ada
+      if (fileBerkas) {
+        formDataSubmit.append("dokumen_pengajuan", fileBerkas as Blob);
+      }
 
       try {
         await axios.post(`${apiUrl}/pengajuan`, formDataSubmit, {
           headers: { "Content-Type": "multipart/form-data" },
           withCredentials: true,
         });
-        setIsSuccess(true);
+
+        AlertNotification(
+          "Pengajuan Terkirim!",
+          "Data pengajuan Anda telah berhasil disimpan ke dalam sistem.",
+          "success",
+          3000,
+          false
+        );
+
+        // Reset form setelah sukses
         setForm({
           id_jenis_pelayanan: 0,
           id_opd_tujuan: 0,
@@ -291,13 +340,14 @@ export default function FormPengajuanLayanan() {
           nik_pemohon: "",
         });
         setFileBerkas(null);
-        setTimeout(() => {
-          setIsSuccess(false);
-          setStep(1);
-        }, 2500);
+        setStep(1);
       } catch (err: any) {
         console.error(err);
-        toast.error(err.response?.data?.error || "Gagal menyimpan pengajuan.");
+        AlertNotification(
+          "Gagal Mengirim Pengajuan",
+          err.response?.data?.error || "Terjadi kesalahan koneksi server.",
+          "error"
+        );
       } finally {
         setIsSubmitting(false);
       }
@@ -306,36 +356,6 @@ export default function FormPengajuanLayanan() {
 
   return (
     <div className="px-8 py-6 w-full">
-      <Toaster position="top-center" />
-
-      {/* Overlay Sukses */}
-      <AnimatePresence>
-        {isSuccess && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 z-50 flex justify-center items-center"
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-white p-12 rounded-2xl shadow-xl flex flex-col items-center max-w-md text-center"
-            >
-              <div className="bg-green-100 p-4 rounded-full mb-6">
-                <Check className="w-12 h-12 text-green-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-[#24364B] mb-2">
-                Pengajuan Terkirim!
-              </h2>
-              <p className="text-gray-600">
-                Data Anda telah berhasil disimpan.
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -387,14 +407,13 @@ export default function FormPengajuanLayanan() {
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.3 }}
                 >
-                {/* === LANGKAH 1: DETAIL LAYANAN === */}
+                  {/* === LANGKAH 1: DETAIL LAYANAN === */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b border-gray-200 pb-4">
                         Detail Layanan
                       </h3>
                       <div className="grid grid-cols-1 gap-5">
-                        
                         {/* 1. Layanan */}
                         <FormField
                           label="1. Layanan OPD Tujuan"
@@ -404,11 +423,16 @@ export default function FormPengajuanLayanan() {
                             id="id_jenis_pelayanan"
                             name="id_jenis_pelayanan"
                             value={form.id_jenis_pelayanan || ""}
-                            onChange={(e) => handleSelectChange(e)}
+                            onChange={handleSelectChange}
                             className={inputStyle}
+                            disabled={isLoadingLayanan}
                           >
                             <option value="" disabled>
-                              -- Pilih standar layanan --
+                              {isLoadingLayanan
+                                ? "-- Memuat layanan... --"
+                                : layananList.length === 0
+                                ? "-- Tidak ada layanan tersedia --"
+                                : "-- Pilih standar layanan --"}
                             </option>
                             {layananList.map((layanan) => (
                               <option
@@ -419,11 +443,22 @@ export default function FormPengajuanLayanan() {
                               </option>
                             ))}
                           </select>
-                          <p className="text-xs text-gray-500 mt-1.5">Pilih layanan yang sesuai dengan kebutuhan Anda.</p>
+                          {isLoadingLayanan ? (
+                            <p className="text-xs text-blue-500 mt-1.5">
+                              Memuat daftar layanan...
+                            </p>
+                          ) : (
+                            <p className="text-xs text-gray-500 mt-1.5">
+                              Pilih layanan yang sesuai dengan kebutuhan Anda.
+                            </p>
+                          )}
                         </FormField>
 
                         {/* 2. Judul Kegiatan */}
-                        <FormField label="2. Judul Kegiatan" htmlFor="judul_pengajuan">
+                        <FormField
+                          label="2. Judul Kegiatan"
+                          htmlFor="judul_pengajuan"
+                        >
                           <input
                             type="text"
                             id="judul_pengajuan"
@@ -433,7 +468,9 @@ export default function FormPengajuanLayanan() {
                             onChange={handleInputChange}
                             className={inputStyle}
                           />
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Permintaan Data Statistik 2024</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Contoh: Permintaan Data Statistik 2024
+                          </p>
                         </FormField>
 
                         {/* 3. Deskripsi */}
@@ -445,12 +482,15 @@ export default function FormPengajuanLayanan() {
                             id="deskripsi_singkat"
                             name="deskripsi_singkat"
                             rows={3}
-                            placeholder="Masukkan Deskripsi Singkat"
+                            placeholder="Masukkan Deskripsi Keperluan Pengajuan"
                             value={form.deskripsi_singkat}
                             onChange={handleInputChange}
                             className={inputStyle}
                           />
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Untuk keperluan penyusunan Laporan Kinerja (LKIP) Tahun 2024.</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Contoh: Untuk keperluan penyusunan Laporan Kinerja
+                            (LKIP) Tahun 2024.
+                          </p>
                         </FormField>
                       </div>
                     </div>
@@ -463,10 +503,12 @@ export default function FormPengajuanLayanan() {
                         Identitas Pemohon & Waktu
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        
                         {/* 4. Tanggal Mulai */}
                         <div>
-                          <FormField label="4. Tanggal Mulai" htmlFor="periode_mulai">
+                          <FormField
+                            label="4. Tanggal Mulai"
+                            htmlFor="periode_mulai"
+                          >
                             <input
                               type="date"
                               id="periode_mulai"
@@ -476,7 +518,9 @@ export default function FormPengajuanLayanan() {
                               className={inputStyle}
                             />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Pilih tanggal mulai kegiatan.</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Pilih tanggal mulai kegiatan.
+                          </p>
                         </div>
 
                         {/* 5. Tanggal Selesai */}
@@ -494,7 +538,9 @@ export default function FormPengajuanLayanan() {
                               className={inputStyle}
                             />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Pilih estimasi tanggal selesai.</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Pilih estimasi tanggal selesai.
+                          </p>
                         </div>
 
                         {/* 6. Nama Lengkap */}
@@ -513,7 +559,9 @@ export default function FormPengajuanLayanan() {
                               className={inputStyle}
                             />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Budi Santoso, S.Kom.</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Contoh: Budi Santoso, S.Kom.
+                          </p>
                         </div>
 
                         {/* 7. Instansi */}
@@ -532,7 +580,9 @@ export default function FormPengajuanLayanan() {
                               className={inputStyle}
                             />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Dinas Komunikasi dan Informatika.</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Contoh: Dinas Komunikasi dan Informatika.
+                          </p>
                         </div>
 
                         {/* 8. NIK */}
@@ -553,100 +603,111 @@ export default function FormPengajuanLayanan() {
                               className={inputStyle}
                             />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: 3577012301850001 (Sesuai KTP 16 Digit).</p>
+                          <p className="text-xs text-gray-500 mt-1.5">
+                            Contoh: 3577012301850001 (Sesuai KTP 16 Digit).
+                          </p>
                         </div>
                       </div>
                     </div>
                   )}
 
-                {/* === LANGKAH 3: UPLOAD BERKAS === */}
+                  {/* === LANGKAH 3: UPLOAD BERKAS === */}
                   {step === 3 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b border-gray-200 pb-4">
                         Berkas Pendukung
                       </h3>
                       <div className="grid grid-cols-1 gap-5">
-                          <FormField label="Upload Dokumen (Surat Permohonan)" htmlFor="fileInput">
-                          {!fileBerkas ? (
-                            // STATE KOSONG: Ukuran h-32 (Kecil/Compact)
-                            <div
-                              onDragOver={handleDragOver}
-                              onDragLeave={handleDragLeave}
-                              onDrop={handleDrop}
-                              onClick={() => document.getElementById("fileInput")?.click()}
-                              className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${
-                                dragActive
-                                  ? "border-[#67A1CA] bg-blue-50"
-                                  : "border-gray-300"
-                              }`}
-                            >
-                              <div className="flex flex-col items-center justify-center pt-2 pb-3">
-                                <UploadCloud className="w-8 h-8 mb-2 text-gray-400" />
-                                <p className="mb-1 text-sm text-gray-500">
-                                  <span className="font-semibold text-[#24364B]">
-                                    Klik untuk upload
-                                  </span>{" "}
-                                  atau drag and drop
+                        <label
+                          htmlFor="fileInput"
+                          className="text-sm font-semibold text-[#24364B]"
+                        >
+                          Upload Dokumen (Surat Permohonan){" "}
+                          <span className="text-gray-400 font-normal text-xs">
+                            (Opsional)
+                          </span>
+                        </label>
+                        {!fileBerkas ? (
+                          <div
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                            onDrop={handleDrop}
+                            onClick={() =>
+                              document.getElementById("fileInput")?.click()
+                            }
+                            className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${
+                              dragActive
+                                ? "border-[#67A1CA] bg-blue-50"
+                                : "border-gray-300"
+                            }`}
+                          >
+                            <div className="flex flex-col items-center justify-center pt-2 pb-3">
+                              <UploadCloud className="w-8 h-8 mb-2 text-gray-400" />
+                              <p className="mb-1 text-sm text-gray-500">
+                                <span className="font-semibold text-[#24364B]">
+                                  Klik untuk upload
+                                </span>{" "}
+                                atau drag and drop
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                PDF, DOC, DOCX, JPG, PNG (Maks. 10MB)
+                              </p>
+                            </div>
+                            <input
+                              id="fileInput"
+                              type="file"
+                              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleFileChange(e.target.files?.[0] || null)
+                              }
+                            />
+                          </div>
+                        ) : (
+                          // STATE TERISI (FILE CARD)
+                          <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 h-20">
+                            <div className="flex items-center space-x-3 w-full overflow-hidden">
+                              <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
+                                {fileBerkas.type.startsWith("image/") ? (
+                                  <ImageIcon className="w-5 h-5 text-blue-600" />
+                                ) : (
+                                  <FileText className="w-5 h-5 text-blue-600" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium text-gray-900 truncate">
+                                  {fileBerkas.name}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  PDF, DOC, DOCX, JPG, PNG (Maks. 10MB)
+                                  {(fileBerkas.size / 1024 / 1024).toFixed(2)}{" "}
+                                  MB
                                 </p>
                               </div>
-                              <input
-                                id="fileInput"
-                                type="file"
-                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                className="hidden"
-                                onChange={(e) =>
-                                  handleFileChange(e.target.files?.[0] || null)
-                                }
-                              />
                             </div>
-                          ) : (
-                            // STATE TERISI (FILE CARD)
-                            <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 h-20">
-                              <div className="flex items-center space-x-3 w-full overflow-hidden">
-                                <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
-                                  {fileBerkas.type.startsWith("image/") ? (
-                                    <ImageIcon className="w-5 h-5 text-blue-600" />
-                                  ) : (
-                                    <FileText className="w-5 h-5 text-blue-600" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium text-gray-900 break-all">
-                                    {fileBerkas.name}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    {(fileBerkas.size / 1024 / 1024).toFixed(2)}{" "}
-                                    MB
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                                {/* TOMBOL DETAIL/PREVIEW */}
-                                <button
-                                  type="button"
-                                  onClick={handlePreviewFile}
-                                  className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
-                                >
-                                  {/* Menggunakan getDetailButtonText() tapi tanpa teks 'Detail' redundan jika icon cukup, atau teks singkat */}
-                                   {getDetailButtonText()}
-                                </button>
+                            <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                              {/* TOMBOL PREVIEW */}
+                              <button
+                                type="button"
+                                onClick={handlePreviewFile}
+                                className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
+                              >
+                                {getDetailButtonText()}
+                              </button>
 
-                                {/* TOMBOL HAPUS */}
-                                <button
-                                  type="button"
-                                  onClick={handleRemoveFile}
-                                  className="p-2 text-gray-400 hover:text-red-500 transition-colors"
-                                >
-                                  <X className="w-5 h-5" />
-                                </button>
-                              </div>
+                              {/* TOMBOL HAPUS */}
+                              <button
+                                type="button"
+                                onClick={handleRemoveFile}
+                                className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                              >
+                                <X className="w-5 h-5" />
+                              </button>
                             </div>
-                          )}
-                          <p className="text-xs text-gray-500 mt-1.5">Unggah surat permohonan resmi dari instansi Anda.</p>
-                        </FormField>
+                          </div>
+                        )}
+                        <p className="text-xs text-gray-500 mt-1.5">
+                          Unggah surat permohonan resmi dari instansi Anda.
+                        </p>
                       </div>
                     </div>
                   )}
@@ -670,25 +731,24 @@ export default function FormPengajuanLayanan() {
                 {/* Tombol Lanjut / Submit (White -> Blue Gradient) */}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  // [UPDATE] Tambahkan class "group" agar icon di dalamnya bisa deteksi hover tombol
+                  disabled={isSubmitting || isLoadingLayanan}
                   className={`group flex items-center justify-center px-6 h-12 font-semibold transition-all duration-200 min-w-[150px] rounded-lg border border-blue-300 shadow-sm hover:shadow-md ${
-                    isSubmitting
+                    isSubmitting || isLoadingLayanan
                       ? "bg-gray-100 border-gray-400 text-gray-400 cursor-not-allowed"
                       : "text-blue-900 bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700"
                   }`}
-                  >
+                >
                   {isSubmitting ? (
                     "Mengirim..."
                   ) : step === 3 ? (
                     <>
-                      Kirim Pengajuan 
+                      Kirim Pengajuan
                       {/* [ANIMASI] Icon Send bergerak serong kanan atas */}
                       <Send className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
                     </>
                   ) : (
                     <>
-                      Lanjut 
+                      Lanjut
                       {/* [ANIMASI] Icon Panah bergerak ke kanan */}
                       <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
                     </>

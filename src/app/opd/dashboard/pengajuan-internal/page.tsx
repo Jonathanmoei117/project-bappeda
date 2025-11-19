@@ -1,17 +1,22 @@
 'use client';
 
-// Import React dan hook
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { motion } from 'framer-motion';
+import {
+  Eye,
+  Edit,
+  Trash2,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  FileText,
+  Search,
+  FilterIcon
+} from 'lucide-react';
 
-// 1. Impor komponen Table kustom Anda
-import { Table, type Columns } from '@/components/table/table';
-
-// 2. Impor Tipe Data yang TEPAT
-import { FormPengajuan } from '@/types/layanan'; 
-
-// 3. Impor komponen UI lainnya
+// === KOMPONEN UI & CUSTOM ===
 import {
   Card,
   CardHeader,
@@ -20,200 +25,224 @@ import {
   CardContent,
 } from '@/app/ui/card';
 import { Button } from '@/app/ui/button';
-import { Eye, Edit, Trash2, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { Input } from '@/app/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/app/ui/dropdown-menu";
 import { AlertNotification, AlertQuestion } from '@/app/ui/Alert';
+import { Table, type Columns } from '@/components/table/table';
 
+// === TYPE DEFINITIONS ===
+import { FormPengajuan } from '@/types/layanan'; 
 
-// 4. Fungsi helper untuk Status
-const formatStatus = (status: string | null) => {
-  let className = "px-2 py-0.5 rounded-full text-xs font-medium ";
-  let label = status || "Menunggu Validasi";
-  let icon = <Clock className="w-4 h-4 mr-1" />;
-
-  switch (label) {
-    case "Disetujui":
-      className += "bg-green-100 text-green-800";
-      icon = <CheckCircle className="w-4 h-4 mr-1" />;
-      break;
-    case "Ditolak":
-      className += "bg-red-100 text-red-800";
-      icon = <AlertCircle className="w-4 h-4 mr-1" />;
-      break;
-    case "Menunggu Validasi":
-    default:
-      className += "bg-yellow-100 text-yellow-800";
-      break;
-  }
-  return <span className={`inline-flex items-center ${className}`}>{icon} {label}</span>;
-};
-
-//===============
-// Helper, Tipe data, dll.
-//===============
-
-// Tipe untuk data cookie
 interface UserCookie {
   id: number;
   id_opd: number;
 }
 
-// Tipe untuk balikan data API
-interface ApiFormPengajuanResponse {
-  data: FormPengajuan[];
-}
+type StatusFilter = "Baru" | "Diproses" | "Selesai" | "Ditolak" | null;
+
+// =======================================================
+// === HELPER FUNCTIONS ===
+// =======================================================
+
+const formatStatus = (status: string | null) => {
+  const label = status || "Baru"; 
+  let className = "px-2.5 py-0.5 rounded-full text-xs font-medium inline-flex items-center gap-1 border ";
+
+  switch (label) {
+    case "Selesai": 
+      className += "bg-green-50 text-green-700 border-green-200";
+      return <span className={className}><CheckCircle className="w-3 h-3" /> Selesai</span>;
+    case "Ditolak":
+      className += "bg-red-50 text-red-700 border-red-200";
+      return <span className={className}><AlertCircle className="w-3 h-3" /> Ditolak</span>;
+    case "Diproses":
+      className += "bg-blue-50 text-blue-700 border-blue-200";
+      return <span className={className}><Clock className="w-3 h-3" /> Diproses</span>;
+    default: // "Baru"
+      className += "bg-yellow-50 text-yellow-700 border-yellow-200";
+      return <span className={className}><FileText className="w-3 h-3" /> Baru</span>;
+  }
+};
+
+const getFilterLabel = (status: StatusFilter) => {
+  switch (status) {
+    case "Selesai": return "Status: Selesai";
+    case "Ditolak": return "Status: Ditolak";
+    case "Diproses": return "Status: Diproses";
+    case "Baru": return "Status: Baru";
+    default: return "Filter Status: Semua";
+  }
+};
 
 const getIdOpdFromCookie = (): number | null => {
   const userInfoCookie = Cookies.get("user_info");
   if (!userInfoCookie) return null;
   try {
     const parsed = JSON.parse(userInfoCookie) as UserCookie;
-    return parsed.id_opd || null;
+    return parsed.id_opd || null; 
   } catch (e) {
     console.error("Gagal parse cookie:", e);
     return null;
   }
 };
 
-
+// =======================================================
+// === MAIN COMPONENT ===
+// =======================================================
 export default function PengajuanInternalPage() { 
   
   // === 1. STATE ===
   const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]); 
   const [isLoading, setIsLoading] = useState(true);
-  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-  // === 2. USE EFFECT (SEKARANG MENGGUNAKAN API ASLI) ===
+  // === 2. FETCH DATA ===
   useEffect(() => {
-    // --- KODE ASLI UNTUK FETCH API (SEKARANG AKTIF) ---
+    const currentIdOpd = getIdOpdFromCookie();
+    if (!currentIdOpd) {
+      AlertNotification("Sesi Tidak Ditemukan", "Sesi OPD tidak ditemukan. Silakan login ulang.", "error");
+      setIsLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       setIsLoading(true);
-      const idOpd = getIdOpdFromCookie();
-      if (!idOpd) {
-        AlertNotification("Error", "Sesi OPD tidak ditemukan.", "error", 3000, false);
-        setIsLoading(false);
-        return;
-      }
       try {
-        const response = await axios.get<ApiFormPengajuanResponse>( 
-          `${apiUrl}/pengajuan/opd/${idOpd}`, // <-- Endpoint yang BENAR
-          { withCredentials: true }
+        const response = await axios.get<FormPengajuan[]>( 
+            `${apiUrl}/pengajuan?id_opd=${currentIdOpd}`, 
+            { withCredentials: true }
         );
-        setDataPengajuan(response.data.data || []);
+        const sortedData = response.data.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        setDataPengajuan(sortedData);
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || err.message;
-        AlertNotification("Gagal", `Gagal mengambil data: ${errorMessage}`, "error", 3000, true);
+        console.error("Gagal mengambil data:", err);
+        const errorDetail = err.response?.data?.error || "Terjadi kesalahan pada server.";
+        if (err.response?.status !== 404) {
+            AlertNotification("Gagal Memuat Data", errorDetail, "error");
+        }
         setDataPengajuan([]); 
       } finally {
         setIsLoading(false);
       }
     };
-    fetchData(); // <-- Memanggil fungsi fetch API
+    
+    fetchData(); 
+  }, [apiUrl]);
 
-  }, [apiUrl]); 
+  // === 3. FILTER DATA ===
+  const filteredData = useMemo(() => {
+    let result = dataPengajuan;
 
-  // === 3. HANDLERS (HANYA CONSOLE.LOG) ===
-  
+    if (filterStatus) {
+      result = result.filter(item => (item.status_proses || "Baru") === filterStatus);
+    }
+
+    if (searchQuery) {
+      const lowerQuery = searchQuery.toLowerCase();
+      result = result.filter(item => 
+        item.judul_pengajuan?.toLowerCase().includes(lowerQuery) ||
+        item.nama_pemohon_lengkap?.toLowerCase().includes(lowerQuery)
+      );
+    }
+    return result;
+  }, [dataPengajuan, filterStatus, searchQuery]);
+
+  const emptyMessage = useMemo(() => {
+    if (searchQuery && filteredData.length === 0) return `Tidak ditemukan data "${searchQuery}".`;
+    if (filterStatus && filteredData.length === 0) return `Tidak ada data status "${filterStatus}".`;
+    return "Belum ada pengajuan layanan yang masuk.";
+  }, [filterStatus, searchQuery, filteredData.length]);
+
+
+  // === 4. HANDLERS ===
+  const handleDetail = (item: FormPengajuan) => {
+    AlertNotification("Info", `Membuka detail: ${item.judul_pengajuan}`, "info", 2000);
+  };
+
   const handleEdit = (item: FormPengajuan) => {
-    console.log("Aksi Edit (data):", item);
-    AlertNotification("Info", "(Contoh) Buka mode edit...", "info", 1500, false);
+    AlertNotification("Info", "Fitur Edit sedang dikembangkan.", "info", 2000);
   };
 
   const handleDelete = async (id: number) => {
-    console.log("Aksi Hapus (ID):", id);
+    // [FIXED] Menambahkan 5 parameter lengkap untuk AlertQuestion
     const result = await AlertQuestion(
-      "Anda Yakin?",
-      "Data pengajuan ini akan dihapus.",
-      "warning",
-      "Ya, Hapus",
-      "Batal"
+        "Konfirmasi Hapus", 
+        "Yakin ingin menghapus pengajuan ini?", 
+        "warning",
+        "Ya, Hapus!", 
+        "Batal"
     );
+    
     if (result.isConfirmed) {
-       AlertNotification("Berhasil", "(Contoh) Data berhasil dihapus.", "success", 2000, false);
-       // Nanti Anda bisa aktifkan kode ini untuk hapus data dari tabel
-       // setDataPengajuan(dataPengajuan.filter(item => item.id_form_pengajuan !== id));
+       AlertNotification("Simulasi", "Data dihapus dari tampilan (Simulasi).", "success");
+       setDataPengajuan((prev) => prev.filter(item => item.id_form_pengajuan !== id));
     }
   };
 
-  const handleDetail = (item: FormPengajuan) => {
-    console.log("Aksi Detail (data):", item);
-    AlertNotification("Info", "(Contoh) Buka halaman detail...", "info", 1500, false);
-  };
-
-
-  // === 4. DEFINISI KOLOM (Sudah benar) ===
+  // === 5. DEFINISI KOLOM TABEL (SESUAI REQUEST) ===
   const columns: Columns<FormPengajuan>[] = [ 
     {
       fieldId: "no",
       label: "No.",
-      render: (data, e, d, rowIndex) => <span>{rowIndex! + 1}</span>
-    },
-    {
-      fieldId: "judul_kegiatan", 
-      label: "Judul Pengajuan",
-      render: (data) => <span className="font-semibold">{data.judul_kegiatan}</span> 
-    },
-    {
-      fieldId: "instansi_pemohon", 
-      label: "OPD Pemohon",
-      render: (data) => <span>{data.instansi_pemohon}</span> 
+      render: (_, __, ___, rowIndex) => <span className="text-gray-500 font-medium">{rowIndex! + 1}</span>
     },
     {
       fieldId: "jenis_pelayanan", 
-      label: "Layanan Tujuan", 
-      render: (data) => <span>{data.jenis_pelayanan.nama_standar}</span> 
+      label: "Layanan OPD Tujuan", 
+      render: (data) => (
+        <span className="text-sm font-medium text-gray-700">
+            {data.jenis_pelayanan?.nama_standar || '-'}
+        </span>
+      )
     },
     {
-      fieldId: "status_validasi", 
-      label: "Status",
-      render: (data) => <div className="text-center">{formatStatus(data.status_validasi)}</div> 
+      fieldId: "judul_pengajuan", 
+      label: "Judul Kegiatan",
+      render: (data) => (
+        <div className="flex flex-col">
+            <span className="font-bold text-[#24364B] text-sm">{data.judul_pengajuan}</span>
+            {/* Optional: Menampilkan instansi kecil di bawah judul */}
+            <span className="text-[10px] text-gray-400">{data.instansi_pemohon}</span>
+        </div>
+      )
     },
     {
       fieldId: "created_at",
-      label: "Tgl. Pengajuan",
+      label: "Tanggal Masuk",
       render: (data) => (
-        <span>
+        <span className="text-sm text-gray-600">
           {new Date(data.created_at).toLocaleDateString("id-ID", {
-            day: '2-digit', month: 'short', year: 'numeric'
+            day: 'numeric', month: 'short', year: 'numeric'
           })}
         </span>
       )
     },
     {
+      fieldId: "status_proses", 
+      label: "Status",
+      render: (data) => <div className="text-center">{formatStatus(data.status_proses)}</div> 
+    },
+    {
       fieldId: "aksi",
       label: "Aksi",
-      render: (data, handleEdit, handleDelete) => (
-        <div className="flex justify-start space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => { e.stopPropagation(); handleDetail(data); }}
-            title="Lihat Detail"
-          >
+      render: (data) => (
+        <div className="flex justify-center space-x-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:bg-blue-50" onClick={(e) => { e.stopPropagation(); handleDetail(data); }} title="Lihat Detail">
             <Eye className="w-4 h-4" />
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-yellow-600 border-yellow-500 hover:bg-yellow-50 hover:text-yellow-700"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (handleEdit) handleEdit(data);
-            }}
-            title="Edit Data"
-          >
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-yellow-600 hover:bg-yellow-50" onClick={(e) => { e.stopPropagation(); handleEdit(data); }} title="Edit Data">
             <Edit className="w-4 h-4" />
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-red-600 border-red-500 hover:bg-red-50 hover:text-red-700"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (handleDelete) handleDelete(data.id_form_pengajuan); 
-            }}
-            title="Hapus Data"
-          >
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:bg-red-50" onClick={(e) => { e.stopPropagation(); handleDelete(data.id_form_pengajuan); }} title="Hapus Data">
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
@@ -221,32 +250,76 @@ export default function PengajuanInternalPage() {
     },
   ];
 
-  // === 5. RENDER JSX (BERSIH) ===
+  // === 6. RENDER ===
   return (
-    <div className="px-8 py-6 w-full">
-      
-      {/* Tabel Data */}
-      <Card className="bg-white border border-gray-200 shadow-sm rounded-xl">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">
-            Pengajuan Layanan Antar OPD
-          </CardTitle>
-          <CardDescription>
-            Berikut adalah semua data pengajuan yang masuk dari OPD lain.
-          </CardDescription>
+    <motion.div 
+      className="px-8 py-6 w-full"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
+      <Card className="bg-white border border-gray-200 shadow-sm rounded-xl overflow-hidden">
+        
+        <CardHeader className="bg-white border-b border-gray-100 pb-4">
+            <CardTitle className="text-2xl font-bold text-[#24364B]">
+                Pengajuan Masuk
+            </CardTitle>
+            <CardDescription className="text-gray-500 mt-1">
+                Daftar permohonan layanan yang ditujukan ke OPD Anda.
+            </CardDescription>
         </CardHeader>
-        <CardContent>
+
+        <CardContent className="p-6 space-y-4">
+          
+          {/* Toolbar: Search dan Filter */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 w-full">
+              <div className="relative w-full sm:w-72">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                <Input
+                  type="text"
+                  placeholder="Cari Judul..."
+                  className="pl-9 bg-white shadow-sm"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="w-full sm:w-[220px] justify-between shadow-sm bg-white">
+                    <span className="truncate">{getFilterLabel(filterStatus)}</span>
+                    <FilterIcon className="w-4 h-4 text-gray-500 ml-2" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end">
+                  <DropdownMenuItem onClick={() => setFilterStatus(null)}>Semua Status</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setFilterStatus("Baru")}>
+                    <FileText className="w-4 h-4 mr-2 text-yellow-500" /> Baru
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterStatus("Diproses")}>
+                    <Clock className="w-4 h-4 mr-2 text-blue-500" /> Diproses
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterStatus("Selesai")}>
+                    <CheckCircle className="w-4 h-4 mr-2 text-green-500" /> Selesai
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterStatus("Ditolak")}>
+                    <AlertCircle className="w-4 h-4 mr-2 text-red-500" /> Ditolak
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+          </div>
+
+          {/* TABEL DATA */}
           <Table<FormPengajuan>
-            data={dataPengajuan}
+            data={filteredData} 
             columns={columns}
             isLoading={isLoading}
-            emptyMessage="Belum ada data pengajuan internal yang masuk."
+            emptyMessage={emptyMessage}
             onRowClick={handleDetail} 
-            handleEdit={handleEdit}
-            handleDelete={handleDelete}
           />
         </CardContent>
       </Card>
-    </div>
+    </motion.div>
   );
 }

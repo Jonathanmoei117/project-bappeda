@@ -34,8 +34,8 @@ export default function Search({ placeholder, value, onChange }: SearchProps) {
         placeholder={placeholder}
         value={value}
         onChange={(e) => {
-          onChange(e); // update state di parent component
-          handleSearch(e.target.value); // update URL
+          onChange(e); 
+          handleSearch(e.target.value); 
         }}
         className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         suppressHydrationWarning={true}

@@ -70,8 +70,9 @@ export default function LaporanPage() {
   const [data, setData] = useState<LaporanData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedOpd, setSelectedOpd] = useState<OPD | null>(null);
-
-  // State filter status
+  
+  // State untuk melacak filter yang aktif
+  // (hanya satu deklarasi diperlukan)
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
   
   // [BARU] State untuk pencarian
@@ -307,6 +308,9 @@ export default function LaporanPage() {
           </CardDescription>
         </CardHeader>
 
+        {/* ======================================================= */}
+        {/* === BLOK INI TELAH DIUBAH TOTAL === */}
+        {/* ======================================================= */}
         <CardContent>
           <div className="mb-6 space-y-4">
             
@@ -370,6 +374,10 @@ export default function LaporanPage() {
             emptyMessage={emptyMessage}
           />
         </CardContent>
+        {/* ======================================================= */}
+        {/* === KODE BARU BERAKHIR DI SINI === */}
+        {/* ======================================================= */}
+
       </Card>
     </div>
   );

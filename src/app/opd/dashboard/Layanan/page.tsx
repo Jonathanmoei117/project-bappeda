@@ -754,7 +754,7 @@ export default function FormPengajuanLayanan() {
                                   onClick={() => handlePreviewFile(selectedPdfFiles[0])} // BUKA TAB BARU
                                   className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
-                                  <Eye className="w-3 h-3" />
+                                  {/* <Eye className="w-3 h-3" /> */}
                                   {getDetailButtonText(selectedPdfFiles[0])}
                                 </button>
                                 <button
@@ -826,7 +826,7 @@ export default function FormPengajuanLayanan() {
                                   onClick={() => handlePreviewFile(selectedImageFile)} // BUKA TAB BARU
                                   className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
-                                  <Eye className="w-3 h-3" />
+                                  {/* <Eye className="w-3 h-3" /> */}
                                   {getDetailButtonText(selectedImageFile)}
                                 </button>
                                 <button

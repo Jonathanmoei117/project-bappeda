@@ -9,11 +9,39 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   children?: React.ReactNode;
+  closeOnOverlayClick?: boolean; // Tambahkan ini
+  closeOnEsc?: boolean;
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  closeOnOverlayClick = true, // Default true
+  closeOnEsc = true // Default true
+}) => {
   // Kalau belum di-render di browser, jangan render portal (mencegah error SSR)
+  React.useEffect(() => {
+    if (!closeOnEsc) return;
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleEsc);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [isOpen, onClose, closeOnEsc]);
+
   if (typeof window === "undefined") return null;
+
 
   return ReactDOM.createPortal(
     <AnimatePresence>
@@ -26,7 +54,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            onClick={onClose}
+            onClick={closeOnOverlayClick ? onClose : undefined} // ← PERBAIKAN DI SINI
           />
 
           {/* === Modal Box === */}
@@ -36,7 +64,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 100 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            onClick={onClose}
+            onClick={closeOnOverlayClick ? onClose : undefined} // ← DAN DI SINI
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
@@ -53,7 +81,7 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
         </>
       )}
     </AnimatePresence>,
-    document.body // ← ini yang bikin modal dirender "global"
+    document.body
   );
 };
 

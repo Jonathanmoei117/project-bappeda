@@ -21,6 +21,8 @@ export default function LayananPage() {
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
@@ -31,6 +33,22 @@ export default function LayananPage() {
     layanan.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
     layanan.persyaratan.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredLayananData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredLayananData.length / itemsPerPage);
+
+  // Handler untuk ganti page
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Reset ke page 1 ketika search berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
 
   const columns: Columns<JenisPelayanan>[] = [
     {
@@ -110,7 +128,7 @@ export default function LayananPage() {
               !item.status_validasi || item.status_validasi === "Menunggu Validasi"
           )
           // Tambahkan sorting untuk data terbaru di atas
-          .sort((a: any, b: any) => 
+          .sort((a: any, b: any) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
@@ -176,16 +194,21 @@ export default function LayananPage() {
 
           <CardContent>
             <Table
-              data={filteredLayananData}
+              data={currentItems} // Gunakan currentItems untuk pagination
               columns={columns}
               isLoading={isLoading}
               emptyMessage={
                 searchQuery
                   ? `Tidak ditemukan layanan dengan kata kunci "${searchQuery}"`
                   : isTableVisible
-                  ? "Tidak ada data standar layanan untuk OPD ini."
-                  : "Pilih OPD dan aktifkan tabel untuk melihat data."
+                    ? "Tidak ada data standar layanan untuk OPD ini."
+                    : "Pilih OPD dan aktifkan tabel untuk melihat data."
               }
+              // Tambahkan props pagination - SAMA SEPERTI DI OPD PAGE
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              itemsPerPage={itemsPerPage}
             />
           </CardContent>
         </Card>

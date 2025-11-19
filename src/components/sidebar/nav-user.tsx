@@ -2,10 +2,8 @@
 
 
 import {
-  IconCreditCard,
   IconDotsVertical,
   IconLogout,
-  IconNotification,
   IconUserCircle,
 } from "@tabler/icons-react"
 
@@ -27,18 +25,12 @@ import {
 import Cookies from "js-cookie" // Import js-cookie
 import { useRouter } from "next/navigation" // Import useRouter
 
-
-
-
-
 type User = {
   nama: string
   jabatan: string
   role: "pemda" | "opd"
   opd: string 
 }
-
-
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar()
    const router = useRouter() // Inisialisasi router
@@ -60,8 +52,6 @@ export function NavUser({ user }: { user: User }) {
       window.location.href = "/login"
     }
   }
-
-
 
   return (
     <SidebarMenu>
@@ -110,7 +100,7 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
-                Log out
+               keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

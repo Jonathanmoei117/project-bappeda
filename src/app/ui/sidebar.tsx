@@ -473,7 +473,6 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  // Base classes (struktur, animasi, layout)
   "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-colors duration-150 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
@@ -481,10 +480,8 @@ const sidebarMenuButtonVariants = cva(
         default: [
           // 🌫️ 1. Background dasar: abu-abu transparan + efek blur
           "bg-gray-200/30 backdrop-blur-sm rounded-md p-1 text-white",
-
           // 🎨 2. Efek hover: putih bersih + teks hitam
           "hover:bg-white hover:text-black",
-
           // 📍 3. Tombol aktif atau dropdown terbuka = gaya sama dengan hover
           "data-[active=true]:bg-white data-[active=true]:text-black data-[active=true]:font-medium",
           "data-[state=open]:bg-white data-[state=open]:text-black",
