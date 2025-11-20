@@ -296,7 +296,7 @@ export default function DetailLayananPublikPage({
   }
 
   return (
-    <div className="p-2 min-h-screen bg-white">
+    <div className="p-2 min-h-screen">
       <Toaster position="top-center" />
 
       {/* Breadcrumb (Besar) */}

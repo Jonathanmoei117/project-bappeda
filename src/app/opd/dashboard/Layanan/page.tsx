@@ -21,6 +21,7 @@ import {
   Image as ImageIcon,
   Eye,
   FileIcon,
+  House, // [BARU] Tambah import House
 } from "lucide-react";
 import {
   Card,
@@ -31,6 +32,16 @@ import {
 } from "@/app/ui/card"; 
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification } from "@/app/ui/Alert";
+
+// [BARU] Import Breadcrumb
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from "@/app/ui/breadcrumb";
 
 // =======================================================
 // === KOMPONEN BANTUAN STYLE ===
@@ -415,6 +426,25 @@ export default function FormPengajuanLayanan() {
       <style>{numberInputStyle}</style>
       <Toaster />
 
+      {/* === [BARU] BREADCRUMB === */}
+      <div className="mb-8 mt-2 px-1">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+                <House className="w-5 h-5" /> Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                 Tambah Layanan
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -547,7 +577,7 @@ export default function FormPengajuanLayanan() {
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: Ketik 0 jika gratis</p>
                         </div>
-                         <div className="md:col-span-2">
+                          <div className="md:col-span-2">
                             <FormField label="6. Produk Pelayanan" name="produk_pelayanan" ref={(el) => { if (el) inputRefs.current["produk_pelayanan"] = el; }}>
                                 <input
                                     type="text"
@@ -705,7 +735,7 @@ export default function FormPengajuanLayanan() {
                           </label>
                           
                           {selectedPdfFiles.length === 0 ? (
-                            // STATE KOSONG: Ukuran h-32
+                            // STATE KOSONG
                             <div
                               onDragOver={handleDragOverPdf}
                               onDragLeave={handleDragLeavePdf}
@@ -777,7 +807,7 @@ export default function FormPengajuanLayanan() {
                           </label>
 
                           {!selectedImageFile ? (
-                            // STATE KOSONG: Ukuran h-32
+                            // STATE KOSONG
                             <div
                               onDragOver={handleDragOverImage}
                               onDragLeave={handleDragLeaveImage}
@@ -826,7 +856,6 @@ export default function FormPengajuanLayanan() {
                                   onClick={() => handlePreviewFile(selectedImageFile)} // BUKA TAB BARU
                                   className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
-                                  {/* <Eye className="w-3 h-3" /> */}
                                   {getDetailButtonText(selectedImageFile)}
                                 </button>
                                 <button

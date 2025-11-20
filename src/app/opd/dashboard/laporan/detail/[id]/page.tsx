@@ -48,7 +48,6 @@ type LaporanData = JenisPelayanan & {
 // --- KOMPONEN UI BANTUAN (Accordion & DetailItem) ---
 // =======================================================
 
-// 1. Detail Item (Format Tampilan Data)
 const DetailItem = ({
   number,
   label,
@@ -72,7 +71,6 @@ const DetailItem = ({
   </div>
 );
 
-// 2. Accordion Section (Dropdown Animasi)
 const AccordionSection = ({
   title,
   icon,
@@ -143,7 +141,6 @@ const formatDate = (dateString?: string | null): string => {
 const getStatusColor = (status: StatusValidasi | string) => {
   switch (status) {
     case "Disetujui":
-    case "Diterima":
       return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
     case "Ditolak":
       return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
@@ -164,7 +161,6 @@ export default function DetailLaporanPage({
   const router = useRouter();
   const [item, setItem] = useState<LaporanData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // Tambahkan state delay agar loading tidak 'kedip' terlalu cepat
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -223,7 +219,6 @@ export default function DetailLaporanPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- RENDER FILE LOGIC (Diadaptasi untuk Accordion) ---
   const renderFileContent = () => {
     if (!item?.sistem_mekanisme_prosedur_path)
       return (
@@ -232,7 +227,6 @@ export default function DetailLaporanPage({
         </p>
       );
 
-    // Logic split path jika ada multiple file (seperti di kode lama)
     const paths = item.sistem_mekanisme_prosedur_path
       .split(",")
       .map((p) => p.trim());
@@ -295,13 +289,9 @@ export default function DetailLaporanPage({
     );
   };
 
-  // =======================================================
-  // --- RENDER UI ---
-  // =======================================================
-
   if (isLoading || !minTimeElapsed || !item) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-gray-50">
+      <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-white">
         <div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-[#004e5d] text-lg font-medium">
           {isLoading ? "Memuat data..." : "Data tidak ditemukan"}
@@ -314,7 +304,6 @@ export default function DetailLaporanPage({
     <div className="p-2 min-h-screen">
       <Toaster position="top-center" />
 
-      {/* Breadcrumb */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -323,7 +312,7 @@ export default function DetailLaporanPage({
                 href="/opd/dashboard"
                 className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
               >
-                <House className="w-6 h-6" />
+                <House className="w-5 h-5" />
                 Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -338,7 +327,7 @@ export default function DetailLaporanPage({
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
-              <BreadcrumbPage className="text-lg text-gray-900 font-medium">
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
                 Detail Layanan
               </BreadcrumbPage>
             </BreadcrumbItem>
@@ -346,14 +335,12 @@ export default function DetailLaporanPage({
         </Breadcrumb>
       </div>
 
-      {/* Main Content */}
       <motion.div
-        className="p-4 lg:p-10 max-w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
+        className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", duration: 0.6 }}
       >
-        {/* Judul Tengah */}
         <div className="text-center space-y-3 pb-6 border-b border-gray-100">
           <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight">
             {item.nama_standar}
@@ -361,7 +348,6 @@ export default function DetailLaporanPage({
           <p className="text-base text-gray-500">Detail Laporan Pelayanan</p>
         </div>
 
-        {/* Status Validasi & Keterangan */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Kolom Status */}
           <div className="lg:col-span-1 space-y-4">
@@ -370,8 +356,8 @@ export default function DetailLaporanPage({
                 item.status_validasi
               )}`}
             >
-              {item.status_validasi === "Disetujui" ||
-              item.status_validasi === "Diterima" ? (
+              {/* [PERBAIKAN] Hapus pengecekan "Diterima" yang menyebabkan error type */}
+              {item.status_validasi === "Disetujui" ? (
                 <CheckCircle className="w-10 h-10" />
               ) : item.status_validasi === "Ditolak" ? (
                 <XCircle className="w-10 h-10" />
@@ -388,7 +374,6 @@ export default function DetailLaporanPage({
               </div>
             </div>
 
-            {/* Info Tambahan (Validator & Tanggal) */}
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
               <div className="flex justify-between items-center border-b border-gray-200 pb-2">
                 <span className="text-sm text-gray-500">Validator</span>
@@ -470,7 +455,11 @@ export default function DetailLaporanPage({
             <DetailItem
               number={7}
               label="Jumlah Pelaksana"
-              value={item.jumlah_pelaksana ? `${item.jumlah_pelaksana} orang` : "tidak ada petugas pelaksana"}
+              value={
+                item.jumlah_pelaksana
+                  ? `${item.jumlah_pelaksana} orang`
+                  : "tidak ada petugas pelaksana"
+              }
             />
             <DetailItem
               number={8}
@@ -525,7 +514,7 @@ export default function DetailLaporanPage({
           </AccordionSection>
         </div>
 
-        {/* Tombol kembali */}
+        {/* Tombol Kembali */}
         <div className="flex justify-end pt-6 border-t border-gray-100">
           <Button
             onClick={() => router.back()}

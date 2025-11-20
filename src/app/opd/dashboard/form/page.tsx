@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   Eye,
   X,
+  House, // [BARU] Tambah icon House
 } from "lucide-react";
 import {
   Card,
@@ -24,6 +25,16 @@ import {
 } from "@/app/ui/card";
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
+
+// [BARU] Import Breadcrumb
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from "@/app/ui/breadcrumb";
 
 // =======================================================
 // === KOMPONEN BANTUAN STYLE ===
@@ -261,14 +272,6 @@ export default function FormPengajuanLayanan() {
         return; // Berhenti di sini, jangan lanjut ke axios
       }
 
-      // Validasi File (Opsional, sudah dimatikan sesuai request sebelumnya)
-      /*
-      if (!fileBerkas) {
-        AlertNotification("Berkas Belum Ada", "Harap upload dokumen pendukung.", "warning");
-        return;
-      }
-      */
-
       setIsSubmitting(true);
 
       const result = await AlertQuestion(
@@ -355,7 +358,27 @@ export default function FormPengajuanLayanan() {
   };
 
   return (
-    <div className="px-8 py-6 w-full">
+    <div className="px-4 py-4 w-full">
+
+      {/* === [BARU] BREADCRUMB === */}
+      <div className="mb-8 mt-2 px-1">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+                <House className="w-5 h-5" /> Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                 Buat Pengajuan
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -587,10 +610,7 @@ export default function FormPengajuanLayanan() {
 
                         {/* 8. NIK */}
                         <div className="md:col-span-2">
-                          <FormField
-                            label="8. NIK Pemohon"
-                            htmlFor="nik_pemohon"
-                          >
+                          <FormField label="8. NIK Pemohon" htmlFor="nik_pemohon">
                             <input
                               type="text"
                               inputMode="numeric"
@@ -719,14 +739,15 @@ export default function FormPengajuanLayanan() {
 
               {/* === NAVIGATION BUTTONS === */}
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                {/* Tombol Kembali (Silver Gradient + Panah Gerak Kiri) */}
+                {/* Tombol Kembali (Style Baru: Gray Shadow & Scale Effect) */}
                 <button
                   type="button"
                   onClick={prevStep}
-                  className={`group flex items-center justify-center px-6 h-12 font-semibold transition-all duration-300 w-[150px] rounded-lg border border-gray-400 text-gray-800 shadow-sm bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 hover:scale-105 ${
-                    step === 1 ? "opacity-0 pointer-events-none" : "opacity-100"
+                  className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg border border-gray-300 text-gray-700 bg-white shadow-[0_4px_14px_0_rgba(0,0,0,0.1)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.15)] hover:scale-[1.02] hover:bg-gray-50 ${
+                    step === 1 ? "opacity-0 invisible" : "opacity-100 visible"
                   }`}
                 >
+                  {/* Icon Panah bergerak ke KIRI saat hover */}
                   <ArrowLeft className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:-translate-x-1" />
                   Kembali
                 </button>
@@ -736,10 +757,9 @@ export default function FormPengajuanLayanan() {
                   type="submit"
                   disabled={isSubmitting || isLoadingLayanan}
                   className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
-                    ${
-                      isSubmitting || isLoadingLayanan
-                        ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
-                        : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_4px_14px_0_rgba(0,118,255,0.39)] hover:shadow-[0_6px_20px_rgba(0,118,255,0.23)] hover:scale-[1.02]"
+                    ${isSubmitting || isLoadingLayanan
+                      ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
+                      : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_4px_14px_0_rgba(0,118,255,0.39)] hover:shadow-[0_6px_20px_rgba(0,118,255,0.23)] hover:scale-[1.02]"
                     }`}
                 >
                   {isSubmitting ? (

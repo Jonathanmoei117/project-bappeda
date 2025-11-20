@@ -284,7 +284,7 @@ export default function LaporanPage() {
               variant="outline"
               size="sm"
               onClick={() => router.push(`/opd/dashboard/laporan/detail/${item.id_jenis_pelayanan}`)}
-              className="h-9 px-3.5 text-xs font-semibold bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100 hover:text-gray-900 shadow-sm transition-all flex items-center gap-1.5"
+              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
               Detail
