@@ -1,26 +1,31 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { Table, Columns } from "@/components/table/table";
-import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
-import { JenisPelayanan, OPD } from "@/types/layanan";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardDescription,
-} from "@/app/ui/card";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+import Cookies from "js-cookie";
+import toast, { Toaster } from "react-hot-toast";
+import jsPDF from "jspdf";
+import "jspdf-autotable";
+
+// Icons
 import {
   FileText,
-  Download,
   CheckCircle,
   AlertCircle,
   Clock,
-  FilterIcon,
-  Search, // <-- [BARU] Import ikon Search
+  Search,
+  House,
+  ChevronDown,
 } from "lucide-react";
 
+// UI Components
+import {
+  Card,
+  CardContent,
+} from "@/app/ui/card";
+import { Button } from "@/app/ui/button";
+import { Input } from "@/app/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,14 +34,19 @@ import {
   DropdownMenuSeparator,
 } from "@/app/ui/dropdown-menu";
 
-import { Button } from "@/app/ui/button";
-import { Input } from "@/app/ui/input"; // <-- [BARU] Import Input component (pastikan path sesuai)
-import { useRouter } from "next/navigation";
-import axios from "axios";
-import toast, { Toaster } from "react-hot-toast";
-import Cookies from "js-cookie";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from "@/app/ui/breadcrumb";
+
+import { Table, type Columns } from "@/components/table/table";
+
+// Types
+import { JenisPelayanan, OPD } from "@/types/layanan";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -49,40 +59,45 @@ type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
 };
 
+// Tipe Status
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
+
+// --- HELPER FUNCTIONS ---
 
 const getFilterLabel = (status: StatusFilter) => {
   switch (status) {
-    case "Disetujui":
-      return "Status: Diterima";
-    case "Ditolak":
-      return "Status: Ditolak";
-    case "Menunggu Validasi":
-      return "Status: Menunggu Validasi";
-    default:
-      return "Filter Status: Semua";
+    case "Disetujui": return "Status: Diterima";
+    case "Ditolak": return "Status: Ditolak";
+    case "Menunggu Validasi": return "Status: Menunggu";
+    default: return "Semua Status";
   }
 };
 
-// Component
+// Helper Warna Teks (Sesuai Request Abang)
+const getStatusColor = (status: StatusFilter) => {
+  switch (status) {
+    case "Menunggu Validasi": return "text-yellow-600";
+    case "Ditolak": return "text-red-600";
+    case "Disetujui": return "text-green-600";
+    default: return "text-gray-600";
+  }
+};
+
 export default function LaporanPage() {
   const router = useRouter();
   const [data, setData] = useState<LaporanData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedOpd, setSelectedOpd] = useState<OPD | null>(null);
   
-  // State untuk melacak filter yang aktif
-  // (hanya satu deklarasi diperlukan)
+  // State Filter & Search
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
-  
-  // [BARU] State untuk pencarian
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
 
+  // --- FETCH DATA ---
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
@@ -102,13 +117,19 @@ export default function LaporanPage() {
           setIsLoading(false);
           return;
         }
-        await new Promise((r) => setTimeout(r, 500));
+        
+        // Fetch OPD Info
+        try {
+             const opdResp = await axios.get<{ data: OPD }>(`${apiUrl}/opd/${opdId}`);
+             setSelectedOpd(opdResp.data.data);
+        } catch (e) { console.error("Failed to fetch OPD info", e)}
+
+        // Fetch Data Standar Pelayanan
         const resp = await axios.get<{ data: JenisPelayanan[] }>(
-          `${apiUrl}/standar-pelayanan/opd/${encodeURIComponent(
-            String(opdId)
-          )}`,
+          `${apiUrl}/standar-pelayanan/opd/${encodeURIComponent(String(opdId))}`,
           { withCredentials: true }
         );
+        
         if (resp.data && Array.isArray(resp.data.data)) {
           const processed: LaporanData[] = resp.data.data.map((it) => ({
             ...it,
@@ -134,22 +155,22 @@ export default function LaporanPage() {
     fetchData();
   }, []);
 
-  // [UBAH] Logic Filter Gabungan (Status + Search)
+  // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
     let result = data;
 
-    // 1. Filter by Status
+    // Filter Status
     if (filterStatus) {
-      result = result.filter(item => {
+      result = result.filter((item) => {
         const status = item.status_validasi || "Menunggu Validasi";
         return status === filterStatus;
       });
     }
 
-    // 2. Filter by Search Query
+    // Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
-      result = result.filter(item => 
+      result = result.filter((item) =>
         item.nama_standar?.toLowerCase().includes(lowerQuery)
       );
     }
@@ -157,134 +178,123 @@ export default function LaporanPage() {
     return result;
   }, [data, filterStatus, searchQuery]);
 
-  const handleDownloadPDF = async (item: LaporanData, opd: OPD) => {
-    // ... (Kode PDF tidak berubah, disembunyikan agar ringkas) ...
-    // Gunakan kode PDF Anda yang asli di sini
-    const doc = new jsPDF();
-    // ... logic pdf ...
-    doc.text("Contoh PDF", 10, 10); // Placeholder agar tidak error saat copy paste
-    doc.save("dokumen.pdf");
+  // --- PAGINATION LOGIC ---
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
+  useEffect(() => {
+     setCurrentPage(1);
+  }, [searchQuery, filterStatus]);
+
+  const handleDownloadPDF = async (item: LaporanData) => {
+     const doc = new jsPDF();
+     doc.text(`Laporan: ${item.nama_standar}`, 10, 10);
+     doc.save(`${item.nama_standar}.pdf`);
+     toast.success("PDF Berhasil diunduh");
+  };
+
+  // --- FILTER OPTIONS ---
+  const filterOptions = [
+    { key: null as StatusFilter, label: "Semua Status", count: data.length },
+    { key: "Menunggu Validasi" as StatusFilter, label: "Menunggu Validasi", count: data.filter(item => (item.status_validasi || "Menunggu Validasi") === "Menunggu Validasi").length },
+    { key: "Disetujui" as StatusFilter, label: "Disetujui", count: data.filter(item => item.status_validasi === "Disetujui").length },
+    { key: "Ditolak" as StatusFilter, label: "Ditolak", count: data.filter(item => item.status_validasi === "Ditolak").length },
+  ];
+
+  // --- DEFINISI KOLOM ---
   const columns: Columns<LaporanData>[] = [
     {
       fieldId: "no",
-      label: "No",
+      label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-center">
-          <span className="font-medium text-base text-gray-700 px-2">
-            {(rowIndex ?? 0) + 1}
-          </span>
+            <span className="font-semibold text-gray-700">
+            {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
+            </span>
         </div>
       ),
     },
-    { fieldId: "nama_standar", label: "Nama Standar" },
+    { 
+        fieldId: "nama_standar", 
+        label: "NAMA STANDAR",
+        render: (item) => <span className="font-bold text-gray-800 text-sm">{item.nama_standar}</span>
+    },
     {
       fieldId: "biaya",
-      label: "Biaya",
+      label: "BIAYA",
       render: (item) => {
         const b = item.biaya_tarif?.toString().trim() ?? "";
-        if (!b || /^gratis$/i.test(b)) return "";
+        if (!b || /^gratis$/i.test(b)) return <span className="text-sm text-black">Gratis</span>;
+        
         const numeric = Number(b.replace(/[^\d.-]/g, ""));
         if (!isNaN(numeric)) {
-          return new Intl.NumberFormat("id-ID", {
-            style: "currency",
-            currency: "IDR",
-          }).format(numeric);
+          return (
+             <span className="text-sm text-black">
+                {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(numeric)}
+             </span>
+          );
         }
-        return b;
+        return <span className="text-sm text-black">{b}</span>;
       },
     },
     {
       fieldId: "status_validasi",
-      label: "Status Validasi",
+      label: "STATUS VALIDASI",
       render: (item) => {
-        let color = "",
-          icon = null,
-          label = item.status_validasi || "Menunggu Validasi";
-        switch (item.status_validasi) {
+        let color = "", icon = null;
+        const status = item.status_validasi || "Menunggu Validasi";
+        
+        switch (status) {
           case "Disetujui":
-            color = "bg-emerald-100 text-emerald-800";
-            icon = <CheckCircle className="w-4 h-4 mr-1" />;
+            color = "bg-emerald-100 text-emerald-700 border-emerald-200";
+            icon = <CheckCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
           case "Ditolak":
-            color = "bg-red-100 text-red-800";
-            icon = <AlertCircle className="w-4 h-4 mr-1" />;
+            color = "bg-red-100 text-red-700 border-red-200";
+            icon = <AlertCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
-          default:
-            color = "bg-amber-100 text-amber-800";
-            icon = <Clock className="w-4 h-4 mr-1" />;
+          default: // Menunggu
+            color = "bg-amber-100 text-amber-700 border-amber-200";
+            icon = <Clock className="w-3.5 h-3.5 mr-1.5" />;
             break;
         }
+        
         return (
-          <span
-            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border border-current ${color}`}
-          >
-            {icon} {label}
-          </span>
+          <div className="flex justify-center w-full">
+              <span className={`inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border ${color}`}>
+                {icon} {status}
+              </span>
+          </div>
         );
       },
     },
     {
       fieldId: "aksi",
-      label: "Aksi",
+      label: "AKSI",
       render: (item) => {
         return (
-          <div className="flex flex-wrap items-center gap-2 w-[220px] justify-center">
-            <button
-              onClick={() =>
-                router.push(
-                  `/opd/dashboard/laporan/detail/${item.id_jenis_pelayanan}`
-                )
-              }
-              className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border transition-all shadow-sm"
+          <div className="flex items-center justify-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push(`/opd/dashboard/laporan/detail/${item.id_jenis_pelayanan}`)}
+              className="h-9 px-3.5 text-xs font-semibold bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100 hover:text-gray-900 shadow-sm transition-all flex items-center gap-1.5"
             >
-              <FileText className="w-4 h-4 inline-block mr-1" />
+              <FileText className="w-3.5 h-3.5" />
               Detail
-            </button>
-            <button
-              onClick={async () => {
-                if (!selectedOpd) {
-                  AlertNotification( "Gagal", "Data OPD belum siap. Coba lagi nanti.", "error", 2000, false );
-                  return;
-                }
-                // ... logic download ...
-                AlertNotification("Info", "Download dimulai...", "success", 1000, false);
-              }}
-              className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md text-white bg-gradient-to-r from-blue-900 to-blue-500 hover:from-blue-700 hover:to-blue-400 transition-all"
-            >
-              <Download className="w-4 h-4 inline-block mr-1" />
-              Download
-            </button>
+            </Button>
           </div>
         );
       },
     },
   ];
 
-  useEffect(() => {
-    const fetchOpd = async () => {
-      try {
-        const userInfoCookie = Cookies.get("user_info");
-        if (!userInfoCookie) return;
-        const parsed = JSON.parse(userInfoCookie) as UserCookie;
-        const opdId = parsed?.id_opd;
-        if (!opdId) return;
-        const resp = await axios.get<{ data: OPD }>(
-          `${apiUrl}/opd/${encodeURIComponent(String(opdId))}`,
-          { withCredentials: true }
-        );
-        if (resp.data && resp.data.data) {
-          setSelectedOpd(resp.data.data);
-        }
-      } catch (error) {
-        console.error("Gagal memuat data OPD:", error);
-      }
-    };
-    fetchOpd();
-  }, []);
-
-  // [UBAH] Update pesan kosong agar mengakomodasi search
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan standar pelayanan dengan nama "${searchQuery}".`;
@@ -295,89 +305,123 @@ export default function LaporanPage() {
   }, [filterStatus, searchQuery, filteredData.length]);
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
-      <Card className="rounded-lg shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold">
-            Manajemen Standar Pelayanan
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Daftar standar pelayanan OPD kamu — klik Detail untuk lihat,
-            Download untuk simpan PDF.
-          </CardDescription>
-        </CardHeader>
+      
+      {/* BREADCRUMB */}
+      <div className="mb-8 mt-2 px-1">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+                <House className="w-5 h-5" /> Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                Laporan
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
 
-        {/* ======================================================= */}
-        {/* === BLOK INI TELAH DIUBAH TOTAL === */}
-        {/* ======================================================= */}
-        <CardContent>
-          <div className="mb-6 space-y-4">
+      {/* HEADER SECTION */}
+      <div className="text-center mb-8 space-y-2">
+        <h1 className="text-3xl font-bold text-gray-900">
+            Laporan Standar Pelayanan
+        </h1>
+        <p className="text-gray-500 max-w-2xl mx-auto text-lg">
+            Berikut adalah daftar semua standar pelayanan berdasarkan OPD dan Tahun yang dipilih.
+        </p>
+      </div>
+
+      {/* CARD UTAMA */}
+      <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
+        <CardContent className="p-6">
+          
+          {/* TOOLBAR: SEARCH & FILTER */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
             
-            {/* 1. JUDUL */}
-            <h2 className="text-xl font-semibold text-gray-800">
-              Daftar Standar Pelayanan
-            </h2>
-
-            {/* 2. TOOLBAR: SEARCH (Kiri) & FILTER (Kanan) */}
-            <div className="flex flex-col sm:flex-row justify-between gap-4 w-full">
-              
-              {/* SEARCH INPUT (Di Kiri) */}
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+            {/* SEARCH INPUT */}
+             <div className="relative w-full sm:w-[300px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   type="text"
-                  placeholder="Cari Nama Standar"
-                  className="pl-9 bg-white"
+                  placeholder="Cari laporan..."
+                  className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
 
-              {/* FILTER (Di Kanan Sendiri) */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full sm:w-[200px] justify-between shadow-sm bg-white">
-                    <span className="truncate">{getFilterLabel(filterStatus)}</span>
-                    <FilterIcon className="w-4 h-4 text-gray-500 ml-2" />
-                  </Button>
-                </DropdownMenuTrigger>
-                {/* align="end" agar dropdown muncul rata kanan */}
-                <DropdownMenuContent className="w-56" align="end">
-                  <DropdownMenuItem onClick={() => setFilterStatus(null)}>
-                    Semua Status
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setFilterStatus("Menunggu Validasi")}>
-                    <Clock className="w-4 h-4 mr-2 text-amber-500" />
-                    Menunggu Validasi
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setFilterStatus("Disetujui")}>
-                    <CheckCircle className="w-4 h-4 mr-2 text-emerald-500" />
-                    Diterima
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setFilterStatus("Ditolak")}>
-                    <AlertCircle className="w-4 h-4 mr-2 text-red-500" />
-                    Ditolak
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
+            {/* DROPDOWN FILTER DI SISI KANAN (DENGAN WARNA SESUAI REQUEST) */}
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="flex items-center gap-2 px-6 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[180px] justify-between"
+                    >
+                      <span className={`font-medium ${getStatusColor(filterStatus)}`}>
+                        {getFilterLabel(filterStatus)}
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-gray-500" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  
+                  <DropdownMenuContent className="w-64" align="end">
+                    {filterOptions.map((filter) => (
+                      <DropdownMenuItem
+                        key={filter.label} // Use label as key since key can be null
+                        onClick={() => setFilterStatus(filter.key)}
+                        className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${filterStatus === filter.key
+                            ? "bg-gray-100 border-l-4 border-l-gray-400"
+                            : "hover:bg-gray-50"
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {/* Logic Bulatan Warna (Dot) */}
+                          <div className={`w-2 h-2 rounded-full ${
+                              filter.key === "Menunggu Validasi" ? "bg-yellow-500" :
+                              filter.key === "Ditolak" ? "bg-red-500" :
+                              filter.key === "Disetujui" ? "bg-green-500" :
+                              "bg-gray-500" // Warna abu-abu untuk "Semua Status"
+                            }`} />
+                          
+                          {/* Logic Warna Teks */}
+                          <span className={`font-medium ${getStatusColor(filter.key)}`}>
+                            {filter.label}
+                          </span>
+                        </div>
+                        
+                        {/* Badge Jumlah Data */}
+                        <span className="px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded-full font-medium">
+                          {filter.count}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
             </div>
           </div>
 
           {/* TABEL */}
-          <Table
-            data={filteredData}  
-            columns={columns}
-            isLoading={isLoading}
-            emptyMessage={emptyMessage}
-          />
+          <div className="rounded-lg border border-gray-100 overflow-hidden">
+              <Table<LaporanData>
+                data={currentItems}
+                columns={columns}
+                isLoading={isLoading}
+                emptyMessage={emptyMessage}
+                // Pagination Props
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                itemsPerPage={itemsPerPage}
+              />
+          </div>
         </CardContent>
-        {/* ======================================================= */}
-        {/* === KODE BARU BERAKHIR DI SINI === */}
-        {/* ======================================================= */}
-
       </Card>
     </div>
   );

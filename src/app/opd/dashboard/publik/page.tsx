@@ -4,26 +4,29 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import toast, { Toaster } from 'react-hot-toast';
 
-import { Table, type Columns } from '@/components/table/table';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '@/app/ui/card';
-import { Button } from '@/app/ui/button';
-import { Input } from "@/app/ui/input"; // Pastikan import Input ada
+// Icons
 import { 
   Eye, 
   CheckCircle, 
   AlertCircle, 
   Clock, 
   Search, 
-  FilterIcon 
+  FilterIcon,
+  House,
+  ChevronDown,
+  FileText,
+  Trash2 
 } from 'lucide-react';
-import { AlertNotification } from '@/app/ui/Alert';
+
+// UI Components
+import {
+  Card,
+  CardContent,
+} from '@/app/ui/card';
+import { Button } from '@/app/ui/button';
+import { Input } from "@/app/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +34,17 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/app/ui/dropdown-menu";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from "@/app/ui/breadcrumb";
+
+import { Table, type Columns } from '@/components/table/table';
+import { AlertNotification } from '@/app/ui/Alert';
 
 // --- INTERFACE ---
 interface FormPemohon {
@@ -64,19 +78,36 @@ const getIdOpdFromCookie = (): number | null => {
   }
 };
 
-// --- HELPER FILTER LABEL ---
+// --- TYPE FILTER ---
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
 
+// --- HELPER FUNCTIONS (WARNA & LABEL) ---
 const getFilterLabel = (status: StatusFilter) => {
   switch (status) {
-    case "Disetujui":
-      return "Status: Diterima";
-    case "Ditolak":
-      return "Status: Ditolak";
-    case "Menunggu Validasi":
-      return "Status: Menunggu Validasi";
-    default:
-      return "Filter Status: Semua";
+    case "Disetujui": return "Status: Diterima";
+    case "Ditolak": return "Status: Ditolak";
+    case "Menunggu Validasi": return "Status: Menunggu";
+    default: return "Semua Status";
+  }
+};
+
+// Helper Warna Teks Dropdown Trigger
+const getStatusTextColor = (status: string | null) => {
+  switch (status) {
+    case "Disetujui": return "text-emerald-600";
+    case "Ditolak": return "text-red-600";
+    case "Menunggu Validasi": return "text-amber-600";
+    default: return "text-gray-600";
+  }
+};
+
+// Helper Warna Dot Dropdown
+const getStatusDotColor = (status: string | null) => {
+  switch (status) {
+    case "Disetujui": return "bg-emerald-500";
+    case "Ditolak": return "bg-red-500";
+    case "Menunggu Validasi": return "bg-amber-500";
+    default: return "bg-gray-400";
   }
 };
 
@@ -85,10 +116,14 @@ export default function LayananPublikPage() {
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // [BARU] State Search & Filter
+  // State Search & Filter
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
   
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   // --- FETCH DATA ---
@@ -107,10 +142,17 @@ export default function LayananPublikPage() {
           `${apiUrl}/form-pemohon/opd/${idOpd}`,
           { withCredentials: true }
         );
-        setDataPengajuan(response.data.data || []);
+        // Sort terbaru
+        const sortedData = (response.data.data || []).sort((a, b) => 
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        setDataPengajuan(sortedData);
       } catch (err: any) {
         console.error("Error:", err);
-        AlertNotification("Gagal", "Gagal mengambil data.", "error", 3000, true);
+        // Jangan tampilkan error jika cuma 404 (data kosong)
+        if (err.response?.status !== 404) {
+             AlertNotification("Gagal", "Gagal mengambil data.", "error", 3000, true);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -119,27 +161,23 @@ export default function LayananPublikPage() {
     fetchData();
   }, [apiUrl]);
 
-  // [BARU] Logic Filter Gabungan (Status + Search)
-const filteredData = useMemo(() => {
+  // --- FILTER LOGIC ---
+  const filteredData = useMemo(() => {
     let result = dataPengajuan;
 
-    // 1. Filter by Status
+    // 1. Filter Status
     if (filterStatus) {
       result = result.filter((item) => {
-        const status = item.status_validasi;
-
-        // Jika User memilih filter "Menunggu Validasi"
+        const status = item.status_validasi || "Menunggu Validasi"; // Default jika null
+        // Mapping status jika di backend namanya beda (misal "Menunggu")
         if (filterStatus === "Menunggu Validasi") {
-          // Maka tampilkan data yang statusnya NULL, KOSONG, atau "Menunggu"
-          return !status || status === "" || status === "Menunggu";
+            return status === "Menunggu" || status === "Menunggu Validasi"; 
         }
-
-        // Untuk status "Disetujui" atau "Ditolak", harus sama persis
         return status === filterStatus;
       });
     }
 
-    // 2. Filter by Search Query (Nama Pemohon ATAU Judul Pengajuan)
+    // 2. Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter(
@@ -152,41 +190,60 @@ const filteredData = useMemo(() => {
     return result;
   }, [dataPengajuan, filterStatus, searchQuery]);
 
-  // [BARU] Pesan Kosong Dinamis
-  const emptyMessage = useMemo(() => {
-    if (searchQuery && filteredData.length === 0) {
-      return `Tidak ditemukan pengajuan dengan kata kunci "${searchQuery}".`;
-    }
-    return filterStatus
-      ? `Tidak ada pengajuan dengan status "${filterStatus}".`
-      : "Belum ada pengajuan yang masuk.";
-  }, [filterStatus, searchQuery, filteredData.length]);
+  // --- PAGINATION LOGIC ---
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-  // --- HANDLER DETAIL ---
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Reset page saat filter berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterStatus]);
+
+  // --- HANDLER ---
   const handleDetail = (item: FormPemohon) => {
     router.push(`/opd/dashboard/publik/detail/${item.id}`); 
   };
+
+  // --- FILTER OPTIONS ---
+  const filterOptions = [
+    { key: null as StatusFilter, label: "Semua Status", count: dataPengajuan.length },
+    { key: "Menunggu Validasi" as StatusFilter, label: "Menunggu", count: dataPengajuan.filter(i => i.status_validasi === "Menunggu" || i.status_validasi === "Menunggu Validasi").length },
+    { key: "Disetujui" as StatusFilter, label: "Diterima", count: dataPengajuan.filter(i => i.status_validasi === "Disetujui").length },
+    { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataPengajuan.filter(i => i.status_validasi === "Ditolak").length },
+  ];
 
   // --- COLUMNS ---
   const columns: Columns<FormPemohon>[] = [
     {
       fieldId: "no",
-      label: "No.",
-      render: (_, __, ___, index) => <span className="text-center block">{index! + 1}</span>
+      label: "NO",
+      render: (_, __, ___, rowIndex) => (
+        <div className="w-full text-center">
+            <span className="font-semibold text-gray-700">
+            {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
+            </span>
+        </div>
+      ),
     },
     {
       fieldId: "nama_lengkap",
-      label: "Nama Pemohon",
-      render: (data) => <span className="font-medium text-gray-900">{data.nama_lengkap}</span>
+      label: "PEMOHON",
+      render: (data) => <span className="font-bold text-gray-800 text-sm">{data.nama_lengkap}</span>
     },
     {
       fieldId: "judul",
-      label: "Judul Pengajuan",
+      label: "JUDUL PENGAJUAN",
       render: (data) => <span>{data.judul}</span>
     },
     {
         fieldId: "jenis_layanan", 
-        label: "Judul Layanan",
+        label: "LAYANAN TUJUAN",
         render: (data) => (
             <span className="text-sm text-gray-600">
                 {data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.jenis_layanan}`}
@@ -195,115 +252,170 @@ const filteredData = useMemo(() => {
     },
     {
       fieldId: "status_validasi",
-      label: "Status",
+      label: "STATUS",
       render: (item) => {
-        const status = item.status_validasi;
-        let color = "bg-amber-100 text-amber-800 border-amber-200";
-        let icon = <Clock className="w-3 h-3 mr-1" />;
-        let label = status || "Menunggu Validasi";
+        const status = item.status_validasi || "Menunggu Validasi";
+        let color = "", icon = null;
 
-        if (status === "Disetujui") {
-            color = "bg-emerald-100 text-emerald-800 border-emerald-200";
-            icon = <CheckCircle className="w-3 h-3 mr-1" />;
-        } else if (status === "Ditolak") {
-            color = "bg-red-100 text-red-800 border-red-200";
-            icon = <AlertCircle className="w-3 h-3 mr-1" />;
+        switch (status) {
+          case "Disetujui":
+            color = "bg-emerald-100 text-emerald-700 border-emerald-200";
+            icon = <CheckCircle className="w-3.5 h-3.5 mr-1.5" />;
+            break;
+          case "Ditolak":
+            color = "bg-red-100 text-red-700 border-red-200";
+            icon = <AlertCircle className="w-3.5 h-3.5 mr-1.5" />;
+            break;
+          default: // Menunggu
+            color = "bg-amber-100 text-amber-700 border-amber-200";
+            icon = <Clock className="w-3.5 h-3.5 mr-1.5" />;
+            break;
         }
 
         return (
-          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${color}`}>
-            {icon} {label}
-          </span>
+          <div className="flex justify-center w-full">
+              <span className={`inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border ${color}`}>
+                {icon} {status}
+              </span>
+          </div>
         );
       },
     },
     {
       fieldId: "aksi",
-      label: "Aksi",
+      label: "AKSI",
       render: (data) => (
         <div className="flex justify-center">
           <Button 
-            size="sm" variant="outline" 
-            className="h-8 w-8 p-0 text-blue-600 border-blue-200 hover:bg-blue-50"
             onClick={() => handleDetail(data)}
-            title="Lihat Detail & Validasi"
+            className="h-9 px-3.5 text-xs font-semibold bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100 hover:text-gray-900 shadow-sm transition-all flex items-center gap-1.5"
+            variant="outline" 
+            size="sm" 
           >
-            <Eye size={16} />
+            <FileText className="w-3.5 h-3.5" />
+            Detail
           </Button>
         </div>
       )
     }
   ];
 
-  return (
-    <div className="p-6 w-full space-y-6">
-      <Card className="shadow-md border-0">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xl text-[#24364B]">Daftar Pengajuan Masuk</CardTitle>
-          <CardDescription>Daftar antrian permohonan layanan dari masyarakat</CardDescription>
-        </CardHeader>
-        
-        {/* [BARU] UPDATE CARD CONTENT DENGAN SEARCH & FILTER */}
-        <CardContent>
-          <div className="mb-6 space-y-4">
-            
-            {/* 1. JUDUL (Opsional: Bisa dihapus jika judul di CardHeader sudah cukup, tapi sesuai template sebelumnya saya pertahankan) */}
-            <h2 className="text-lg font-semibold text-gray-800">
-              Data Pengajuan
-            </h2>
+  const emptyMessage = useMemo(() => {
+    if (searchQuery && filteredData.length === 0) {
+      return `Tidak ditemukan pengajuan dengan kata kunci "${searchQuery}".`;
+    }
+    return filterStatus
+      ? `Tidak ada pengajuan dengan status "${filterStatus}".`
+      : "Belum ada pengajuan layanan publik yang masuk.";
+  }, [filterStatus, searchQuery, filteredData.length]);
 
-            {/* 2. TOOLBAR: SEARCH (Kiri) & FILTER (Kanan) */}
-            <div className="flex flex-col sm:flex-row justify-between gap-4 w-full">
-              
-              {/* SEARCH INPUT */}
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+  return (
+    <div className="p-2 min-h-screen w-full">
+      <Toaster position="top-center" />
+
+      {/* BREADCRUMB */}
+      <div className="mb-8 mt-2 px-1">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+                <House className="w-5 h-5" /> Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                Layanan Publik
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      {/* HEADER SECTION */}
+      <div className="text-center mb-8 space-y-2">
+        <h1 className="text-3xl font-bold text-gray-900">
+            Layanan Publik (Masyarakat)
+        </h1>
+        <p className="text-gray-500 max-w-2xl mx-auto text-lg">
+            Daftar permohonan yang masuk dari form publik (masyarakat umum).
+        </p>
+      </div>
+
+      {/* CARD UTAMA */}
+      <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
+        <CardContent className="p-6">
+          
+          {/* TOOLBAR: SEARCH & FILTER */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
+            
+            {/* SEARCH INPUT */}
+             <div className="relative w-full sm:w-[300px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   type="text"
                   placeholder="Cari Pemohon / Judul..."
-                  className="pl-9 bg-white"
+                  className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
 
-              {/* FILTER */}
-              <DropdownMenu>
+            {/* FILTER DROPDOWN (STYLE PEMDA) */}
+            <div className="w-full sm:w-auto flex justify-end">
+                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full sm:w-[200px] justify-between shadow-sm bg-white">
-                    <span className="truncate">{getFilterLabel(filterStatus)}</span>
-                    <FilterIcon className="w-4 h-4 text-gray-500 ml-2" />
-                  </Button>
+                    <Button variant="outline" className="h-10 px-4 min-w-[200px] justify-between bg-white border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md font-medium shadow-sm">
+                        <span className={`flex items-center gap-2 ${getStatusTextColor(filterStatus)}`}>
+                           {filterStatus && (
+                              <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />
+                           )}
+                           {getFilterLabel(filterStatus)}
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-gray-500 ml-2 opacity-50" />
+                    </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end">
-                  <DropdownMenuItem onClick={() => setFilterStatus(null)}>
-                    Semua Status
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setFilterStatus("Menunggu Validasi")}>
-                    <Clock className="w-4 h-4 mr-2 text-amber-500" />
-                    Menunggu Validasi
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setFilterStatus("Disetujui")}>
-                    <CheckCircle className="w-4 h-4 mr-2 text-emerald-500" />
-                    Diterima
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setFilterStatus("Ditolak")}>
-                    <AlertCircle className="w-4 h-4 mr-2 text-red-500" />
-                    Ditolak
-                  </DropdownMenuItem>
+                
+                <DropdownMenuContent className="w-64" align="end">
+                    {filterOptions.map((filter) => (
+                        <DropdownMenuItem 
+                            key={filter.label}
+                            onClick={() => setFilterStatus(filter.key)}
+                            className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${
+                                filterStatus === filter.key 
+                                ? "bg-gray-100 border-l-4 border-l-gray-400" 
+                                : "hover:bg-gray-50"
+                            }`}
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className={`w-2.5 h-2.5 rounded-full ${getStatusDotColor(filter.key)}`} />
+                                <span className={`font-medium ${getStatusTextColor(filter.key)}`}>
+                                    {filter.label}
+                                </span>
+                            </div>
+                            <span className="px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full border border-gray-200 font-medium">
+                                {filter.count}
+                            </span>
+                        </DropdownMenuItem>
+                    ))}
                 </DropdownMenuContent>
-              </DropdownMenu>
-
+                </DropdownMenu>
             </div>
           </div>
 
-          <Table<FormPemohon>
-            data={filteredData} // Gunakan filteredData
-            columns={columns}
-            isLoading={isLoading}
-            emptyMessage={emptyMessage} // Gunakan pesan dinamis
-          />
+          {/* TABEL */}
+          <div className="rounded-lg border border-gray-100 overflow-hidden">
+              <Table<FormPemohon>
+                data={currentItems}
+                columns={columns}
+                isLoading={isLoading}
+                emptyMessage={emptyMessage}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                itemsPerPage={itemsPerPage}
+              />
+          </div>
         </CardContent>
       </Card>
     </div>

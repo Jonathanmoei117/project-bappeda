@@ -587,7 +587,10 @@ export default function FormPengajuanLayanan() {
 
                         {/* 8. NIK */}
                         <div className="md:col-span-2">
-                          <FormField label="8. NIK Pemohon" htmlFor="nik_pemohon">
+                          <FormField
+                            label="8. NIK Pemohon"
+                            htmlFor="nik_pemohon"
+                          >
                             <input
                               type="text"
                               inputMode="numeric"
@@ -716,27 +719,28 @@ export default function FormPengajuanLayanan() {
 
               {/* === NAVIGATION BUTTONS === */}
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                {/* Tombol Kembali (Silver Gradient) */}
+                {/* Tombol Kembali (Silver Gradient + Panah Gerak Kiri) */}
                 <button
                   type="button"
                   onClick={prevStep}
-                  className={`flex items-center justify-center px-6 h-12 font-semibold transition-all duration-200 min-w-[150px] rounded-lg border border-gray-400 text-gray-800 shadow-sm bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 ${
-                    step === 1 ? "opacity-0 invisible" : "opacity-100 visible"
+                  className={`group flex items-center justify-center px-6 h-12 font-semibold transition-all duration-300 w-[150px] rounded-lg border border-gray-400 text-gray-800 shadow-sm bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 hover:scale-105 ${
+                    step === 1 ? "opacity-0 pointer-events-none" : "opacity-100"
                   }`}
                 >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  <ArrowLeft className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:-translate-x-1" />
                   Kembali
                 </button>
 
-                {/* Tombol Lanjut / Submit (White -> Blue Gradient) */}
+                {/* Tombol Lanjut / Submit (Style Baru: Blue Shadow & Scale Effect) */}
                 <button
                   type="submit"
                   disabled={isSubmitting || isLoadingLayanan}
-                  className={`group flex items-center justify-center px-6 h-12 font-semibold transition-all duration-200 min-w-[150px] rounded-lg border border-blue-300 shadow-sm hover:shadow-md ${
-                    isSubmitting || isLoadingLayanan
-                      ? "bg-gray-100 border-gray-400 text-gray-400 cursor-not-allowed"
-                      : "text-blue-900 bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700"
-                  }`}
+                  className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
+                    ${
+                      isSubmitting || isLoadingLayanan
+                        ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
+                        : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_4px_14px_0_rgba(0,118,255,0.39)] hover:shadow-[0_6px_20px_rgba(0,118,255,0.23)] hover:scale-[1.02]"
+                    }`}
                 >
                   {isSubmitting ? (
                     "Mengirim..."
