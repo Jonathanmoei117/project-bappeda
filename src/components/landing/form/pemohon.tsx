@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, DragEvent } from "react";
 import toast from "react-hot-toast";
+import Image from "next/image"; // ✅ IMPORT Image dari next/image
 
-import { FormPemohon, JenisPelayanan } from "@/types/layanan";
+import { FormPemohon, JenisPelayanan, OPD } from "@/types/layanan"; // ✅ Pastikan type Opd ada
 import { OpdCombobox } from "@/components/search/combobox";
 import { JenisLayananCombobox } from "@/components/search/layanancombobox";
 import { useLayananStore } from "@/types/layananStore";
@@ -22,7 +23,6 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { AlertNotification } from "@/app/ui/Alert";
-import PolygonBackground from "@/app/ui/PolygonBackground";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -36,10 +36,10 @@ export default function PemohonForm() {
     setSelectedJenisLayanan,
     setSelectedOpd,
   }: {
-    selectedOpd: any;
+    selectedOpd: OPD | null; // ✅ GANTI any dengan Opd
     selectedJenisLayanan: JenisPelayanan | null;
     setSelectedJenisLayanan: (v: JenisPelayanan | null) => void;
-    setSelectedOpd: (v: any | null) => void;
+    setSelectedOpd: (v: OPD | null) => void; // ✅ GANTI any dengan Opd
   } = useLayananStore();
 
   const [formData, setFormData] = useState<Partial<FormPemohon>>({
@@ -56,7 +56,7 @@ export default function PemohonForm() {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false); // Variabel ini sekarang digunakan
+  const [isLoading, setIsLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -108,7 +108,7 @@ export default function PemohonForm() {
       setPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
     } else {
-      setPreviewUrl(null); // Pastikan preview null untuk non-gambar (spt PDF)
+      setPreviewUrl(null);
     }
   }, [file]);
 
@@ -121,7 +121,7 @@ export default function PemohonForm() {
   // ================= SUBMISSION LIMITER =====================
   const canSubmitToday = () => {
     const nik = formData.nik;
-    if (!nik) return true; // Izinkan jika NIK kosong (akan divalidasi required)
+    if (!nik) return true;
 
     const key = `submit_${nik}`;
     const last = localStorage.getItem(key);
@@ -146,7 +146,6 @@ export default function PemohonForm() {
 
   // ================== FORM STATE SYNC ==================
   useEffect(() => {
-    // Reset jenis layanan jika OPD diganti atau dikosongkan
     if (!selectedOpd) {
       setSelectedJenisLayanan(null);
       setFormData((prev) => ({
@@ -157,12 +156,10 @@ export default function PemohonForm() {
       return;
     }
 
-    // Set ID OPD di form data saat OPD dipilih
     setFormData((prev) => ({ ...prev, id_opd: selectedOpd.id_opd }));
   }, [selectedOpd, setSelectedJenisLayanan]);
 
   useEffect(() => {
-    // Set ID Jenis Layanan di form data saat Jenis Layanan dipilih
     if (selectedJenisLayanan) {
       setFormData((prev) => ({
         ...prev,
@@ -229,9 +226,9 @@ export default function PemohonForm() {
         2000
       );
 
-      saveSubmitDate(); // Simpan waktu submit
+      saveSubmitDate();
       setIsSubmitted(true);
-      setStep(1); // Reset step ke 1 untuk pengajuan baru
+      setStep(1);
 
       // RESET FORM
       setFormData({
@@ -283,7 +280,6 @@ export default function PemohonForm() {
   // ====================== RETURN ==========================
   return (
     <div className="w-full flex justify-center px-6 sm:px-10 lg:px-20 py-10">
-      <PolygonBackground/>
       <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100">
         <CardHeader className="rounded-t-2xl p-6 flex-row items-center space-y-0">
           <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
@@ -507,10 +503,13 @@ export default function PemohonForm() {
                         <div className="mt-4 relative p-4 border-2 border-[#67A1CA] rounded-xl bg-white shadow-lg flex items-center justify-between">
                           <div className="flex items-center gap-3 overflow-hidden">
                             {previewUrl ? (
-                              <img
+                              // ✅ GANTI <img> dengan <Image>
+                              <Image
                                 src={previewUrl}
                                 alt="preview"
-                                className="w-12 h-12 object-cover rounded-md border flex-shrink-0"
+                                width={48}
+                                height={48}
+                                className="object-cover rounded-md border flex-shrink-0"
                               />
                             ) : (
                               <div className="w-12 h-12 flex items-center justify-center bg-[#67A1CA] rounded-md text-white font-bold flex-shrink-0">

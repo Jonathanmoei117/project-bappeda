@@ -3,6 +3,14 @@
 import Image from "next/image"
 import { useEffect, useState } from "react"
 
+
+const MESSAGES = [
+    "Selamat datang di Laman Resmi Pemerintah Kota Madiun",
+    "Bersama Membangun Kota Pendekar yang Maju dan Sejahtera", 
+    "Transparan, Inovatif, dan Melayani Masyarakat",
+]
+
+
 export default function HeroSection() {
     const images = ["/bpd/BG1.png", "/bpd/blabla.png", "/bpd/blibli.png"]
     const [currentIndex, setCurrentIndex] = useState(0)
@@ -16,11 +24,6 @@ export default function HeroSection() {
     }, [images.length])
 
     // Logika Typing Effect (TETAP SAMA)
-    const messages = [
-        "Selamat datang di Laman Resmi Pemerintah Kota Madiun",
-        "Bersama Membangun Kota Pendekar yang Maju dan Sejahtera",
-        "Transparan, Inovatif, dan Melayani Masyarakat",
-    ]
 
     const [text, setText] = useState("")
     const [msgIndex, setMsgIndex] = useState(0)
@@ -28,7 +31,7 @@ export default function HeroSection() {
     const [isVisible, setIsVisible] = useState(true)
 
     useEffect(() => {
-        const currentMessage = messages[msgIndex]
+        const currentMessage = MESSAGES[msgIndex] // ✅ Gunakan MESSAGES (konstan)
 
         if (charIndex < currentMessage.length) {
             const typingTimeout = setTimeout(() => {
@@ -42,13 +45,13 @@ export default function HeroSection() {
                 setTimeout(() => {
                     setText("")
                     setCharIndex(0)
-                    setMsgIndex((prev) => (prev + 1) % messages.length)
+                    setMsgIndex((prev) => (prev + 1) % MESSAGES.length) // ✅ Gunakan MESSAGES.length
                     setIsVisible(true)
                 }, 500)
             }, 2000)
             return () => clearTimeout(pauseTimeout)
         }
-    }, [charIndex, msgIndex, messages])
+    }, [charIndex, msgIndex])
 
     return (
         <section id="home" className="relative w-full overflow-hidden">
@@ -93,7 +96,7 @@ export default function HeroSection() {
                         >
                             {text}
                             {/* Cursor Mengetik */}
-                            <span className={`inline-block w-0.5 h-6 bg-[#67A1CA] ml-1 align-bottom animate-pulse ${isVisible && charIndex < messages[msgIndex].length ? 'opacity-100' : 'opacity-0'}`}></span>
+                            <span className={`inline-block w-0.5 h-6 bg-[#67A1CA] ml-1 align-bottom animate-pulse ${isVisible && charIndex < MESSAGES[msgIndex].length ? 'opacity-100' : 'opacity-0'}`}></span>
                         </h1>
 
                         {/* DESKRIPSI (Ganti Sub-Header sebelumnya) */}
