@@ -55,7 +55,6 @@ export default function LaporanPage() {
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [filteredData, setFilteredData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isFiltering, setIsFiltering] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -70,10 +69,6 @@ export default function LaporanPage() {
 
   useEffect(() => {
 
-    if (activeFilter !== "all") {
-      setIsFiltering(true);
-    }
-
     let result = layananData;
 
 
@@ -85,20 +80,12 @@ export default function LaporanPage() {
     }
 
 
-    if (activeFilter !== "all") {
-      result = result.filter(item =>
-        item.status_validasi === activeFilter
-      );
+     if (activeFilter !== "all") {
+    result = result.filter(item => item.status_validasi === activeFilter);
+  }
 
-
-      setTimeout(() => {
-        setFilteredData(result);
-        setIsFiltering(false);
-      }, 300);
-    } else {
-
-      setFilteredData(result);
-    }
+  // langsung apply tanpa loading
+  setFilteredData(result);
 
   }, [layananData, searchQuery, activeFilter]);
 
@@ -321,9 +308,9 @@ export default function LaporanPage() {
 
           <CardContent>
             <Table
-              data={currentItems} // Gunakan currentItems untuk pagination
+              data={currentItems}
               columns={columns}
-              isLoading={isLoading || isFiltering}
+               isLoading={isLoading}
               emptyMessage={
                 searchQuery || activeFilter !== "all"
                   ? `Tidak ditemukan laporan dengan filter yang dipilih`
