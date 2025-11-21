@@ -245,7 +245,7 @@ export default function LayananPublikPage() {
         fieldId: "jenis_layanan", 
         label: "LAYANAN TUJUAN",
         render: (data) => (
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-black">
                 {data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.jenis_layanan}`}
             </span>
         )

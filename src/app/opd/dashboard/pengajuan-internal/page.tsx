@@ -273,7 +273,7 @@ export default function PengajuanInternalPage() {
         fieldId: "jenis_pelayanan", 
         label: "LAYANAN TUJUAN",
         render: (data) => (
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-black">
               {data.jenis_pelayanan?.nama_standar || '-'}
           </span>
         )

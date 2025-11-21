@@ -5,6 +5,7 @@ interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
   selectedYear: number | null;
+  selectedMonth: string | null; // [BARU] Tambahan State Bulan
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
   isTableVisible: boolean;
@@ -15,6 +16,7 @@ interface LayananState {
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
   setSelectedYear: (year: number | null) => void;
+  setSelectedMonth: (month: string | null) => void; // [BARU] Action set Bulan
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
 
@@ -32,6 +34,7 @@ export const useLayananStore = create<LayananState>((set) => ({
   // === Initial State ===
   selectedOpd: null,
   selectedYear: null,
+  selectedMonth: String(new Date().getMonth() + 1), // [BARU] Default ke bulan sekarang
   selectedJenisLayanan: null,
   filteredJenisLayanan: [],
   isTableVisible: false,
@@ -44,14 +47,21 @@ export const useLayananStore = create<LayananState>((set) => ({
     set({
       selectedOpd: opd,
       isTableVisible: false,
-      selectedJenisLayanan: null, // Reset saat OPD berubah
-      filteredJenisLayanan: [], // Reset daftar jenis layanan
+      selectedJenisLayanan: null,
+      filteredJenisLayanan: [],
     }),
 
   setSelectedYear: (year) =>
     set({
       selectedYear: year,
-      isTableVisible: false,
+      isTableVisible: false, // Reset tabel kalau tahun ganti
+    }),
+
+  // [BARU] Action Set Bulan
+  setSelectedMonth: (month) =>
+    set({
+      selectedMonth: month,
+      isTableVisible: false, // Reset tabel kalau bulan ganti
     }),
 
   setSelectedJenisLayanan: (jenisLayanan) =>
@@ -78,6 +88,8 @@ export const useLayananStore = create<LayananState>((set) => ({
   clearAllSelection: () =>
     set({
       selectedOpd: null,
+      selectedYear: null,
+      selectedMonth: String(new Date().getMonth() + 1), // Reset ke bulan ini
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
       isTableVisible: false,

@@ -422,7 +422,7 @@ export default function FormPengajuanLayanan() {
   };
 
   return (
-    <div className="px-8 py-6 w-full">
+    <div className="px-4 py-1 w-full">
       <style>{numberInputStyle}</style>
       <Toaster />
 
