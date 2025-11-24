@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import toast, { Toaster } from 'react-hot-toast';
+import { useLayananStore } from "@/types/layananStore"; // [BARU] Import Store
 
 // Icons
 import { 
@@ -113,6 +114,10 @@ const getStatusDotColor = (status: string | null) => {
 
 export default function LayananPublikPage() {
   const router = useRouter();
+  
+  // [BARU] Mengambil state dari Store Global
+  const { isTableVisible, selectedYear } = useLayananStore(); 
+
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -132,34 +137,48 @@ export default function LayananPublikPage() {
       setIsLoading(true);
       const idOpd = getIdOpdFromCookie();
 
-      if (!idOpd) {
+      // [BARU] Guard Clause: Jika Tabel belum aktif atau Tahun belum dipilih, stop fetch
+      if (!idOpd || !isTableVisible || !selectedYear) {
+        setDataPengajuan([]);
         setIsLoading(false);
         return;
       }
 
       try {
+        // Beri sedikit delay agar transisi UI terasa
+        await new Promise(resolve => setTimeout(resolve, 500));
+
         const response = await axios.get<{ data: FormPemohon[] }>(
           `${apiUrl}/form-pemohon/opd/${idOpd}`,
           { withCredentials: true }
         );
+        
+        // [BARU] Filter data berdasarkan Tahun yang dipilih di Store
+        const allData = response.data.data || [];
+        const yearFiltered = allData.filter(item => {
+            const itemYear = new Date(item.created_at).getFullYear();
+            return itemYear === selectedYear;
+        });
+
         // Sort terbaru
-        const sortedData = (response.data.data || []).sort((a, b) => 
+        const sortedData = yearFiltered.sort((a, b) => 
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
+        
         setDataPengajuan(sortedData);
       } catch (err: any) {
         console.error("Error:", err);
-        // Jangan tampilkan error jika cuma 404 (data kosong)
         if (err.response?.status !== 404) {
              AlertNotification("Gagal", "Gagal mengambil data.", "error", 3000, true);
         }
+        setDataPengajuan([]);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchData();
-  }, [apiUrl]);
+  }, [apiUrl, isTableVisible, selectedYear]); // [BARU] Dependency array update
 
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
@@ -168,8 +187,7 @@ export default function LayananPublikPage() {
     // 1. Filter Status
     if (filterStatus) {
       result = result.filter((item) => {
-        const status = item.status_validasi || "Menunggu Validasi"; // Default jika null
-        // Mapping status jika di backend namanya beda (misal "Menunggu")
+        const status = item.status_validasi || "Menunggu Validasi"; 
         if (filterStatus === "Menunggu Validasi") {
             return status === "Menunggu" || status === "Menunggu Validasi"; 
         }
@@ -200,7 +218,6 @@ export default function LayananPublikPage() {
     setCurrentPage(page);
   };
 
-  // Reset page saat filter berubah
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, filterStatus]);
@@ -300,14 +317,22 @@ export default function LayananPublikPage() {
     }
   ];
 
+  // [BARU] Logic Empty Message 3 Kondisi
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan pengajuan dengan kata kunci "${searchQuery}".`;
     }
-    return filterStatus
-      ? `Tidak ada pengajuan dengan status "${filterStatus}".`
-      : "Belum ada pengajuan layanan publik yang masuk.";
-  }, [filterStatus, searchQuery, filteredData.length]);
+    // Jika tabel belum diaktifkan user (state awal)
+    if (!isTableVisible) {
+      return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
+    }
+    // Jika sudah aktif tapi filter status bikin kosong
+    if (filterStatus && filteredData.length === 0) {
+      return `Tidak ada pengajuan dengan status "${filterStatus}".`;
+    }
+    // Jika sudah aktif dan benar-benar belum ada data
+    return "Belum ada pengajuan layanan publik yang masuk pada periode ini.";
+  }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
 
   return (
     <div className="p-2 min-h-screen w-full">
@@ -358,6 +383,8 @@ export default function LayananPublikPage() {
                   className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  // [BARU] Disable jika tabel belum aktif
+                  disabled={!isTableVisible}
                 />
               </div>
 
@@ -365,7 +392,12 @@ export default function LayananPublikPage() {
             <div className="w-full sm:w-auto flex justify-end">
                 <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-10 px-4 min-w-[200px] justify-between bg-white border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md font-medium shadow-sm">
+                    <Button 
+                        variant="outline" 
+                        // [BARU] Disable jika tabel belum aktif
+                        disabled={!isTableVisible}
+                        className="h-10 px-4 min-w-[200px] justify-between bg-white border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md font-medium shadow-sm"
+                    >
                         <span className={`flex items-center gap-2 ${getStatusTextColor(filterStatus)}`}>
                            {filterStatus && (
                               <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />
@@ -409,6 +441,7 @@ export default function LayananPublikPage() {
                 data={currentItems}
                 columns={columns}
                 isLoading={isLoading}
+                // [BARU] Menggunakan emptyMessage yang sudah dikondisikan
                 emptyMessage={emptyMessage}
                 currentPage={currentPage}
                 totalPages={totalPages}

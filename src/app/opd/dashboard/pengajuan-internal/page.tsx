@@ -4,6 +4,9 @@ import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { motion } from "framer-motion";
+import { useRouter } from "next/navigation"; 
+import { useLayananStore } from "@/types/layananStore"; // [BARU] Import Store
+
 import {
   Eye,
   Edit,
@@ -42,7 +45,6 @@ import {
 } from "@/app/ui/breadcrumb";
 import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
 import { Table, type Columns } from "@/components/table/table";
-import { useRouter } from "next/navigation"; 
 
 // === TYPE DEFINITIONS ===
 import { FormPengajuan } from "@/types/layanan";
@@ -100,7 +102,6 @@ const getFilterLabel = (status: StatusFilter) => {
   }
 };
 
-// [BARU] Helper Warna Teks untuk Filter (Sama dengan Pemda)
 const getStatusColorText = (filterKey: StatusFilter): string => {
   switch (filterKey) {
     case "Baru": return "text-blue-600";
@@ -128,7 +129,10 @@ const getIdOpdFromCookie = (): number | null => {
 // =======================================================
 export default function PengajuanInternalPage() {
   
-  // === STATE ===
+  // === STATE & STORE ===
+  // [BARU] Mengambil state dari Store
+  const { isTableVisible, selectedYear } = useLayananStore(); 
+  
   const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,13 +155,32 @@ export default function PengajuanInternalPage() {
 
     const fetchData = async () => {
       setIsLoading(true);
+      
+      // [BARU] Logic: Jika tabel belum diaktifkan atau tahun belum dipilih, jangan fetch
+      if (!isTableVisible || !selectedYear) {
+        setDataPengajuan([]);
+        setIsLoading(false);
+        return;
+      }
+
       try {
+        // Beri delay sedikit untuk efek UI loading (opsional)
+        await new Promise(r => setTimeout(r, 500));
+
         const response = await axios.get<FormPengajuan[]>(
           `${apiUrl}/pengajuan?id_opd=${currentIdOpd}`,
           { withCredentials: true }
         );
-        const sortedData = response.data.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        
+        // [BARU] Filter data berdasarkan TAHUN yang dipilih di Store
+        const yearFiltered = response.data.filter(item => {
+             const itemYear = new Date(item.created_at).getFullYear();
+             return itemYear === selectedYear;
+        });
+
+        const sortedData = yearFiltered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         setDataPengajuan(sortedData);
+
       } catch (err: any) {
         console.error("Gagal mengambil data:", err);
         const errorDetail = err.response?.data?.error || "Terjadi kesalahan pada server.";
@@ -169,10 +192,11 @@ export default function PengajuanInternalPage() {
         setIsLoading(false);
       }
     };
-    fetchData();
-  }, [apiUrl]);
 
-  // === FILTER LOGIC ===
+    fetchData();
+  }, [apiUrl, isTableVisible, selectedYear]); // [BARU] Tambahkan dependency store
+
+  // === FILTER LOGIC (Search & Status) ===
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
 
@@ -200,11 +224,23 @@ export default function PengajuanInternalPage() {
     setCurrentPage(page);
   };
 
+  // === [BARU] LOGIKA EMPTY MESSAGE 3 KONDISI ===
+  // 1. Jika search aktif tapi hasil 0
+  // 2. Jika tabel belum diaktifkan
+  // 3. Jika tabel aktif tapi data kosong
   const emptyMessage = useMemo(() => {
-    if (searchQuery && filteredData.length === 0) return `Tidak ditemukan data "${searchQuery}".`;
-    if (filterStatus && filteredData.length === 0) return `Tidak ada data status "${filterStatus}".`;
-    return "Belum ada pengajuan layanan yang masuk.";
-  }, [filterStatus, searchQuery, filteredData.length]);
+    if (searchQuery && filteredData.length === 0) {
+        return `Tidak ditemukan data dengan kata kunci "${searchQuery}".`;
+    }
+    if (!isTableVisible) {
+        // Pesan khusus OPD (biasanya OPD user tidak pilih OPD, cuma pilih Tahun)
+        return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
+    }
+    if (filterStatus && filteredData.length === 0) {
+        return `Tidak ada data dengan status "${filterStatus}".`;
+    }
+    return "Belum ada pengajuan layanan yang masuk pada periode ini.";
+  }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
 
 
   // === HANDLERS ===
@@ -235,10 +271,8 @@ export default function PengajuanInternalPage() {
       fieldId: "no",
       label: "NO",
       render: (_, __, ___, rowIndex) => (
-        // Bungkus dengan div w-full text-center agar pasti di tengah
         <div className="w-full text-center">
           <span className="font-medium text-gray-700">
-             {/* Rumus biar nomornya lanjut terus antar halaman */}
              {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
         </div>
@@ -350,10 +384,10 @@ export default function PengajuanInternalPage() {
         <Card className="border border-gray-200 shadow-sm bg-white rounded-xl overflow-hidden">
             <CardContent className="p-6">
                 
-                {/* TOOLBAR: SEARCH & FILTER */}
+                {/* TOOLBAR: SEARCH */}
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
                     
-                    {/* Search Input */}
+                    {/* Search Input (Disabled jika tabel belum aktif) */}
                     <div className="relative w-full sm:w-[280px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                         <Input
@@ -362,74 +396,20 @@ export default function PengajuanInternalPage() {
                             className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
+                            disabled={!isTableVisible}
                         />
                     </div>
 
-                    {/* 
-                    <div className="w-full sm:w-auto flex justify-end">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button 
-                                    variant="outline" 
-                                    className="h-10 px-4 min-w-[200px] justify-between bg-white border-gray-300 hover:bg-gray-50 text-gray-700 rounded-md font-medium"
-                                >
-                                    <span className={`flex items-center gap-2 ${getStatusColorText(filterStatus)}`}>
-                                       {filterStatus && (
-                                          <div className={`w-2 h-2 rounded-full ${
-                                            filterStatus === "Baru" ? "bg-blue-500" :
-                                            filterStatus === "Diproses" ? "bg-amber-500" :
-                                            filterStatus === "Selesai" ? "bg-emerald-500" :
-                                            filterStatus === "Ditolak" ? "bg-red-500" : "bg-gray-500"
-                                          }`} />
-                                       )}
-                                       {getFilterLabel(filterStatus)}
-                                    </span>
-                                    <ChevronDown className="w-4 h-4 ml-2 opacity-50" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            
-                            <DropdownMenuContent className="w-64" align="end">
-                                {filterOptions.map((filter) => (
-                                    <DropdownMenuItem 
-                                        key={filter.label}
-                                        onClick={() => setFilterStatus(filter.key)}
-                                        className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${
-                                            filterStatus === filter.key 
-                                            ? "bg-gray-100 border-l-4 border-l-gray-400" 
-                                            : "hover:bg-gray-50"
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className={`w-2.5 h-2.5 rounded-full ${
-                                                filter.key === "Baru" ? "bg-blue-500" :
-                                                filter.key === "Diproses" ? "bg-amber-500" :
-                                                filter.key === "Selesai" ? "bg-emerald-500" :
-                                                filter.key === "Ditolak" ? "bg-red-500" :
-                                                "bg-gray-400"
-                                            }`} />
-                                            
-                                            <span className={`font-medium ${getStatusColorText(filter.key)}`}>
-                                                {filter.label}
-                                            </span>
-                                        </div>
-                                        
-                                        <span className="px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full border border-gray-200 font-medium">
-                                            {filter.count}
-                                        </span>
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                     */}
+                    {/* Filter Dropdown (Optional - bisa ditaruh di sini) */}
                 </div>
 
-                {/* TABEL DATA */}
+                {/* TABEL DATA DENGAN KONDISI EMPTY MESSAGE */}
                 <div className="rounded-lg border border-gray-100 overflow-hidden">
                     <Table<FormPengajuan>
                         data={currentItems}
                         columns={columns}
                         isLoading={isLoading}
+                        // [BARU] Implementasi Empty Message Dinamis
                         emptyMessage={emptyMessage}
                         onRowClick={handleDetail}
                         

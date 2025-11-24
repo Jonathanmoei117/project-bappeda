@@ -7,6 +7,7 @@ import Cookies from "js-cookie";
 import toast, { Toaster } from "react-hot-toast";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
+import { useLayananStore } from "@/types/layananStore"; // [BARU] Import Store
 
 // Icons
 import {
@@ -85,8 +86,14 @@ const getStatusColor = (status: StatusFilter) => {
 
 export default function LaporanPage() {
   const router = useRouter();
+  
+  // [BARU] Mengambil state dari Store Global
+  const { isTableVisible, selectedYear } = useLayananStore(); 
+
   const [data, setData] = useState<LaporanData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  // selectedOpd lokal tidak terlalu dibutuhkan jika hanya untuk display nama, 
+  // tapi kita biarkan jika ada kegunaan lain.
   const [selectedOpd, setSelectedOpd] = useState<OPD | null>(null);
   
   // State Filter & Search
@@ -102,12 +109,21 @@ export default function LaporanPage() {
     const fetchData = async () => {
       setIsLoading(true);
       const userInfoCookie = Cookies.get("user_info");
+      
       if (!userInfoCookie) {
         toast.error("Sesi tidak ditemukan. Silakan login kembali.");
         setData([]);
         setIsLoading(false);
         return;
       }
+
+      // [BARU] Guard Clause: Jika Tabel belum aktif atau Tahun belum dipilih, stop fetch
+      if (!isTableVisible || !selectedYear) {
+        setData([]);
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const parsed = JSON.parse(userInfoCookie) as UserCookie;
         const opdId = parsed?.id_opd;
@@ -118,11 +134,14 @@ export default function LaporanPage() {
           return;
         }
         
-        // Fetch OPD Info
+        // Fetch OPD Info (Optional, tergantung kebutuhan UI)
         try {
              const opdResp = await axios.get<{ data: OPD }>(`${apiUrl}/opd/${opdId}`);
              setSelectedOpd(opdResp.data.data);
         } catch (e) { console.error("Failed to fetch OPD info", e)}
+
+        // Beri delay sedikit agar transisi terasa
+        await new Promise(r => setTimeout(r, 500));
 
         // Fetch Data Standar Pelayanan
         const resp = await axios.get<{ data: JenisPelayanan[] }>(
@@ -135,7 +154,14 @@ export default function LaporanPage() {
             ...it,
             validator_nama: (it as any).validator_pemda?.nama || null,
           }));
-          const sortedData = processed.sort((a, b) => {
+
+          // [BARU] Filter berdasarkan Tahun dari Store
+          const yearFiltered = processed.filter(item => {
+             const itemYear = new Date(item.created_at).getFullYear();
+             return itemYear === selectedYear;
+          });
+
+          const sortedData = yearFiltered.sort((a, b) => {
             const dateA = new Date(a.created_at).getTime();
             const dateB = new Date(b.created_at).getTime();
             return dateB - dateA;
@@ -153,7 +179,7 @@ export default function LaporanPage() {
       }
     };
     fetchData();
-  }, []);
+  }, [isTableVisible, selectedYear]); // [BARU] Tambahkan dependency store
 
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
@@ -295,14 +321,22 @@ export default function LaporanPage() {
     },
   ];
 
+  // [BARU] Logic Empty Message 3 Kondisi
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan standar pelayanan dengan nama "${searchQuery}".`;
     }
-    return filterStatus
-      ? `Tidak ada data dengan status "${filterStatus}".`
-      : "Tidak ada data standar pelayanan untuk OPD ini.";
-  }, [filterStatus, searchQuery, filteredData.length]);
+    // Jika tabel belum diaktifkan (State awal)
+    if (!isTableVisible) {
+      return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
+    }
+    // Jika sudah aktif tapi hasil filter kosong
+    if (filterStatus && filteredData.length === 0) {
+       return `Tidak ada data dengan status "${filterStatus}".`;
+    }
+    // Jika aktif tapi belum ada data sama sekali
+    return "Tidak ada data standar pelayanan untuk OPD ini pada tahun terpilih.";
+  }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
 
   return (
     <div className="p-2 min-h-screen w-full">
@@ -353,15 +387,19 @@ export default function LaporanPage() {
                   className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  // [BARU] Disable saat tabel tidak aktif
+                  disabled={!isTableVisible}
                 />
               </div>
 
-            {/* DROPDOWN FILTER DI SISI KANAN (DENGAN WARNA SESUAI REQUEST) */}
+            {/* DROPDOWN FILTER DI SISI KANAN */}
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
+                      // [BARU] Disable saat tabel tidak aktif
+                      disabled={!isTableVisible}
                       className="flex items-center gap-2 px-6 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[180px] justify-between"
                     >
                       <span className={`font-medium ${getStatusColor(filterStatus)}`}>
@@ -374,7 +412,7 @@ export default function LaporanPage() {
                   <DropdownMenuContent className="w-64" align="end">
                     {filterOptions.map((filter) => (
                       <DropdownMenuItem
-                        key={filter.label} // Use label as key since key can be null
+                        key={filter.label}
                         onClick={() => setFilterStatus(filter.key)}
                         className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${filterStatus === filter.key
                             ? "bg-gray-100 border-l-4 border-l-gray-400"
@@ -413,6 +451,7 @@ export default function LaporanPage() {
                 data={currentItems}
                 columns={columns}
                 isLoading={isLoading}
+                // [BARU] Menggunakan emptyMessage 3 kondisi
                 emptyMessage={emptyMessage}
                 // Pagination Props
                 currentPage={currentPage}
