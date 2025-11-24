@@ -25,6 +25,11 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 type FilterStatus = "all" | "Menunggu Validasi" | "Ditolak" | "Disetujui";
 
+// Interface tambahan untuk menghandle properti created_at yang mungkin string/Date
+interface ExtendedJenisPelayanan extends JenisPelayanan {
+  created_at: string; // Pastikan ini string date ISO
+}
+
 const getFilterLabel = (filterKey: FilterStatus): string => {
   switch (filterKey) {
     case "Menunggu Validasi":
@@ -52,31 +57,28 @@ const getStatusColor = (filterKey: FilterStatus): string => {
 };
 
 export default function LaporanPage() {
-  const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
-  const [filteredData, setFilteredData] = useState<JenisPelayanan[]>([]);
+  const [layananData, setLayananData] = useState<ExtendedJenisPelayanan[]>([]);
+  const [filteredData, setFilteredData] = useState<ExtendedJenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFiltering, setIsFiltering] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
+  
   const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
   const year = selectedYear ?? null;
  
- 
- 
   useEffect(() => {
-    
     if (activeFilter !== "all") {
       setIsFiltering(true);
     }
 
     let result = layananData;
 
-    
     if (searchQuery) {
       result = result.filter(item =>
         item.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -84,19 +86,16 @@ export default function LaporanPage() {
       );
     }
 
-   
     if (activeFilter !== "all") {
       result = result.filter(item =>
         item.status_validasi === activeFilter
       );
       
-     
       setTimeout(() => {
         setFilteredData(result);
         setIsFiltering(false);
       }, 300);
     } else {
-     
       setFilteredData(result);
     }
     
@@ -122,12 +121,13 @@ export default function LaporanPage() {
 
         const result = await response.json();
 
+        // [FIX] Ganti 'any' dengan tipe yang spesifik
         const filteredByYear = (result.data || [])
-          .filter((item: any) => {
+          .filter((item: ExtendedJenisPelayanan) => {
             const itemYear = new Date(item.created_at).getFullYear();
             return itemYear === year;
           })
-          .sort((a: any, b: any) =>
+          .sort((a: ExtendedJenisPelayanan, b: ExtendedJenisPelayanan) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
@@ -158,7 +158,7 @@ export default function LaporanPage() {
     setCurrentPage(1);
   }, [searchQuery, activeFilter]);
 
-  const columns: Columns<JenisPelayanan>[] = [
+  const columns: Columns<ExtendedJenisPelayanan>[] = [
     {
       fieldId: "no",
       label: "No",
@@ -318,7 +318,7 @@ export default function LaporanPage() {
           </CardHeader>
 
           <CardContent>
-             <Table
+             <Table<ExtendedJenisPelayanan>
               data={currentItems} // Gunakan currentItems untuk pagination
               columns={columns}
               isLoading={isLoading || isFiltering}

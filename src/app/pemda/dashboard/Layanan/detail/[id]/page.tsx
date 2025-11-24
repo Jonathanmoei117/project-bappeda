@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Image from "next/image"; 
 import { AnimatePresence, motion } from "framer-motion";
 import {
     CardHeader,
@@ -67,7 +68,6 @@ const AccordionSection = ({
 
     return (
         <div className="relative w-full my-4 rounded-2xl overflow-hidden shadow-xl border border-gray-200 bg-gradient-to-b from-[#004e5d] to-[#6dc7d1]">
-            {/* Header dengan gradasi baru */}
             <CardHeader
                 onClick={() => setIsOpen(!isOpen)}
                 className="flex flex-row justify-between items-center cursor-pointer px-10 py-5 bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]"
@@ -82,7 +82,6 @@ const AccordionSection = ({
                 />
             </CardHeader>
 
-            {/* Isi Accordion */}
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
@@ -101,8 +100,6 @@ const AccordionSection = ({
     );
 };
 
-
-
 export default function DetailLayananPage() {
     const { id } = useParams();
     const router = useRouter();
@@ -118,7 +115,7 @@ export default function DetailLayananPage() {
                 const res = await fetch(`${apiUrl}/standar-pelayanan/${id}`, {
                     credentials: "include",
                 });
-                const json = await res.json();
+                const json: { data: JenisPelayanan } = await res.json();
                 setData(json.data);
             } catch (err) {
                 console.error(err);
@@ -183,12 +180,17 @@ export default function DetailLayananPage() {
                 showConfirmButton: false,
                 timer: 1500,
             }).then(() => router.replace("/pemda/dashboard/Layanan"));
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
+            
+            // [FIX] Hapus 'error: any' dan ganti dengan casting yang aman
+            const err = error as { response?: { data?: { error?: string } } };
+            const errorMessage = err.response?.data?.error || "Terjadi kesalahan pada server.";
+
             Swal.fire({
                 icon: "error",
                 title: "Gagal memvalidasi layanan",
-                text: error.response?.data?.error || "Terjadi kesalahan pada server.",
+                text: errorMessage,
             });
         }
     };
@@ -218,11 +220,15 @@ export default function DetailLayananPage() {
         if (isImage)
             return (
                 <div className="flex justify-center items-center w-full">
-                    <img
-                        src={fileUrl}
-                        alt={fileName}
-                        className="w-[85vw] h-auto max-h-[85vh] object-contain rounded-xl shadow-2xl border border-gray-300"
-                    />
+                    <div className="relative w-[85vw] h-[85vh] max-w-4xl max-h-[800px]">
+                        <Image
+                            src={fileUrl}
+                            alt={fileName}
+                            fill
+                            className="object-contain rounded-xl shadow-2xl border border-gray-300"
+                            unoptimized
+                        />
+                    </div>
                 </div>
             );
 
@@ -262,8 +268,6 @@ export default function DetailLayananPage() {
             </div>
         );
     };
-
-
 
     return (
         <div className="p-2">

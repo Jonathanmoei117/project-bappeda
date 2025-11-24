@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { Table, Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
@@ -10,15 +11,19 @@ import {
   CardHeader,
   CardContent,
 } from "@/app/ui/card";
-import { useRouter, usePathname } from "next/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/app/ui/breadcrumb";
 import Search from "@/components/search/search";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+// Interface tambahan
+interface ExtendedJenisPelayanan extends JenisPelayanan {
+  created_at: string;
+}
+
 export default function LayananPage() {
   const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
-  const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
+  const [layananData, setLayananData] = useState<ExtendedJenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -28,7 +33,6 @@ export default function LayananPage() {
   const idOpd = selectedOpd?.id_opd ?? null;
   const year = selectedYear ?? null;
 
-  // Filter data berdasarkan search query
   const filteredLayananData = layananData.filter(layanan =>
     layanan.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
     layanan.persyaratan.toLowerCase().includes(searchQuery.toLowerCase())
@@ -39,18 +43,16 @@ export default function LayananPage() {
   const currentItems = filteredLayananData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredLayananData.length / itemsPerPage);
 
-  // Handler untuk ganti page
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
 
-  // Reset ke page 1 ketika search berubah
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
 
 
-  const columns: Columns<JenisPelayanan>[] = [
+  const columns: Columns<ExtendedJenisPelayanan>[] = [
     {
       fieldId: "no",
       label: "No",
@@ -102,7 +104,6 @@ export default function LayananPage() {
       setIsLoading(true);
       await new Promise((resolve) => setTimeout(resolve, 600));
 
-      // pastikan hanya fetch bila tabel aktif dan OPD + tahun terpilih
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
         setIsLoading(false);
@@ -119,16 +120,15 @@ export default function LayananPage() {
         const result = await response.json();
 
         const filtered = (result.data || [])
-          .filter((item: any) => {
-            const y = new Date(item.created_at).getFullYear();
-            return y === year;
+          .filter((item: ExtendedJenisPelayanan) => {
+            const itemYear = new Date(item.created_at).getFullYear();
+            return itemYear === year;
           })
           .filter(
-            (item: any) =>
+            (item: ExtendedJenisPelayanan) =>
               !item.status_validasi || item.status_validasi === "Menunggu Validasi"
           )
-          // Tambahkan sorting untuk data terbaru di atas
-          .sort((a: any, b: any) =>
+          .sort((a: ExtendedJenisPelayanan, b: ExtendedJenisPelayanan) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
@@ -146,7 +146,6 @@ export default function LayananPage() {
 
   return (
     <div className="p-2">
-      {/* BREADCRUMB dengan icon house */}
       <div className="mb-6 -mt-2">
         <Breadcrumb>
           <BreadcrumbList>
@@ -166,22 +165,20 @@ export default function LayananPage() {
         </Breadcrumb>
       </div>
 
-      {/* HEADER DI ATAS CARD - seperti di OPDPage */}
       <div className="text-center mb-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
           Manajemen Standar Pelayanan
         </h1>
         <p className="text-gray-600">
-          Pilih OPD dan klik tombol "Aktifkan" untuk menampilkan dan mengelola standar layanan
+          {/* [FIX] Mengganti kutip ganda dengan &quot; agar valid JSX */}
+          Pilih OPD dan klik tombol &quot;Aktifkan&quot; untuk menampilkan dan mengelola standar layanan
         </p>
       </div>
 
-      {/* CONTENT */}
       <div className="space-y-4">
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
-              {/* SEARCH DI SISI KIRI */}
               <div className="flex-1 max-w-md">
                 <Search
                   placeholder="Cari layanan..."
@@ -193,8 +190,8 @@ export default function LayananPage() {
           </CardHeader>
 
           <CardContent>
-            <Table
-              data={currentItems} // Gunakan currentItems untuk pagination
+            <Table<ExtendedJenisPelayanan>
+              data={currentItems}
               columns={columns}
               isLoading={isLoading}
               emptyMessage={
@@ -204,7 +201,6 @@ export default function LayananPage() {
                     ? "Tidak ada data standar layanan untuk OPD ini."
                     : "Pilih OPD dan aktifkan tabel untuk melihat data."
               }
-              // Tambahkan props pagination - SAMA SEPERTI DI OPD PAGE
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}

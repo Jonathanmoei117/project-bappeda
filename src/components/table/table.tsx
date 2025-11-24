@@ -12,8 +12,9 @@ import {
   PaginationNext,
 } from "@/app/ui/pagination";
 
+// [FIX] Gunakan Generics T secara eksplisit
 export interface Columns<T> {
-  fieldId: string;
+  fieldId: keyof T | string; // [FIX] fieldId bisa berupa key dari T atau string custom (seperti "aksi", "no")
   label: string;
   render?: (
     data: T,
@@ -34,6 +35,7 @@ interface TableProps<T> {
   handleDelete?: (id: number) => void;
   currentPage?: number;
   totalPages?: number;
+  totalItems?: number; 
   onPageChange?: (page: number) => void;
   itemsPerPage?: number;
 }
@@ -48,9 +50,25 @@ export function Table<T>({
   handleDelete,
   currentPage = 1,
   totalPages = 1,
+  totalItems = 0,
   onPageChange,
   itemsPerPage = 5,
 }: TableProps<T>): React.ReactElement {
+  
+  const startIndex = (currentPage - 1) * itemsPerPage + 1;
+  const endIndex = Math.min(startIndex + data.length - 1, totalItems || data.length * totalPages);
+
+  // Helper untuk mengambil value dari object secara aman tanpa 'any'
+  const getCellValue = (item: T, fieldId: string | keyof T): React.ReactNode => {
+    // Jika fieldId adalah key valid dari T, kembalikan nilainya
+    if (typeof fieldId === "string" && fieldId in (item as object)) {
+       const val = (item as Record<string, unknown>)[fieldId];
+       if (typeof val === 'string' || typeof val === 'number') return val;
+       return null; // Jika objek/array, sebaiknya pakai render function
+    }
+    return null; // Untuk kolom custom seperti "aksi" yang tidak ada di data
+  };
+
   return (
     <motion.div
       key={`table-${currentPage}`}
@@ -68,7 +86,6 @@ export function Table<T>({
               transition={{ duration: 0.3 }}
               className="min-w-full text-xs text-gray-700 border-collapse"
             >
-              {/* HEADER dengan animasi */}
               <motion.thead
                 initial={{ y: -10, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -91,7 +108,6 @@ export function Table<T>({
                 </tr>
               </motion.thead>
 
-              {/* BODY dengan animasi satu per satu dari bawah */}
               <tbody className="bg-white divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
@@ -128,26 +144,10 @@ export function Table<T>({
                       <motion.tr
                         key={`row-${rowIndex}-page-${currentPage}`}
                         layout
-                        initial={{ 
-                          opacity: 0, 
-                          y: 40, // Mulai dari lebih bawah
-                          scale: 0.9 
-                        }}
-                        animate={{ 
-                          opacity: 1, 
-                          y: 0, 
-                          scale: 1 
-                        }}
-                        exit={{ 
-                          opacity: 0, 
-                          y: -20, 
-                          scale: 0.95 
-                        }}
-                        transition={{
-                          duration: 0.5, // Sedikit lebih lama untuk efek yang smooth
-                          delay: rowIndex * 0.08, // Delay lebih besar untuk efek berurutan
-                          ease: [0.25, 0.46, 0.45, 0.94] // Ease out cubic
-                        }}
+                        initial={{ opacity: 0, y: 40, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                        transition={{ duration: 0.5, delay: rowIndex * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
                         className="hover:bg-cyan-50 transition-colors duration-200 cursor-pointer"
                         onClick={() => onRowClick && onRowClick(item)}
                       >
@@ -156,16 +156,15 @@ export function Table<T>({
                             key={colIndex}
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ 
-                              duration: 0.4, 
-                              delay: (rowIndex * 0.08) + (colIndex * 0.03) 
-                            }}
+                            transition={{ duration: 0.4, delay: (rowIndex * 0.08) + (colIndex * 0.03) }}
                             className="px-5 py-3 text-base align-top border-l border-gray-200 first:border-l-0"
                           >
                             <div className="line-clamp-2 break-words">
                               {column.render
                                 ? column.render(item, handleEdit, handleDelete, rowIndex)
-                                : (item as any)[column.fieldId]}
+                                // [FIX] Panggil helper function getCellValue untuk menghindari 'as any'
+                                : getCellValue(item, column.fieldId)
+                              } 
                             </div>
                           </motion.td>
                         ))}
@@ -186,13 +185,13 @@ export function Table<T>({
           transition={{ duration: 0.3, delay: 0.2 }}
           className="flex items-center justify-between px-4 py-3 border-t border-gray-200 bg-white"
         >
-          {/* Info jumlah data */}
           <div className="text-sm text-gray-700">
-            Menampilkan {((currentPage || 1) - 1) * (itemsPerPage || 5) + 1} -{" "}
-            {Math.min((currentPage || 1) * (itemsPerPage || 5), data.length)} dari {data.length} data
+             {totalItems > 0 
+                ? `Menampilkan ${startIndex} - ${endIndex} dari ${totalItems} data`
+                : `Halaman ${currentPage} dari ${totalPages}`
+             }
           </div>
 
-          {/* Pagination - di kanan dengan margin auto */}
           {totalPages && totalPages > 1 && (
             <div className="ml-auto">
               <Pagination>
@@ -204,17 +203,25 @@ export function Table<T>({
                     />
                   </PaginationItem>
 
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <PaginationItem key={page}>
-                      <PaginationLink
-                        isActive={currentPage === page}
-                        onClick={() => onPageChange && onPageChange(page)}
-                        className="cursor-pointer"
-                      >
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                     if (page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
+                        return (
+                            <PaginationItem key={page}>
+                            <PaginationLink
+                                isActive={currentPage === page}
+                                onClick={() => onPageChange && onPageChange(page)}
+                                className="cursor-pointer"
+                            >
+                                {page}
+                            </PaginationLink>
+                            </PaginationItem>
+                        );
+                     }
+                     if ((page === currentPage - 2 && currentPage > 3) || (page === currentPage + 2 && currentPage < totalPages - 2)) {
+                         return <PaginationItem key={page}><span className="px-2">...</span></PaginationItem>
+                     }
+                     return null;
+                  })}
 
                   <PaginationItem>
                     <PaginationNext

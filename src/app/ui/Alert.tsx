@@ -13,7 +13,7 @@ export const AlertNotification = (
     text,
     showConfirmButton: confirm ?? false,
     timer,
-    buttonsStyling: false, // ⛔️ Matikan styling bawaan SweetAlert
+    buttonsStyling: false,
     customClass: {
       confirmButton:
         "px-4 py-2 rounded-md bg-gradient-to-r from-[#007F73] to-[#40DA97] hover:from-[#4AAF9B] hover:to-[#64B07B] text-white font-semibold transition-all duration-200",
@@ -21,13 +21,14 @@ export const AlertNotification = (
   });
 };
 
+// [FIX] Hapus <any> dari SweetAlertResult
 export const AlertQuestion = (
     title: string, 
     text: string, 
     icon: "success" | "error" | "warning" | "info" | "question",
     confirmButtonText: string,
     cancelButtonText: string,
-): Promise<SweetAlertResult<any>> => {
+): Promise<SweetAlertResult> => { 
     return Swal.fire({
       icon: icon,
       title: title,
@@ -44,13 +45,15 @@ export const AlertQuestion = (
       }
     });
 }
+
+// [FIX] Hapus <any> dari SweetAlertResult
 export const AlertQuestion2 = (
     title: string, 
     text: string, 
     icon: "success" | "error" | "warning" | "info" | "question",
     confirmButtonText: string,
     cancelButtonText: string,
-): Promise<SweetAlertResult<any>> => {
+): Promise<SweetAlertResult> => {
     return Swal.fire({
       icon: icon,
       title: title,
@@ -64,4 +67,3 @@ export const AlertQuestion2 = (
       reverseButtons: true,
     });
 }
-

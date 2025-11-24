@@ -4,22 +4,22 @@ import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
+import Image from "next/image"; // Import Next Image
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
 import {
-  AlertCircle,
   CheckCircle,
   Clock,
   ArrowLeft,
   ChevronDown,
-  FileText,
   Users,
   ShieldCheck,
   BarChart2,
   House,
   XCircle,
   Download,
+  FileText
 } from "lucide-react";
 import { JenisPelayanan, StatusValidasi } from "@/types/layanan";
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
@@ -133,7 +133,7 @@ const formatDate = (dateString?: string | null): string => {
       hour: "2-digit",
       minute: "2-digit",
     });
-  } catch (error) {
+  } catch {
     return "Format tanggal salah";
   }
 };
@@ -185,17 +185,19 @@ export default function DetailLaporanPage({
           return;
         }
 
+        // Gunakan Generic Response { data: JenisPelayanan[] }
         const response = await axios.get<{ data: JenisPelayanan[] }>(
           `${apiUrl}/standar-pelayanan/opd/${opdId}`,
           { withCredentials: true }
         );
 
-        const allData = Array.isArray(response.data)
-          ? response.data
-          : (response.data as any)?.data || [];
+        // Pastikan data adalah array
+        const allData = Array.isArray(response.data.data) 
+            ? response.data.data 
+            : [];
 
         const foundItem = allData.find(
-          (sp: JenisPelayanan) => sp.id_jenis_pelayanan === parseInt(id, 10)
+          (sp) => sp.id_jenis_pelayanan === parseInt(id, 10)
         );
 
         if (foundItem) {
@@ -243,11 +245,15 @@ export default function DetailLaporanPage({
     if (isImage)
       return (
         <div className="flex justify-center items-center w-full col-span-2">
-          <img
-            src={fileUrl}
-            alt={fileName}
-            className="w-full h-auto max-h-[80vh] object-contain rounded-2xl shadow-2xl border border-gray-200"
-          />
+          <div className="relative w-full h-[50vh] md:h-[80vh]">
+            <Image
+                src={fileUrl}
+                alt={fileName}
+                fill
+                className="object-contain rounded-2xl shadow-2xl border border-gray-200"
+                unoptimized // Penting untuk URL localhost
+            />
+          </div>
         </div>
       );
 
@@ -356,7 +362,6 @@ export default function DetailLaporanPage({
                 item.status_validasi
               )}`}
             >
-              {/* [PERBAIKAN] Hapus pengecekan "Diterima" yang menyebabkan error type */}
               {item.status_validasi === "Disetujui" ? (
                 <CheckCircle className="w-10 h-10" />
               ) : item.status_validasi === "Ditolak" ? (

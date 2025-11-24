@@ -12,7 +12,7 @@ import {
   Globe2,
   ArrowRightLeft,
   Users,
-  FilePlus2, // Icon baru untuk Layanan Publik
+  FilePlus2,
 } from "lucide-react"
 
 import {
@@ -45,10 +45,13 @@ export function AppSidebar({
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & { user: User }) {
-  if (!user || !user.role) return null
+  
+  // [PERBAIKAN 1] Hapus 'if (!user) return null' di sini.
+  // Biarkan variabel dideklarasikan dulu dengan pengecekan aman (user?.role).
 
   // --- Dashboard Link ---
-  const dashboardHref = user.role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
+  const dashboardHref = user?.role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
+  
   const dashboardNav = [
     {
       title: "Dashboard",
@@ -58,8 +61,9 @@ export function AppSidebar({
   ]
 
   // --- Data Master (Khusus Pemda) ---
+  // [PERBAIKAN 2] useMemo jalan terus, logika if ada DI DALAMNYA
   const navDataItems = React.useMemo(() => {
-    if (user.role === "pemda") {
+    if (user?.role === "pemda") {
       return [
         {
           title: "Data",
@@ -72,11 +76,11 @@ export function AppSidebar({
       ]
     }
     return []
-  }, [user])
+  }, [user]) 
 
   // --- Menu Utama (Khusus Pemda) ---
   const navItems = React.useMemo(() => {
-    if (user.role === "pemda") {
+    if (user?.role === "pemda") {
       return [
         {
           title: "Pelayanan OPD",
@@ -95,8 +99,8 @@ export function AppSidebar({
   // ========================================================
   // 🔥 MENU OPD (SESUAI PERMINTAAN) 🔥
   // ========================================================
-const opdNavItems = React.useMemo(() => {
-    if (user.role === "opd") {
+  const opdNavItems = React.useMemo(() => {
+    if (user?.role === "opd") {
       return [
         // 1. STANDAR PELAYANAN (Urusan OPD ke Pemda)
         {
@@ -130,7 +134,7 @@ const opdNavItems = React.useMemo(() => {
             },
             {
               // INI TABELNYA (MONITORING)
-              title: "Daftar Pengajuan", // Saya ganti jadi "Riwayat" biar senada
+              title: "Daftar Pengajuan", 
               href: "/opd/dashboard/pengajuan-internal",
               icon: ArrowRightLeft,
             },
@@ -148,12 +152,20 @@ const opdNavItems = React.useMemo(() => {
               href: "/opd/dashboard/publik",
               icon: Globe2,
             },
+            {
+              title: "Laporan Publik", // Tabel dari Warga
+              href: "/opd/dashboard/laporanpublik",
+              icon: Globe2,
+            },
           ],
         },
       ];
     }
     return []
   }, [user])
+
+  // [PERBAIKAN 3] Pindahkan pengecekan null ke SINI (Setelah semua Hooks dipanggil)
+  if (!user || !user.role) return null
 
   // ============================
   // Render Sidebar

@@ -2,8 +2,11 @@
 
 import React, { useState, useEffect, DragEvent } from "react";
 import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import Image from "next/image"; // [FIX] Import Next/Image
 
-import { FormPemohon, JenisPelayanan } from "@/types/layanan";
+// [FIX] Import OPD dari types agar tidak any
+import { FormPemohon, JenisPelayanan, OPD } from "@/types/layanan";
 import { OpdCombobox } from "@/components/search/combobox";
 import JenisLayananCombobox from "@/components/search/layanancombobox";
 import { useLayananStore } from "@/types/layananStore";
@@ -20,26 +23,29 @@ import {
   FileText,
   Smartphone,
   CheckCircle,
+  House,
 } from "lucide-react";
 import { AlertNotification } from "@/app/ui/Alert";
-import PolygonBackground from "@/app/ui/PolygonBackground";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 export default function PemohonForm() {
+  const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  
+  // [FIX] Berikan tipe yang benar pada destructured store values
   const {
     selectedOpd,
     selectedJenisLayanan,
     setSelectedJenisLayanan,
     setSelectedOpd,
   }: {
-    selectedOpd: any;
+    selectedOpd: OPD | null; // Ganti any dengan OPD
     selectedJenisLayanan: JenisPelayanan | null;
     setSelectedJenisLayanan: (v: JenisPelayanan | null) => void;
-    setSelectedOpd: (v: any | null) => void;
+    setSelectedOpd: (v: OPD | null) => void; // Ganti any dengan OPD
   } = useLayananStore();
 
   const [formData, setFormData] = useState<Partial<FormPemohon>>({
@@ -56,7 +62,7 @@ export default function PemohonForm() {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false); // Variabel ini sekarang digunakan
+  const [isLoading, setIsLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [jenisLayananItems, setJenisLayananItems] = useState<JenisPelayanan[]>(
@@ -64,7 +70,7 @@ export default function PemohonForm() {
   );
   const [isLayananLoading, setIsLayananLoading] = useState(false);
 
-  // ================= FILE HANDLER =====================
+  // ================= FILE HANDLER (Validasi 5MB) =====================
   const processFile = (uploadedFile: File) => {
     const allowedTypes = [
       "application/pdf",
@@ -78,7 +84,11 @@ export default function PemohonForm() {
     }
 
     if (uploadedFile.size > MAX_FILE_SIZE) {
-      toast.error("Ukuran file terlalu besar. Maksimal 5MB.");
+      AlertNotification(
+        "File Terlalu Besar",
+        "Ukuran file maksimal adalah 5MB.",
+        "error"
+      );
       return;
     }
 
@@ -112,7 +122,7 @@ export default function PemohonForm() {
       setPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
     } else {
-      setPreviewUrl(null); // Pastikan preview null untuk non-gambar (spt PDF)
+      setPreviewUrl(null);
     }
   }, [file]);
 
@@ -125,7 +135,7 @@ export default function PemohonForm() {
   // ================= SUBMISSION LIMITER =====================
   const canSubmitToday = () => {
     const nik = formData.nik;
-    if (!nik) return true; // Izinkan jika NIK kosong (akan divalidasi required)
+    if (!nik) return true;
 
     const key = `submit_${nik}`;
     const last = localStorage.getItem(key);
@@ -150,10 +160,9 @@ export default function PemohonForm() {
 
   // ================== FORM STATE SYNC ==================
   useEffect(() => {
-    // Reset jenis layanan jika OPD diganti atau dikosongkan
     if (!selectedOpd) {
       setSelectedJenisLayanan(null);
-      setJenisLayananItems([]); // Kosongkan item
+      setJenisLayananItems([]);
       setFormData((prev) => ({
         ...prev,
         id_opd: undefined,
@@ -162,10 +171,9 @@ export default function PemohonForm() {
       return;
     }
 
-    // Fetch jenis layanan untuk OPD yang dipilih
     const fetchJenisLayanan = async () => {
       setIsLayananLoading(true);
-      setSelectedJenisLayanan(null); // Reset pilihan lama
+      setSelectedJenisLayanan(null);
       try {
         const res = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`
@@ -174,7 +182,6 @@ export default function PemohonForm() {
           throw new Error("Gagal mengambil data jenis layanan");
         }
         const data = await res.json();
-        // Filter hanya yang statusnya "Disetujui"
         const approvedLayanan = data.data.filter(
           (layanan: JenisPelayanan) => layanan.status_validasi === "Disetujui"
         );
@@ -182,20 +189,17 @@ export default function PemohonForm() {
       } catch (error) {
         console.error(error);
         toast.error("Gagal memuat jenis layanan untuk OPD ini.");
-        setJenisLayananItems([]); // Kosongkan jika error
+        setJenisLayananItems([]);
       } finally {
         setIsLayananLoading(false);
       }
     };
 
     fetchJenisLayanan();
-
-    // Set ID OPD di form data saat OPD dipilih
     setFormData((prev) => ({ ...prev, id_opd: selectedOpd.id_opd }));
   }, [selectedOpd, setSelectedJenisLayanan]);
 
   useEffect(() => {
-    // Set ID Jenis Layanan di form data saat Jenis Layanan dipilih
     if (selectedJenisLayanan) {
       setFormData((prev) => ({
         ...prev,
@@ -211,6 +215,13 @@ export default function PemohonForm() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
+
+    if (name === "nik" || name === "nomor_hp") {
+      if (!/^\d*$/.test(value)) {
+        return; 
+      }
+    }
+
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -218,7 +229,6 @@ export default function PemohonForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Validasi manual sebelum kirim
     if (!selectedOpd || !formData.id_opd) {
       toast.error("Harap pilih OPD terlebih dahulu");
       return;
@@ -258,7 +268,7 @@ export default function PemohonForm() {
         body,
       });
 
-      const responseData = await res.json(); // Ambil pesan dari server
+      await res.json();
 
       AlertNotification(
         "Pengajuan Berhasil",
@@ -267,11 +277,10 @@ export default function PemohonForm() {
         2000
       );
 
-      saveSubmitDate(); // Simpan waktu submit
+      saveSubmitDate();
       setIsSubmitted(true);
-      setStep(1); // Reset step ke 1 untuk pengajuan baru
+      setStep(1);
 
-      // RESET FORM
       setFormData({
         nama_lengkap: "",
         nik: "",
@@ -295,9 +304,10 @@ export default function PemohonForm() {
     }
   };
 
-  const handleNewSubmission = () => setIsSubmitted(false);
+  const handleBackToMenu = () => {
+    router.push("/"); 
+  };
 
-  // ================ COMPONENT: SUCCESS MESSAGE ===================
   const SuccessMessage = () => (
     <div className="flex flex-col items-center justify-center text-center p-12 space-y-6">
       <CheckCircle className="w-20 h-20 text-[#67A1CA]" />
@@ -309,23 +319,39 @@ export default function PemohonForm() {
         memeriksa status pengajuan melalui Whatsapp atau email Anda.
       </p>
       <Button
-        onClick={handleNewSubmission}
-        className="mt-4 bg-[#67A1CA] hover:bg-[#5a93bb] transition text-white font-bold rounded-full"
+        onClick={handleBackToMenu}
+        className="mt-4 bg-[#67A1CA] hover:bg-[#5a93bb] transition text-white font-bold rounded-full px-8"
       >
-        Ajukan Permohonan Baru
+        Kembali ke Menu Utama
       </Button>
     </div>
   );
 
-  // ====================== RETURN ==========================
   return (
-    <div className="w-full flex justify-center px-6 sm:px-10 lg:px-20 py-10">
-      <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100">
-        <CardHeader className="rounded-t-2xl p-6 flex-row items-center space-y-0">
-          <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
-          <CardTitle className="text-2xl font-extrabold text-black">
-            Form Pengajuan Pelayanan Publik
-          </CardTitle>
+    <div className="w-full min-h-screen flex justify-center px-6 sm:px-10 lg:px-20 py-10 relative">
+        {!isSubmitted && (
+        <div className="absolute top-6 left-6 z-20">
+          <Button
+            variant="outline"
+            onClick={handleBackToMenu}
+            className="flex items-center gap-2 rounded-full px-6 h-10 shadow-md border-transparent transition-all duration-300 ease-in-out bg-white text-[#67A1CA] hover:bg-[#67A1CA] hover:text-white hover:shadow-lg hover:-translate-y-0.5"
+            title="Kembali ke Halaman Utama"
+          >
+            <House className="w-4 h-4" />
+            <span className="font-semibold text-sm">Beranda</span>
+          </Button>
+        </div>
+        )}
+
+        <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100 relative z-10 bg-white">
+
+        <CardHeader className="rounded-t-2xl p-6 flex flex-col space-y-2 mt-8 sm:mt-0">
+          <div className="flex items-center">
+            <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
+            <CardTitle className="text-2xl font-extrabold text-black text-center">
+              Form Pengajuan Pelayanan
+            </CardTitle>
+          </div>
         </CardHeader>
 
         <CardContent className="p-8">
@@ -333,7 +359,6 @@ export default function PemohonForm() {
             <SuccessMessage />
           ) : (
             <>
-              {/* INDIKATOR STEP */}
               <div className="flex justify-center mb-8">
                 <div className="flex items-center gap-4">
                   <div
@@ -361,10 +386,8 @@ export default function PemohonForm() {
               </div>
 
               <form onSubmit={handleSubmit}>
-                {/* ====================== STEP 1 ====================== */}
                 {step === 1 && (
                   <div className="space-y-10 animate-fadeIn">
-                    {/* ==== DETAIL LAYANAN ==== */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <FileText className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -384,17 +407,18 @@ export default function PemohonForm() {
                             Jenis Pelayanan{" "}
                             <span className="text-red-500">*</span>
                           </Label>
-                          <JenisLayananCombobox
-                            items={jenisLayananItems}
-                            isLoading={isLayananLoading}
-                          />
+                          <div className="w-full">
+                            <JenisLayananCombobox
+                              items={jenisLayananItems}
+                              isLoading={isLayananLoading}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     <div className="h-px bg-gray-200" />
 
-                    {/* ==== DATA PEMOHON ==== */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <User className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -411,22 +435,24 @@ export default function PemohonForm() {
                         />
                         <Input
                           name="nik"
-                          placeholder="NIK (16 Digit)"
+                          placeholder="NIK (16 Digit - Angka)"
                           value={formData.nik || ""}
                           onChange={handleChange}
                           required
                           minLength={16}
                           maxLength={16}
+                          inputMode="numeric"
                         />
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Input
                           name="nomor_hp"
-                          placeholder="Nomor HP (cth: 0812...)"
+                          placeholder="Nomor HP (Angka saja)"
                           value={formData.nomor_hp || ""}
                           onChange={handleChange}
                           required
+                          inputMode="tel"
                         />
                         <Input
                           type="email"
@@ -476,10 +502,8 @@ export default function PemohonForm() {
                   </div>
                 )}
 
-                {/* ====================== STEP 2 ====================== */}
                 {step === 2 && (
                   <div className="space-y-10 animate-fadeIn">
-                    {/* === DESKRIPSI === */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <Smartphone className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -506,7 +530,6 @@ export default function PemohonForm() {
 
                     <div className="h-px bg-gray-200" />
 
-                    {/* === UPLOAD === */}
                     <div className="space-y-4">
                       <Label className="text-[#24364B] font-extrabold text-lg block">
                         Dokumen Pendukung{" "}
@@ -546,10 +569,14 @@ export default function PemohonForm() {
                         <div className="mt-4 relative p-4 border-2 border-[#67A1CA] rounded-xl bg-white shadow-lg flex items-center justify-between">
                           <div className="flex items-center gap-3 overflow-hidden">
                             {previewUrl ? (
-                              <img
+                              // [FIX] Ganti img dengan Next/Image
+                              <Image
                                 src={previewUrl}
                                 alt="preview"
+                                width={48}
+                                height={48}
                                 className="w-12 h-12 object-cover rounded-md border flex-shrink-0"
+                                unoptimized // Penting karena previewUrl adalah blob:
                               />
                             ) : (
                               <div className="w-12 h-12 flex items-center justify-center bg-[#67A1CA] rounded-md text-white font-bold flex-shrink-0">
@@ -571,7 +598,6 @@ export default function PemohonForm() {
                       )}
                     </div>
 
-                    {/* === BUTTON === */}
                     <div className="flex flex-col sm:flex-row gap-4 mt-6">
                       <Button
                         type="button"

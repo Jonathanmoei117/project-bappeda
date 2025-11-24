@@ -70,7 +70,9 @@ export default function DashboardPage() {
         );
 
         const result = await res.json();
-        const mapped = (result.data || result).map((item: any) => ({
+        
+        // [FIX] Ganti 'any' dengan tipe yang spesifik
+        const mapped = (result.data || result).map((item: JenisPelayanan) => ({
           ...item,
           status_validasi: mapStatus(item.status_validasi),
         }));
@@ -85,7 +87,7 @@ export default function DashboardPage() {
     };
 
     fetchLayanan();
-  }, [selectedOpd, isTableVisible, shouldRefetchDashboard]);
+  }, [selectedOpd, isTableVisible, shouldRefetchDashboard, setShouldRefetchDashboard, apiUrl]); // [FIX] Dependency ditambahkan
 
   // Hitung statistik
   const totalMasuk = layananData.length;

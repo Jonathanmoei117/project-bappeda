@@ -1,20 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import axios from "axios"; // [FIX] Hapus { AxiosError }
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Check,
   ArrowLeft,
   ArrowRight,
   Send,
   UploadCloud,
   FileText,
   Image as ImageIcon,
-  Eye,
   X,
-  House, // [BARU] Tambah icon House
+  House, 
 } from "lucide-react";
 import {
   Card,
@@ -26,7 +24,6 @@ import {
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
 
-// [BARU] Import Breadcrumb
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -36,9 +33,17 @@ import {
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
 
-// =======================================================
-// === KOMPONEN BANTUAN STYLE ===
-// =======================================================
+// --- Custom Type untuk Error Handling (Biar ga pake 'any') ---
+interface ApiError {
+  response?: {
+    data?: {
+      error?: string;
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
 const FormField = ({
   label,
   htmlFor,
@@ -59,7 +64,6 @@ const FormField = ({
 const inputStyle =
   "w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-[#67A1CA] focus:border-[#67A1CA] block p-3 transition-all duration-200 outline-none";
 
-// Tipe Data
 type FormPengajuanData = {
   id_jenis_pelayanan: number;
   id_opd_tujuan: number;
@@ -105,9 +109,6 @@ export default function FormPengajuanLayanan() {
   const nextStep = () => setStep((prev) => Math.min(prev + 1, totalSteps));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
 
-  // =================================================================
-  // === FETCH DATA LAYANAN ===
-  // =================================================================
   useEffect(() => {
     const userInfoCookie = Cookies.get("user_info");
     if (userInfoCookie) {
@@ -124,7 +125,6 @@ export default function FormPengajuanLayanan() {
       try {
         const apiUrl =
           process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-        // Menggunakan endpoint yang benar sesuai Backend Anda
         const response = await axios.get<JenisPelayanan[]>(
           `${apiUrl}/standar-pelayanan`
         );
@@ -237,39 +237,27 @@ export default function FormPengajuanLayanan() {
     return "Lihat File";
   };
 
-  // =================================================================
-  // === HANDLER SUBMIT & VALIDASI ===
-  // =================================================================
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // --- LANGKAH 1 (Detail Layanan) ---
     if (step === 1) {
-      // Validasi dimatikan agar bisa next walau kosong
       nextStep();
       return;
     }
 
-    // --- VALIDASI LANGKAH 2 (Identitas) ---
     if (step === 2) {
-      // Validasi dimatikan agar bisa next walau kosong
       nextStep();
       return;
     }
 
-    // --- LANGKAH 3 (SUBMIT KE SERVER) ---
     if (step === 3) {
-      
-      // [PERBAIKAN UTAMA] 
-      // Mencegah pengiriman jika ID Layanan masih 0 (default)
-      // Ini untuk mencegah error database "Violates foreign key constraint"
       if (!form.id_jenis_pelayanan || form.id_jenis_pelayanan === 0) {
         AlertNotification(
           "Layanan Belum Dipilih",
           "Mohon kembali ke Langkah 1 dan pilih 'Layanan OPD Tujuan' agar data bisa disimpan.",
           "warning"
         );
-        return; // Berhenti di sini, jangan lanjut ke axios
+        return; 
       }
 
       setIsSubmitting(true);
@@ -291,7 +279,6 @@ export default function FormPengajuanLayanan() {
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
       const formDataSubmit = new FormData();
 
-      // Append data text
       formDataSubmit.append(
         "id_jenis_pelayanan",
         String(form.id_jenis_pelayanan)
@@ -311,7 +298,6 @@ export default function FormPengajuanLayanan() {
       formDataSubmit.append("nik_pemohon", form.nik_pemohon || "");
       formDataSubmit.append("is_agreed", "true");
 
-      // LOGIKA BARU: Hanya append file KALO fileBerkas ada
       if (fileBerkas) {
         formDataSubmit.append("dokumen_pengajuan", fileBerkas as Blob);
       }
@@ -330,7 +316,6 @@ export default function FormPengajuanLayanan() {
           false
         );
 
-        // Reset form setelah sukses
         setForm({
           id_jenis_pelayanan: 0,
           id_opd_tujuan: 0,
@@ -344,11 +329,16 @@ export default function FormPengajuanLayanan() {
         });
         setFileBerkas(null);
         setStep(1);
-      } catch (err: any) {
+      } catch (err) {
         console.error(err);
+        
+        // [FIX] Menggunakan Custom Interface 'ApiError' agar aman
+        const error = err as ApiError;
+        const errorMessage = error.response?.data?.error || error.message || "Terjadi kesalahan koneksi server.";
+
         AlertNotification(
           "Gagal Mengirim Pengajuan",
-          err.response?.data?.error || "Terjadi kesalahan koneksi server.",
+          errorMessage,
           "error"
         );
       } finally {
@@ -359,8 +349,6 @@ export default function FormPengajuanLayanan() {
 
   return (
     <div className="px-4 py-1 w-full">
-
-      {/* === [BARU] BREADCRUMB === */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -385,9 +373,7 @@ export default function FormPengajuanLayanan() {
         transition={{ duration: 0.5 }}
         className="w-full"
       >
-        {/* === CARD UTAMA === */}
         <Card className="bg-white border border-gray-200 overflow-hidden shadow-md">
-          {/* Header Card */}
           <CardHeader className="bg-white border-b border-gray-200 p-6">
             <CardTitle className="text-2xl font-bold text-[#24364B]">
               Buat Pengajuan Layanan
@@ -399,7 +385,6 @@ export default function FormPengajuanLayanan() {
           </CardHeader>
 
           <CardContent className="bg-white p-6 md:p-8">
-            {/* Progress Bar */}
             <div className="mb-8">
               <div className="flex justify-between mb-2">
                 <span className="text-sm font-medium text-blue-600">
@@ -430,14 +415,12 @@ export default function FormPengajuanLayanan() {
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.3 }}
                 >
-                  {/* === LANGKAH 1: DETAIL LAYANAN === */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b border-gray-200 pb-4">
                         Detail Layanan
                       </h3>
                       <div className="grid grid-cols-1 gap-5">
-                        {/* 1. Layanan */}
                         <FormField
                           label="1. Layanan OPD Tujuan"
                           htmlFor="id_jenis_pelayanan"
@@ -477,7 +460,6 @@ export default function FormPengajuanLayanan() {
                           )}
                         </FormField>
 
-                        {/* 2. Judul Kegiatan */}
                         <FormField
                           label="2. Judul Kegiatan"
                           htmlFor="judul_pengajuan"
@@ -496,7 +478,6 @@ export default function FormPengajuanLayanan() {
                           </p>
                         </FormField>
 
-                        {/* 3. Deskripsi */}
                         <FormField
                           label="3. Deskripsi / Keperluan"
                           htmlFor="deskripsi_singkat"
@@ -519,14 +500,12 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === LANGKAH 2: IDENTITAS PEMOHON === */}
                   {step === 2 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b border-gray-200 pb-4">
                         Identitas Pemohon & Waktu
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        {/* 4. Tanggal Mulai */}
                         <div>
                           <FormField
                             label="4. Tanggal Mulai"
@@ -546,7 +525,6 @@ export default function FormPengajuanLayanan() {
                           </p>
                         </div>
 
-                        {/* 5. Tanggal Selesai */}
                         <div>
                           <FormField
                             label="5. Tanggal Selesai"
@@ -566,7 +544,6 @@ export default function FormPengajuanLayanan() {
                           </p>
                         </div>
 
-                        {/* 6. Nama Lengkap */}
                         <div>
                           <FormField
                             label="6. Nama Lengkap Pemohon"
@@ -587,7 +564,6 @@ export default function FormPengajuanLayanan() {
                           </p>
                         </div>
 
-                        {/* 7. Instansi */}
                         <div>
                           <FormField
                             label="7. Instansi / OPD Pemohon"
@@ -608,7 +584,6 @@ export default function FormPengajuanLayanan() {
                           </p>
                         </div>
 
-                        {/* 8. NIK */}
                         <div className="md:col-span-2">
                           <FormField label="8. NIK Pemohon" htmlFor="nik_pemohon">
                             <input
@@ -634,7 +609,6 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === LANGKAH 3: UPLOAD BERKAS === */}
                   {step === 3 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b border-gray-200 pb-4">
@@ -687,7 +661,6 @@ export default function FormPengajuanLayanan() {
                             />
                           </div>
                         ) : (
-                          // STATE TERISI (FILE CARD)
                           <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 h-20">
                             <div className="flex items-center space-x-3 w-full overflow-hidden">
                               <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
@@ -708,7 +681,6 @@ export default function FormPengajuanLayanan() {
                               </div>
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                              {/* TOMBOL PREVIEW */}
                               <button
                                 type="button"
                                 onClick={handlePreviewFile}
@@ -717,7 +689,6 @@ export default function FormPengajuanLayanan() {
                                 {getDetailButtonText()}
                               </button>
 
-                              {/* TOMBOL HAPUS */}
                               <button
                                 type="button"
                                 onClick={handleRemoveFile}
@@ -737,9 +708,7 @@ export default function FormPengajuanLayanan() {
                 </motion.div>
               </AnimatePresence>
 
-              {/* === NAVIGATION BUTTONS === */}
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                {/* Tombol Kembali (Style Baru: Gray Shadow & Scale Effect) */}
                 <button
                   type="button"
                   onClick={prevStep}
@@ -747,12 +716,10 @@ export default function FormPengajuanLayanan() {
                     step === 1 ? "opacity-0 invisible" : "opacity-100 visible"
                   }`}
                 >
-                  {/* Icon Panah bergerak ke KIRI saat hover */}
                   <ArrowLeft className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:-translate-x-1" />
                   Kembali
                 </button>
 
-                {/* Tombol Lanjut / Submit (Style Baru: Blue Shadow & Scale Effect) */}
                 <button
                   type="submit"
                   disabled={isSubmitting || isLoadingLayanan}
@@ -767,13 +734,11 @@ export default function FormPengajuanLayanan() {
                   ) : step === 3 ? (
                     <>
                       Kirim Pengajuan
-                      {/* [ANIMASI] Icon Send bergerak serong kanan atas */}
                       <Send className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
                     </>
                   ) : (
                     <>
                       Lanjut
-                      {/* [ANIMASI] Icon Panah bergerak ke kanan */}
                       <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
                     </>
                   )}

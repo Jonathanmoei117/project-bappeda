@@ -2,26 +2,18 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import toast, { Toaster } from "react-hot-toast";
+import { Toaster } from "react-hot-toast"; // Hapus toast yg tidak dipakai
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Check,
-  CalendarDays,
-  User,
-  Building,
-  Hash,
-  Type,
   X,
   ArrowLeft,
   ArrowRight,
   Send,
   UploadCloud,
-  FileText,
   Image as ImageIcon,
-  Eye,
   FileIcon,
-  House, // [BARU] Tambah import House
+  House,
 } from "lucide-react";
 import {
   Card,
@@ -29,11 +21,10 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-} from "@/app/ui/card"; 
+} from "@/app/ui/card";
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification } from "@/app/ui/Alert";
 
-// [BARU] Import Breadcrumb
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -58,14 +49,15 @@ const FormField = React.forwardRef<
       children as React.ReactElement,
       {
         id: name,
-        ref: (el: HTMLInputElement | HTMLTextAreaElement) => {
+        // [FIX] Berikan tipe yang spesifik, hindari 'any'
+        ref: (el: HTMLInputElement | HTMLTextAreaElement | null) => {
           if (typeof ref === "function") {
             ref(el);
-          } else if (ref) {
-            ref.current = el;
+          } else if (ref && "current" in ref) {
+            (ref as React.MutableRefObject<HTMLInputElement | HTMLTextAreaElement | null>).current = el;
           }
         },
-      } as any
+      } as unknown as React.RefAttributes<unknown> // Type assertion yang aman untuk cloneElement
     )}
   </div>
 ));
@@ -90,6 +82,17 @@ interface UserCookie {
   id_opd: number;
 }
 
+// Interface Error Custom
+interface ApiError {
+  response?: {
+    data?: {
+      error?: string;
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
 const MAX_PDF_SIZE = 50 * 1024 * 1024; // 50 MB
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -100,7 +103,6 @@ const numberInputStyle = `
 `;
 
 export default function FormPengajuanLayanan() {
-  // State untuk Form
   const [formData, setFormData] = useState<JenisPelayananFormData>({
     id_opd: 0,
     nama_standar: "",
@@ -127,16 +129,13 @@ export default function FormPengajuanLayanan() {
   const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState("");
 
-  // Drag & Drop States
   const [dragActivePdf, setDragActivePdf] = useState(false);
   const [dragActiveImage, setDragActiveImage] = useState(false);
 
-  // Refs
   const inputRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Helpers
   const getUserIdFromCookie = (): number | null => {
     const userInfoCookie = Cookies.get("user_info");
     if (!userInfoCookie) return null;
@@ -165,7 +164,6 @@ export default function FormPengajuanLayanan() {
     }
   }, []);
 
-  // --- PREVIEW HANDLERS (NEW LOGIC - OPEN IN NEW TAB) ---
   const handlePreviewFile = (file: File | null) => {
     if (file) {
       const fileURL = URL.createObjectURL(file);
@@ -173,7 +171,6 @@ export default function FormPengajuanLayanan() {
     }
   };
 
-  // Fungsi helper untuk mendapatkan teks tombol detail
   const getDetailButtonText = (file: File | null) => {
     if (!file) return "";
     const type = file.type;
@@ -183,7 +180,6 @@ export default function FormPengajuanLayanan() {
     return "Lihat File";
   };
 
-  // --- HANDLERS DRAG & DROP ---
   const handleDragOverPdf = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragActivePdf(true);
@@ -216,7 +212,6 @@ export default function FormPengajuanLayanan() {
     }
   };
 
-  // --- COOLDOWN LOGIC ---
   useEffect(() => {
     const userId = getUserIdFromCookie();
     if (!userId) return;
@@ -257,7 +252,6 @@ export default function FormPengajuanLayanan() {
     return () => clearInterval(intervalId);
   }, [cooldownEndTime]);
 
-  // --- FILE HANDLERS ---
   const handlePdfFileSelect = (file: File) => {
     if (file.size > MAX_PDF_SIZE) {
       AlertNotification("Ukuran File Gagal", `Ukuran file PDF tidak boleh melebihi 50 MB.`, "error", 3000, false);
@@ -302,7 +296,6 @@ export default function FormPengajuanLayanan() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // --- WIZARD LOGIC ---
   const [step, setStep] = useState(1);
   const nextStep = () => setStep((s) => Math.min(s + 1, 4));
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
@@ -317,7 +310,6 @@ export default function FormPengajuanLayanan() {
 
     setIsSubmitting(true);
 
-    // Validasi Field Wajib
     const requiredFields: { key: keyof JenisPelayananFormData; label: string }[] = [
       { key: "nama_standar", label: "Nama Standar" },
       { key: "dasar_hukum", label: "Dasar Hukum" },
@@ -338,9 +330,9 @@ export default function FormPengajuanLayanan() {
       const value = formData[field.key];
       if (!value || String(value).trim() === "") {
         AlertNotification("Validasi Gagal", `Kolom "${field.label}" wajib diisi!`, "warning", 3000, false);
-        if(inputRefs.current[field.key]) {
-             inputRefs.current[field.key]?.focus();
-        }
+        const ref = inputRefs.current[field.key as string];
+        if (ref) ref.focus();
+        
         setIsSubmitting(false);
         return;
       }
@@ -381,7 +373,6 @@ export default function FormPengajuanLayanan() {
       await axios.post(`${apiUrl}/standar-pelayanan`, submissionData, { withCredentials: true });
       AlertNotification("Berhasil Disimpan", "Data pelayanan telah tersimpan.", "success", 2000, false);
       
-      // Reset Form
       setFormData({
         id_opd: formData.id_opd,
         nama_standar: "",
@@ -413,8 +404,10 @@ export default function FormPengajuanLayanan() {
         localStorage.setItem(dynamicKey, String(endTime));
         setCooldownEndTime(endTime);
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || err.response?.data?.message || err.message;
+    } catch (err) { 
+      // [FIX] Type Assertion untuk Error
+      const error = err as ApiError;
+      const errorMessage = error.response?.data?.error || error.message || "Terjadi kesalahan koneksi server.";
       AlertNotification("Gagal Menyimpan", `Gagal menyimpan data: ${errorMessage}`, "error", 4000, false);
     } finally {
       setIsSubmitting(false);
@@ -426,7 +419,6 @@ export default function FormPengajuanLayanan() {
       <style>{numberInputStyle}</style>
       <Toaster />
 
-      {/* === [BARU] BREADCRUMB === */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -500,8 +492,6 @@ export default function FormPengajuanLayanan() {
                   exit={{ opacity: 0, x: -50 }}
                   transition={{ duration: 0.3 }}
                 >
-                  
-                  {/* === KOTAK 1: INFORMASI DASAR === */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
@@ -594,7 +584,6 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === KOTAK 2: DETAIL PELAKSANA === */}
                   {step === 2 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
@@ -657,7 +646,6 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === KOTAK 3: JAMINAN & EVALUASI === */}
                   {step === 3 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
@@ -720,22 +708,18 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === KOTAK 4: LAMPIRAN WAJIB === */}
                   {step === 4 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
                         Lampiran Wajib
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        
-                        {/* === 1. UPLOAD PDF === */}
                         <div className="space-y-2">
                           <label className="text-sm font-semibold text-[#24364B]">
                             15. Sistem, Mekanisme, dan Prosedur (Wajib PDF) <span className="text-red-500">*</span>
                           </label>
                           
                           {selectedPdfFiles.length === 0 ? (
-                            // STATE KOSONG
                             <div
                               onDragOver={handleDragOverPdf}
                               onDragLeave={handleDragLeavePdf}
@@ -762,7 +746,6 @@ export default function FormPengajuanLayanan() {
                               />
                             </div>
                           ) : (
-                            // STATE TERISI
                             <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 h-20">
                               <div className="flex items-center space-x-3 overflow-hidden">
                                 <div className="p-2 bg-red-100 rounded-lg flex-shrink-0">
@@ -778,13 +761,11 @@ export default function FormPengajuanLayanan() {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1">
-                                {/* TOMBOL DETAIL PDF (NEW TAB) */}
                                 <button
                                   type="button"
-                                  onClick={() => handlePreviewFile(selectedPdfFiles[0])} // BUKA TAB BARU
+                                  onClick={() => handlePreviewFile(selectedPdfFiles[0])}
                                   className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
-                                  {/* <Eye className="w-3 h-3" /> */}
                                   {getDetailButtonText(selectedPdfFiles[0])}
                                 </button>
                                 <button
@@ -800,14 +781,12 @@ export default function FormPengajuanLayanan() {
                           )}
                         </div>
 
-                        {/* === 2. UPLOAD GAMBAR === */}
                         <div className="space-y-2">
                           <label className="text-sm font-semibold text-[#24364B]">
                             16. Gambar Alur (Wajib Gambar) <span className="text-red-500">*</span>
                           </label>
 
                           {!selectedImageFile ? (
-                            // STATE KOSONG
                             <div
                               onDragOver={handleDragOverImage}
                               onDragLeave={handleDragLeaveImage}
@@ -834,7 +813,6 @@ export default function FormPengajuanLayanan() {
                               />
                             </div>
                           ) : (
-                            // STATE TERISI
                             <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50 h-20">
                               <div className="flex items-center space-x-3 overflow-hidden">
                                 <div className="p-2 bg-blue-100 rounded-lg flex-shrink-0">
@@ -850,10 +828,9 @@ export default function FormPengajuanLayanan() {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1">
-                                {/* TOMBOL DETAIL GAMBAR (NEW TAB) */}
                                 <button
                                   type="button"
-                                  onClick={() => handlePreviewFile(selectedImageFile)} // BUKA TAB BARU
+                                  onClick={() => handlePreviewFile(selectedImageFile)}
                                   className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
                                   {getDetailButtonText(selectedImageFile)}
@@ -877,9 +854,7 @@ export default function FormPengajuanLayanan() {
                 </motion.div>
               </AnimatePresence>
 
-              {/* === NAVIGASI STEPPER === */}
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                {/* Tombol Kembali */}
                 <button
                   type="button"
                   onClick={prevStep}
@@ -892,7 +867,6 @@ export default function FormPengajuanLayanan() {
                 </button>
 
                 <div className="flex gap-3">
-                  {/* Tombol Lanjut */}
                   {step < 4 && (
                     <button
                       type="button"
@@ -904,7 +878,6 @@ export default function FormPengajuanLayanan() {
                     </button>
                   )}
 
-                  {/* Tombol Simpan */}
                   {step === 4 && (
                     <button
                       type="submit"

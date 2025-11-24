@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
+import Image from "next/image"; // [FIX] Import Next Image
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
@@ -15,13 +16,11 @@ import {
   ChevronDown,
   FileText,
   User,
-  Calendar,
-  Building,
   Download,
   House,
   FileInput,
 } from "lucide-react";
-import { FormPengajuan } from "@/types/layanan"; // Pastikan tipe ini ada
+import { FormPengajuan } from "@/types/layanan"; 
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import {
@@ -34,7 +33,7 @@ import {
 } from "@/app/ui/breadcrumb";
 
 // =======================================================
-// --- KOMPONEN UI BANTUAN (Sama persis dengan Laporan) ---
+// --- KOMPONEN UI BANTUAN ---
 // =======================================================
 
 const DetailItem = ({
@@ -133,7 +132,7 @@ const getStatusColor = (status: string | null) => {
       return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
     case "Diproses":
       return "bg-gradient-to-r from-[#0052D4] to-[#4364F7] text-white border-none";
-    default: // Baru
+    default: 
       return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
   }
 };
@@ -165,16 +164,12 @@ export default function DetailPengajuanPage({
       }
 
       try {
-        const response = await axios.get<{ data: FormPengajuan }>( // Backend mengembalikan single object jika getByID? Atau sesuaikan
+        // [FIX] Type assertion yang aman
+        const response = await axios.get<FormPengajuan>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
         );
-        
-        // Penyesuaian jika responsenya {data: {...}} atau langsung {...}
-        // Sesuai cruds.go: c.JSON(http.StatusOK, form) -> Langsung object form
-        // Tapi kalau axios genericnya salah, kita cast 'any' dulu biar aman
-        const responseData = response.data as any;
-        setData(responseData);
+        setData(response.data);
 
       } catch (error) {
         console.error("Gagal mengambil detail:", error);
@@ -190,28 +185,45 @@ export default function DetailPengajuanPage({
 
   // --- LOGIC RENDER FILE (PDF/IMAGE) ---
   const renderFileContent = () => {
-    if (!data?.dokumen_pengajuan_path) // Sesuai struct backend
+    if (!data?.dokumen_pengajuan_path) 
       return (
         <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
           Tidak ada dokumen surat permohonan yang diunggah.
         </p>
       );
 
+    const BASE_URL_BACKEND = "http://localhost:8080";
     const rawPath = data.dokumen_pengajuan_path;
-    const fileName = rawPath.split("/").pop() || "dokumen.pdf";
-    const fileUrl = `${apiUrl}/uploads/${fileName}`;
-    
+    let fileUrl = "";
+
+    if (rawPath.startsWith("http")) {
+        fileUrl = rawPath;
+    } else {
+        const cleanPath = rawPath.replace(/^\\+|\\+$/g, '').replace(/^\/+|\/+$/g, '');
+        if (cleanPath.startsWith("uploads")) {
+             fileUrl = `${BASE_URL_BACKEND}/${cleanPath}`;
+        } else {
+             fileUrl = `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
+        }
+    }
+
+    const fileName = fileUrl.split("/").pop() || "dokumen.pdf";
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
 
     if (isImage)
       return (
         <div className="flex justify-center items-center w-full col-span-2">
-          <img
-            src={fileUrl}
-            alt={fileName}
-            className="w-full h-auto max-h-[80vh] object-contain rounded-2xl shadow-2xl border border-gray-200"
-          />
+          {/* [FIX] Gunakan Next Image */}
+          <div className="relative w-full h-[50vh] md:h-[80vh]">
+            <Image
+                src={fileUrl}
+                alt={fileName}
+                fill
+                className="object-contain rounded-2xl shadow-2xl border border-gray-200"
+                unoptimized // Penting untuk load dari localhost backend
+            />
+          </div>
         </div>
       );
 
@@ -253,10 +265,6 @@ export default function DetailPengajuanPage({
     );
   };
 
-  // =======================================================
-  // --- RENDER UI ---
-  // =======================================================
-
   if (isLoading || !minTimeElapsed || !data) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-white">
@@ -272,7 +280,7 @@ export default function DetailPengajuanPage({
     <div className="p-2 min-h-screen">
       <Toaster position="top-center" />
 
-      {/* Breadcrumb (Besar) */}
+      {/* Breadcrumb */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -315,7 +323,7 @@ export default function DetailPengajuanPage({
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", duration: 0.6 }}
       >
-        {/* Header / Judul */}
+        {/* Header */}
         <div className="text-center space-y-3 pb-6 border-b border-gray-100">
           <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight capitalize">
             {data.judul_pengajuan}
@@ -353,27 +361,22 @@ export default function DetailPengajuanPage({
         {/* Accordion Sections */}
         <div className="space-y-6">
           
-          {/* === BAGIAN 1: DETAIL LAYANAN (Sesuai Form Langkah 1) === */}
+          {/* Detail Layanan */}
           <AccordionSection
             title="Detail Layanan"
             icon={<FileText />}
             defaultOpen
           >
-            {/* 1. Layanan OPD Tujuan */}
             <DetailItem 
                label="1. Layanan OPD Tujuan" 
                value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
                fullWidth 
             />
-            
-            {/* 2. Judul Kegiatan */}
             <DetailItem 
                label="2. Judul Kegiatan" 
                value={data.judul_pengajuan} 
                fullWidth 
             />
-            
-            {/* 3. Deskripsi */}
             <DetailItem 
                label="3. Deskripsi / Keperluan" 
                value={data.deskripsi_singkat} 
@@ -381,24 +384,13 @@ export default function DetailPengajuanPage({
             />
           </AccordionSection>
 
-          {/* === BAGIAN 2: IDENTITAS PEMOHON & WAKTU (Sesuai Form Langkah 2) === */}
+          {/* Identitas Pemohon */}
           <AccordionSection title="Identitas Pemohon & Waktu" icon={<User />}>
-             {/* 4. Tanggal Mulai */}
              <DetailItem label="4. Tanggal Mulai" value={formatDate(data.periode_mulai)} />
-             
-             {/* 5. Tanggal Selesai */}
              <DetailItem label="5. Tanggal Selesai" value={formatDate(data.periode_selesai)} />
-
-             {/* 6. Nama Lengkap */}
              <DetailItem label="6. Nama Lengkap Pemohon" value={data.nama_pemohon_lengkap} />
-
-             {/* 7. Instansi */}
              <DetailItem label="7. Instansi / OPD Pemohon" value={data.instansi_pemohon} />
-
-             {/* 8. NIK */}
              <DetailItem label="8. NIK Pemohon" value={data.nik_pemohon} />
-             
-             {/* Data Tambahan (Kontak) - Opsional, ditampilkan jika ada di database */}
              {data.nomor_hp_pemohon && (
                 <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />
              )}
@@ -407,7 +399,7 @@ export default function DetailPengajuanPage({
              )}
           </AccordionSection>
 
-          {/* === BAGIAN 3: BERKAS PENDUKUNG (Sesuai Form Langkah 3) === */}
+          {/* Berkas Pendukung */}
           <AccordionSection
             title="Berkas Pendukung"
             icon={<FileInput />}

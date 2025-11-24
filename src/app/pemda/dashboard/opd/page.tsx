@@ -14,7 +14,7 @@ import {
 import { usePathname } from "next/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/app/ui/breadcrumb";
 import Modal from "@/components/modal/modal";
-import { AlertNotification } from "@/app/ui/Alert"; // Pastikan path import alert benar
+import { AlertNotification } from "@/app/ui/Alert";
 import { useLayananStore } from "@/types/layananStore";
 import Search from "@/components/search/search";
 
@@ -32,7 +32,6 @@ export default function OPDPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const { triggerRefresh } = useLayananStore();
-
 
   const filteredOPDData = opdData.filter(opd =>
     opd.nama_opd.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -84,9 +83,6 @@ export default function OPDPage() {
         throw new Error("Gagal mengupdate data OPD");
       }
 
-      const result = await response.json();
-      console.log("Update success:", result);
-
       // Update data di state
       setOpdData(prev =>
         prev.map(opd =>
@@ -97,9 +93,7 @@ export default function OPDPage() {
       );
 
       closeModal();
-
       triggerRefresh();
-
       AlertNotification("Berhasil!", "Data OPD berhasil diupdate", "success", 1000);
 
     } catch (error) {
@@ -111,90 +105,57 @@ export default function OPDPage() {
   };
 
   const handleTambahOPD = async () => {
-  // Validasi field required
-  if (!formData.nama_opd?.trim()) {
-    AlertNotification(
-      "Gagal!",
-      "Nama OPD belum diisi",
-      "error",
-      3000
-    );
-    return;
-  }
-
-  if (!formData.alamat_opd?.trim()) {
-    AlertNotification(
-      "Gagal!",
-      "Alamat OPD belum diisi",
-      "error",
-      3000
-    );
-    return;
-  }
-
-  setIsSubmitting(true);
-  try {
-    const response = await fetch(`${apiUrl}/opd`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(formData),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      if (response.status === 409) {
-        AlertNotification(
-          "Gagal!",
-          errorData.error || "Nama OPD ini sudah terdaftar.",
-          "error",
-          3000
-        );
-      } else {
-        AlertNotification(
-          "Gagal!",
-          errorData.error || "Terjadi kesalahan di server.",
-          "error",
-          3000
-        );
-      }
+    // Validasi field required
+    if (!formData.nama_opd?.trim()) {
+      AlertNotification("Gagal!", "Nama OPD belum diisi", "error", 3000);
       return;
     }
 
-    const result = await response.json();
-    console.log("Create success:", result);
+    if (!formData.alamat_opd?.trim()) {
+      AlertNotification("Gagal!", "Alamat OPD belum diisi", "error", 3000);
+      return;
+    }
 
-    // Tambah data baru ke state
-    setOpdData(prev => [result, ...prev]);
-    triggerRefresh();
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${apiUrl}/opd`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(formData),
+      });
 
-    // Show success alert first
-    AlertNotification(
-      "Berhasil!", 
-      "Data OPD berhasil ditambahkan", 
-      "success", 
-      100
-    );
+      if (!response.ok) {
+        const errorData = await response.json();
+        if (response.status === 409) {
+          AlertNotification("Gagal!", errorData.error || "Nama OPD ini sudah terdaftar.", "error", 3000);
+        } else {
+          AlertNotification("Gagal!", errorData.error || "Terjadi kesalahan di server.", "error", 3000);
+        }
+        return;
+      }
 
-    // Then close modal after 1 second
-    setTimeout(() => {
-      closeModal();
-    }, 100);
+      const result = await response.json();
 
-  } catch (error) {
-    console.error("Error creating OPD:", error);
-    AlertNotification(
-      "Gagal!", 
-      "Gagal menambahkan data OPD", 
-      "error", 
-      300
-    );
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+      // Tambah data baru ke state
+      setOpdData(prev => [result, ...prev]);
+      triggerRefresh();
+
+      AlertNotification("Berhasil!", "Data OPD berhasil ditambahkan", "success", 1000);
+
+      setTimeout(() => {
+        closeModal();
+      }, 100);
+
+    } catch (error) {
+      console.error("Error creating OPD:", error);
+      AlertNotification("Gagal!", "Gagal menambahkan data OPD", "error", 3000);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
 
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -202,12 +163,10 @@ export default function OPDPage() {
   const currentItems = filteredOPDData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredOPDData.length / itemsPerPage);
 
-  // Handler untuk ganti page
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
 
-  // Reset ke page 1 ketika search berubah
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
@@ -265,28 +224,25 @@ export default function OPDPage() {
           { credentials: "include" }
         );
 
-        console.log("Response status:", response.status);
         if (!response.ok) throw new Error("Gagal mengambil data OPD");
 
+        // [FIX] Type assertion agar tidak 'any'
         const result = await response.json();
-        console.log("API Response:", result);
+        let finalData: OPD[] = [];
 
-        let data = result;
-
-        if (result.data) {
-          data = result.data;
-        } else if (result.opd) {
-          data = result.opd;
-        } else if (Array.isArray(result)) {
-          data = result;
+        // Cek struktur response
+        if (Array.isArray(result)) {
+          finalData = result;
+        } else if (result && Array.isArray(result.data)) {
+          finalData = result.data;
+        } else if (result && Array.isArray(result.opd)) {
+          finalData = result.opd;
         }
 
-        // ✅ SORTING BERDASARKAN created_at DESCENDING (data terbaru di atas)
-        const sortedData = (data || []).sort((a: OPD, b: OPD) =>
+        const sortedData = finalData.sort((a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
 
-        console.log("Processed and sorted data:", sortedData);
         setOpdData(sortedData);
 
       } catch (error) {
@@ -302,7 +258,7 @@ export default function OPDPage() {
 
   return (
     <div className="p-2">
-      {/* BREADCRUMB dengan icon house */}
+      {/* BREADCRUMB */}
       <div className="mb-6 -mt-2">
         <Breadcrumb>
           <BreadcrumbList>
@@ -322,7 +278,7 @@ export default function OPDPage() {
         </Breadcrumb>
       </div>
 
-      {/* HEADER DI ATAS CARD */}
+      {/* HEADER */}
       <div className="text-center mb-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
           Data OPD (Organisasi Perangkat Daerah)
@@ -337,17 +293,14 @@ export default function OPDPage() {
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
-              {/* SEARCH DI SISI KIRI */}
               <div className="flex-1 max-w-md">
-                {/* Ganti dengan komponen Search Anda */}
                 <Search
                   placeholder="Cari OPD..."
-                  value={searchQuery} // Tambah state untuk search
-                  onChange={(e) => setSearchQuery(e.target.value)} // Tambah handler untuk search
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
 
-              {/* TOMBOL TAMBAH DI SISI KANAN */}
               <Button
                 onClick={() => openModal(null, "tambah")}
                 className="px-4 py-2 text-sm font-semibold rounded-md bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-600 hover:to-cyan-500 text-white border transition-all shadow-sm flex items-center gap-2"
@@ -360,7 +313,7 @@ export default function OPDPage() {
 
           <CardContent>
             <Table
-              data={currentItems} // Gunakan currentItems bukan filteredOPDData
+              data={currentItems}
               columns={columns}
               isLoading={isLoading}
               emptyMessage={
@@ -368,7 +321,6 @@ export default function OPDPage() {
                   ? `Tidak ditemukan OPD dengan kata kunci "${searchQuery}"`
                   : "Tidak ada data OPD."
               }
-              // Tambahkan props pagination
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}
@@ -382,7 +334,7 @@ export default function OPDPage() {
       <Modal
         isOpen={modalType === "detail" && selectedOPD !== null}
         onClose={closeModal}
-        closeOnOverlayClick={false} // Tambahkan ini
+        closeOnOverlayClick={false}
         closeOnEsc={false} 
         title="Detail OPD"
       >
@@ -421,7 +373,7 @@ export default function OPDPage() {
         isOpen={modalType === "edit" && selectedOPD !== null}
         onClose={closeModal}
         title="Edit OPD"
-        closeOnOverlayClick={false} // Tambahkan ini
+        closeOnOverlayClick={false}
         closeOnEsc={false} 
       >
         {selectedOPD && (
@@ -475,8 +427,8 @@ export default function OPDPage() {
         isOpen={modalType === "tambah"}
         onClose={closeModal}
         title="Tambah OPD Baru"
-        closeOnOverlayClick={false} // Tambahkan ini
-        closeOnEsc={false} // Tambahkan ini
+        closeOnOverlayClick={false}
+        closeOnEsc={false}
       >
         <div className="space-y-4">
           <div>
@@ -513,14 +465,14 @@ export default function OPDPage() {
             >
               Batal
             </Button>
-            <button
+            {/* [FIX] Ganti tag button HTML biasa dengan Button UI Component agar konsisten */}
+            <Button
               onClick={handleTambahOPD}
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-semibold rounded-md bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-600 hover:to-cyan-500 text-white border transition-all shadow-sm flex items-center gap-2"
-              suppressHydrationWarning
             >
               {isSubmitting ? "Menambahkan..." : "Tambah OPD"}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

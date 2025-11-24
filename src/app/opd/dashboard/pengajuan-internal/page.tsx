@@ -4,19 +4,15 @@ import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { motion } from "framer-motion";
-import { useRouter } from "next/navigation"; 
-import { useLayananStore } from "@/types/layananStore"; // [BARU] Import Store
+import { useRouter } from "next/navigation";
+import { useLayananStore } from "@/types/layananStore";
 
 import {
-  Eye,
-  Edit,
   Trash2,
   Clock,
   CheckCircle,
-  AlertCircle,
   FileText,
   Search,
-  ChevronDown,
   House,
   XCircle,
 } from "lucide-react";
@@ -25,16 +21,9 @@ import {
 import {
   Card,
   CardContent,
-} from "@/app/ui/card"; 
+} from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import { Input } from "@/app/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/app/ui/dropdown-menu";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -62,7 +51,7 @@ type StatusFilter = "Baru" | "Diproses" | "Selesai" | "Ditolak" | null;
 
 const formatStatus = (status: string | null) => {
   const label = status || "Baru";
-  let baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-2 border transition-colors duration-200 ";
+  const baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-2 border transition-colors duration-200 ";
 
   switch (label) {
     case "Selesai":
@@ -92,26 +81,6 @@ const formatStatus = (status: string | null) => {
   }
 };
 
-const getFilterLabel = (status: StatusFilter) => {
-  switch (status) {
-    case "Selesai": return "Selesai";
-    case "Ditolak": return "Ditolak";
-    case "Diproses": return "Diproses";
-    case "Baru": return "Baru";
-    default: return "Semua Status";
-  }
-};
-
-const getStatusColorText = (filterKey: StatusFilter): string => {
-  switch (filterKey) {
-    case "Baru": return "text-blue-600";
-    case "Diproses": return "text-amber-600";
-    case "Selesai": return "text-emerald-600";
-    case "Ditolak": return "text-red-600";
-    default: return "text-gray-600";
-  }
-};
-
 const getIdOpdFromCookie = (): number | null => {
   const userInfoCookie = Cookies.get("user_info");
   if (!userInfoCookie) return null;
@@ -128,18 +97,17 @@ const getIdOpdFromCookie = (): number | null => {
 // === MAIN COMPONENT ===
 // =======================================================
 export default function PengajuanInternalPage() {
-  
   // === STATE & STORE ===
-  // [BARU] Mengambil state dari Store
-  const { isTableVisible, selectedYear } = useLayananStore(); 
-  
+  const { isTableVisible, selectedYear } = useLayananStore();
+
   const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
+  
+  const filterStatus: StatusFilter = null; 
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(5); 
+  const [itemsPerPage] = useState(5);
 
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
@@ -155,8 +123,7 @@ export default function PengajuanInternalPage() {
 
     const fetchData = async () => {
       setIsLoading(true);
-      
-      // [BARU] Logic: Jika tabel belum diaktifkan atau tahun belum dipilih, jangan fetch
+
       if (!isTableVisible || !selectedYear) {
         setDataPengajuan([]);
         setIsLoading(false);
@@ -164,28 +131,42 @@ export default function PengajuanInternalPage() {
       }
 
       try {
-        // Beri delay sedikit untuk efek UI loading (opsional)
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, 500));
 
         const response = await axios.get<FormPengajuan[]>(
           `${apiUrl}/pengajuan?id_opd=${currentIdOpd}`,
           { withCredentials: true }
         );
-        
-        // [BARU] Filter data berdasarkan TAHUN yang dipilih di Store
-        const yearFiltered = response.data.filter(item => {
-             const itemYear = new Date(item.created_at).getFullYear();
-             return itemYear === selectedYear;
+
+        const yearFiltered = response.data.filter((item) => {
+          const itemYear = new Date(item.created_at).getFullYear();
+          return itemYear === selectedYear;
         });
 
-        const sortedData = yearFiltered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        const sortedData = yearFiltered.sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
         setDataPengajuan(sortedData);
-
-      } catch (err: any) {
+      } catch (err) { 
         console.error("Gagal mengambil data:", err);
-        const errorDetail = err.response?.data?.error || "Terjadi kesalahan pada server.";
-        if (err.response?.status !== 404) {
-           AlertNotification("Gagal Memuat Data", errorDetail, "error");
+        
+        let errorDetail = "Terjadi kesalahan pada server.";
+        let is404 = false;
+
+        // [FIX] Casting Manual Aman (Tanpa isAxiosError)
+        // Kita definisikan struktur error secara manual
+        const error = err as { response?: { data?: { error?: string }; status?: number } };
+
+        if (error.response?.data?.error) {
+            errorDetail = error.response.data.error;
+        }
+        
+        if (error.response?.status === 404) {
+            is404 = true;
+        }
+
+        if (!is404) {
+          AlertNotification("Gagal Memuat Data", errorDetail, "error");
         }
         setDataPengajuan([]);
       } finally {
@@ -194,22 +175,25 @@ export default function PengajuanInternalPage() {
     };
 
     fetchData();
-  }, [apiUrl, isTableVisible, selectedYear]); // [BARU] Tambahkan dependency store
+  }, [apiUrl, isTableVisible, selectedYear]);
 
   // === FILTER LOGIC (Search & Status) ===
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
 
     if (filterStatus) {
-      result = result.filter(item => (item.status_proses || "Baru") === filterStatus);
+      result = result.filter(
+        (item) => (item.status_proses || "Baru") === filterStatus
+      );
     }
 
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
-      result = result.filter(item =>
-        item.judul_pengajuan?.toLowerCase().includes(lowerQuery) ||
-        item.nama_pemohon_lengkap?.toLowerCase().includes(lowerQuery) ||
-        item.instansi_pemohon?.toLowerCase().includes(lowerQuery)
+      result = result.filter(
+        (item) =>
+          item.judul_pengajuan?.toLowerCase().includes(lowerQuery) ||
+          item.nama_pemohon_lengkap?.toLowerCase().includes(lowerQuery) ||
+          item.instansi_pemohon?.toLowerCase().includes(lowerQuery)
       );
     }
     return result;
@@ -224,24 +208,19 @@ export default function PengajuanInternalPage() {
     setCurrentPage(page);
   };
 
-  // === [BARU] LOGIKA EMPTY MESSAGE 3 KONDISI ===
-  // 1. Jika search aktif tapi hasil 0
-  // 2. Jika tabel belum diaktifkan
-  // 3. Jika tabel aktif tapi data kosong
+  // === LOGIKA EMPTY MESSAGE 3 KONDISI ===
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
-        return `Tidak ditemukan data dengan kata kunci "${searchQuery}".`;
+      return `Tidak ditemukan data dengan kata kunci "${searchQuery}".`;
     }
     if (!isTableVisible) {
-        // Pesan khusus OPD (biasanya OPD user tidak pilih OPD, cuma pilih Tahun)
-        return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
+      return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
     }
     if (filterStatus && filteredData.length === 0) {
-        return `Tidak ada data dengan status "${filterStatus}".`;
+      return `Tidak ada data dengan status "${filterStatus}".`;
     }
     return "Belum ada pengajuan layanan yang masuk pada periode ini.";
   }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
-
 
   // === HANDLERS ===
   const handleDetail = (item: FormPengajuan) => {
@@ -249,21 +228,24 @@ export default function PengajuanInternalPage() {
   };
 
   const handleDelete = async (id: number) => {
-    const result = await AlertQuestion("Konfirmasi Hapus", "Yakin ingin menghapus pengajuan ini?", "warning", "Ya, Hapus!", "Batal");
+    const result = await AlertQuestion(
+      "Konfirmasi Hapus",
+      "Yakin ingin menghapus pengajuan ini?",
+      "warning",
+      "Ya, Hapus!",
+      "Batal"
+    );
     if (result.isConfirmed) {
-       AlertNotification("Simulasi", "Data dihapus dari tampilan (Simulasi).", "success");
-       setDataPengajuan((prev) => prev.filter(item => item.id_form_pengajuan !== id));
+      AlertNotification(
+        "Simulasi",
+        "Data dihapus dari tampilan (Simulasi).",
+        "success"
+      );
+      setDataPengajuan((prev) =>
+        prev.filter((item) => item.id_form_pengajuan !== id)
+      );
     }
   };
-
-  // === FILTER OPTIONS (Untuk Dropdown) ===
-  const filterOptions = [
-    { key: null as StatusFilter, label: "Semua Status", count: dataPengajuan.length },
-    { key: "Baru" as StatusFilter, label: "Baru", count: dataPengajuan.filter(item => (item.status_proses || "Baru") === "Baru").length },
-    { key: "Diproses" as StatusFilter, label: "Diproses", count: dataPengajuan.filter(item => item.status_proses === "Diproses").length },
-    { key: "Selesai" as StatusFilter, label: "Selesai", count: dataPengajuan.filter(item => item.status_proses === "Selesai").length },
-    { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataPengajuan.filter(item => item.status_proses === "Ditolak").length },
-  ];
 
   // === DEFINISI KOLOM TABEL ===
   const columns: Columns<FormPengajuan>[] = [
@@ -273,7 +255,7 @@ export default function PengajuanInternalPage() {
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-center">
           <span className="font-medium text-gray-700">
-             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
+            {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
         </div>
       ),
@@ -283,75 +265,83 @@ export default function PengajuanInternalPage() {
       label: "JUDUL PENGAJUAN",
       render: (data) => (
         <span className="font-bold text-gray-800 text-sm leading-tight">
-            {data.judul_pengajuan}
+          {data.judul_pengajuan}
         </span>
-      )
+      ),
     },
     {
       fieldId: "nama_pemohon_lengkap",
       label: "PEMOHON",
       render: (data) => (
         <div className="flex flex-col gap-0.5">
-             <div className="text-sm font-medium text-gray-700">
-                 {data.nama_pemohon_lengkap}
-             </div>
-             {data.instansi_pemohon && (
-                <span className="text-xs text-gray-500">
-                    {data.instansi_pemohon}
-                </span>
-             )}
+          <div className="text-sm font-medium text-gray-700">
+            {data.nama_pemohon_lengkap}
+          </div>
+          {data.instansi_pemohon && (
+            <span className="text-xs text-gray-500">
+              {data.instansi_pemohon}
+            </span>
+          )}
         </div>
-      )
+      ),
     },
     {
-        fieldId: "jenis_pelayanan", 
-        label: "LAYANAN TUJUAN",
-        render: (data) => (
-          <span className="text-sm text-black">
-              {data.jenis_pelayanan?.nama_standar || '-'}
-          </span>
-        )
+      fieldId: "jenis_pelayanan",
+      label: "LAYANAN TUJUAN",
+      render: (data) => (
+        <span className="text-sm text-black">
+          {data.jenis_pelayanan?.nama_standar || "-"}
+        </span>
+      ),
     },
     {
       fieldId: "status_proses",
       label: "STATUS",
-      render: (data) => <div>{formatStatus(data.status_proses)}</div>
+      render: (data) => <div>{formatStatus(data.status_proses)}</div>,
     },
     {
       fieldId: "aksi",
       label: "AKSI",
       render: (data) => (
         <div className="flex items-center gap-2">
-            <Button 
-                onClick={(e) => { e.stopPropagation(); handleDetail(data); }}
-                className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
-            >
-                <FileText className="w-4 h-4" />
-                Detail
-            </Button>
+          <Button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDetail(data);
+            }}
+            className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
+          >
+            <FileText className="w-4 h-4" />
+            Detail
+          </Button>
 
-             <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-9 w-9 text-gray-400 hover:text-red-600 hover:bg-red-50"
-                onClick={(e) => { e.stopPropagation(); handleDelete(data.id_form_pengajuan); }}
-            >
-                <Trash2 className="w-4 h-4" />
-            </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 text-gray-400 hover:text-red-600 hover:bg-red-50"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDelete(data.id_form_pengajuan);
+            }}
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
         </div>
-      )
+      ),
     },
   ];
 
   return (
     <div className="p-2 min-h-screen w-full">
-        
       {/* BREADCRUMB */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+              <BreadcrumbLink
+                href="/opd/dashboard"
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
+              >
                 <House className="w-5 h-5" /> Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -368,10 +358,11 @@ export default function PengajuanInternalPage() {
       {/* JUDUL & DESKRIPSI */}
       <div className="text-center mb-8 space-y-2">
         <h1 className="text-3xl font-bold text-gray-900">
-            Daftar Pengajuan Masuk
+          Daftar Pengajuan Masuk
         </h1>
         <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-            Berikut adalah daftar semua permohonan layanan masyarakat berdasarkan OPD dan tahun yang dipilih.
+          Berikut adalah daftar semua permohonan layanan masyarakat berdasarkan
+          OPD dan tahun yang dipilih.
         </p>
       </div>
 
@@ -382,46 +373,39 @@ export default function PengajuanInternalPage() {
         transition={{ duration: 0.5 }}
       >
         <Card className="border border-gray-200 shadow-sm bg-white rounded-xl overflow-hidden">
-            <CardContent className="p-6">
-                
-                {/* TOOLBAR: SEARCH */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
-                    
-                    {/* Search Input (Disabled jika tabel belum aktif) */}
-                    <div className="relative w-full sm:w-[280px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                        <Input
-                            type="text"
-                            placeholder="Cari pengajuan..."
-                            className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            disabled={!isTableVisible}
-                        />
-                    </div>
+          <CardContent className="p-6">
+            {/* TOOLBAR: SEARCH */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
+              {/* Search Input */}
+              <div className="relative w-full sm:w-[280px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  type="text"
+                  placeholder="Cari pengajuan..."
+                  className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  disabled={!isTableVisible}
+                />
+              </div>
+            </div>
 
-                    {/* Filter Dropdown (Optional - bisa ditaruh di sini) */}
-                </div>
-
-                {/* TABEL DATA DENGAN KONDISI EMPTY MESSAGE */}
-                <div className="rounded-lg border border-gray-100 overflow-hidden">
-                    <Table<FormPengajuan>
-                        data={currentItems}
-                        columns={columns}
-                        isLoading={isLoading}
-                        // [BARU] Implementasi Empty Message Dinamis
-                        emptyMessage={emptyMessage}
-                        onRowClick={handleDetail}
-                        
-                        // Props Pagination
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onPageChange={handlePageChange}
-                        itemsPerPage={itemsPerPage}
-                    />
-                </div>
-                
-            </CardContent>
+            {/* TABEL DATA */}
+            <div className="rounded-lg border border-gray-100 overflow-hidden">
+              <Table<FormPengajuan>
+                data={currentItems}
+                columns={columns}
+                isLoading={isLoading}
+                emptyMessage={emptyMessage}
+                onRowClick={handleDetail}
+                // Props Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                itemsPerPage={itemsPerPage}
+              />
+            </div>
+          </CardContent>
         </Card>
       </motion.div>
     </div>

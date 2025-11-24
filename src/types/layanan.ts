@@ -125,38 +125,41 @@ export interface FormPengajuan {
   id_user_opd: number;
   id_jenis_pelayanan: number;
   id_validator_pemda: number | null;
-  id_opd: number; // Tambahan jika di backend ada field ini langsung
+  id_opd: number; 
 
-  // --- DATA PEMOHON & INSTANSI ---
-  // Perhatikan: Backend temanmu pakai 'nama_pemohon', punyamu 'nama_pemohon_lengkap'.
-  // Saya standarisasi mengikuti pola backend umum (biasanya 'nama_pemohon' atau disesuaikan field DB).
-  // Jika backendmu pakai 'nama_pemohon_lengkap', ubah kembali. Di sini saya ikuti struktur temanmu.
-  nama_pemohon: string; 
-  nip_pemohon: string | null;
+  // --- DATA PEMOHON ---
+  nama_pemohon_lengkap: string; // Sesuaikan dengan backend kamu (nama_pemohon_lengkap)
   instansi_pemohon: string;
+  nik_pemohon: string | null;
+  alamat_pemohon: string | null;
+  nomor_hp_pemohon: string | null;
+  email_pemohon: string | null;
   
   // --- DETAIL PENGAJUAN ---
-  judul_kegiatan: string; // Temanmu pakai ini, punyamu 'judul_pengajuan'. Cek backend mana yang benar.
-  deskripsi: string;      // Temanmu pakai 'deskripsi', punyamu 'deskripsi_singkat'.
+  judul_pengajuan: string; 
+  deskripsi_singkat: string;      
 
-  // --- FILE & DOKUMEN ---
-  berkas_pengajuan_path: string | null; // Temanmu pakai ini. Punyamu 'dokumen_pengajuan_path'.
+  // --- FILE & DOKUMEN (INI YANG BIKIN ERROR) ---
+  // Ganti 'berkas_pengajuan_path' menjadi 'dokumen_pengajuan_path'
+  // agar sesuai dengan apa yang dipanggil di page.tsx dan models.go
+  dokumen_pengajuan_path: string | null; 
 
   // --- WAKTU ---
   periode_mulai: string | null;
   periode_selesai: string | null;
+  is_agreed: boolean;
 
   // --- STATUS ---
   status_proses: string; 
-  status_validasi: StatusValidasi;
-  keterangan_validasi: string | null;
+  status_validasi?: StatusValidasi; // Optional karena di backend V8 kamu hapus status_validasi di tabel ini
+  keterangan_validasi?: string | null;
   
   created_at: string;
-  tanggal_validasi: string | null;
+  tanggal_validasi?: string | null;
 
   // --- DATA RELASIONAL (PRELOAD) ---
   user_opd: UserOPD;
   jenis_pelayanan: JenisPelayanan;
-  validator_pemda: UserPemda | null;
-  opd: OPD; // Tambahan relasi OPD
+  validator_pemda?: UserPemda | null;
+  opd: OPD; 
 }
