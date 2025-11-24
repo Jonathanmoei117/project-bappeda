@@ -123,6 +123,8 @@ export function NavMain({ items }: { items: NavItem[] }) {
         <SidebarMenu>
           {items.map((item) => {
             const hasSubMenu = item.items && item.items.length > 0
+            
+            // Variabel Icon ini sebelumnya tidak terpakai
             const Icon = item.icon
 
             if (hasSubMenu) {
@@ -143,7 +145,8 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   )}
                 >
                   <Link href={item.href}>
-                    {item.icon && <item.icon className="w-4 h-4" />}
+                    {/* [FIX] Gunakan variabel Icon di sini agar tidak warning */}
+                    {Icon && <Icon className="w-4 h-4" />}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>

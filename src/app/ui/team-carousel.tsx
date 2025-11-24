@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useCallback, useEffect } from 'react';
+import Image from 'next/image'; // [FIX] Import Next Image
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion, AnimatePresence, TargetAndTransition} from 'framer-motion';
+import { motion, AnimatePresence, TargetAndTransition } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 export interface TeamMember {
@@ -134,18 +135,9 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
     return 'hidden';
   };
 
-  // Explicitly type the return of getVariantStyles to match framer-motion's expectations
   const getVariantStyles = (position: string): TargetAndTransition => {
-    // FIX: Changed ease from number[] to an array of string presets or a valid CubicBezier type
-    // Using string presets for simplicity and type compatibility.
-    // If you need the exact cubic-bezier values, ensure they are compatible with framer-motion's Easing type.
-    // For custom cubic-bezier, you might need to use a type assertion like `as [number, number, number, number]`
-    // or import CubicBezier from 'framer-motion/types/value/types'.
     const transition = {
       duration: animationDuration / 1000,
-      // You can use a string preset like 'easeInOut' or a valid cubic-bezier array if framer-motion's types support it directly
-      // For the given numbers, 'easeInOut' is a close approximation or 'cubic-bezier(0.25, 0.46, 0.45, 0.94)' if framer-motion accepted it directly as string
-      // To strictly match [0.25, 0.46, 0.45, 0.94], framer-motion expects it as a CubicBezier tuple:
       ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number],
     };
 
@@ -213,7 +205,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
     }
   };
 
-  // Auto-play functionality
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (autoPlay > 0) {
@@ -250,7 +241,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
     };
   }, [autoPlay, paginate, pauseOnHover]);
 
-  // Keyboard navigation
   useEffect(() => {
     if (!keyboardNavigation) return;
 
@@ -266,7 +256,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [keyboardNavigation, paginate]);
 
-  // Touch navigation
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!touchNavigation) return;
     setTouchStart(e.targetTouches[0].clientX);
@@ -310,7 +299,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Title */}
       {title && (
         <h2
           className={cn(
@@ -329,7 +317,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
         </h2>
       )}
 
-      {/* Carousel Container */}
       <div
         className="w-full max-w-6xl relative mt-20"
         style={{
@@ -337,7 +324,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
           perspective: '1000px',
         }}
       >
-        {/* Navigation Arrows */}
         {showArrows && (
           <>
             <motion.button
@@ -357,7 +343,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
           </>
         )}
 
-        {/* Cards Track */}
         <div
           className="w-full h-full flex justify-center items-center relative"
           style={{ transformStyle: 'preserve-3d' }}
@@ -398,13 +383,17 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
                     onCardClick?.(member, index);
                   }}
                 >
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
+                  {/* [FIX] Mengganti tag <img> dengan Next Image */}
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={member.image}
+                      alt={member.name}
+                      fill
+                      className="object-cover"
+                      unoptimized // Tambahkan ini jika path gambar tidak dikonfigurasi di next.config.js
+                    />
+                  </div>
 
-                  {/* Overlay Info */}
                   {infoPosition === 'overlay' && (
                     <div
                       className="absolute bottom-0 left-0 right-0 p-4 text-center"
@@ -424,7 +413,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
         </div>
       </div>
 
-      {/* Member Info (Bottom) */}
       {infoPosition === 'bottom' && members[currentIndex] && (
         <motion.div
           key={members[currentIndex].id + "-info"}
@@ -458,7 +446,6 @@ export const TeamCarousel: React.FC<TeamCarouselProps> = ({
         </motion.div>
       )}
 
-      {/* Dots Indicator */}
       {showDots && (
         <div className="flex justify-center gap-3 mt-15 ">
           {members.map((_, index) => (

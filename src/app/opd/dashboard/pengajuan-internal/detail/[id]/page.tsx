@@ -4,12 +4,11 @@ import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
-import Image from "next/image"; // [FIX] Import Next Image
+import Image from "next/image"; 
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
 import {
-  AlertCircle,
   CheckCircle,
   Clock,
   ArrowLeft,
@@ -19,6 +18,7 @@ import {
   Download,
   House,
   FileInput,
+  AlertCircle, 
 } from "lucide-react";
 import { FormPengajuan } from "@/types/layanan"; 
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
@@ -119,7 +119,7 @@ const formatDate = (dateString?: string | null): string => {
       month: "long",
       year: "numeric",
     });
-  } catch (error) {
+  } catch {
     return "-";
   }
 };
@@ -164,7 +164,6 @@ export default function DetailPengajuanPage({
       }
 
       try {
-        // [FIX] Type assertion yang aman
         const response = await axios.get<FormPengajuan>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
@@ -172,6 +171,7 @@ export default function DetailPengajuanPage({
         setData(response.data);
 
       } catch (error) {
+        // [FIX] Gunakan console.error agar variabel 'error' dianggap terpakai
         console.error("Gagal mengambil detail:", error);
         toast.error("Gagal mengambil data pengajuan.");
       } finally {
@@ -214,14 +214,13 @@ export default function DetailPengajuanPage({
     if (isImage)
       return (
         <div className="flex justify-center items-center w-full col-span-2">
-          {/* [FIX] Gunakan Next Image */}
           <div className="relative w-full h-[50vh] md:h-[80vh]">
             <Image
                 src={fileUrl}
                 alt={fileName}
                 fill
                 className="object-contain rounded-2xl shadow-2xl border border-gray-200"
-                unoptimized // Penting untuk load dari localhost backend
+                unoptimized 
             />
           </div>
         </div>

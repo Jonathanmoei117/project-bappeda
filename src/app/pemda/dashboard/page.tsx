@@ -87,7 +87,7 @@ export default function DashboardPage() {
     };
 
     fetchLayanan();
-  }, [selectedOpd, isTableVisible, shouldRefetchDashboard, setShouldRefetchDashboard, apiUrl]); // [FIX] Dependency ditambahkan
+  }, [selectedOpd, isTableVisible, shouldRefetchDashboard, setShouldRefetchDashboard]); // [FIX] Dependency ditambahkan
 
   // Hitung statistik
   const totalMasuk = layananData.length;

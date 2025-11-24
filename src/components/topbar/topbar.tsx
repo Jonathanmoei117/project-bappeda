@@ -23,42 +23,42 @@ export default function Topbar() {
     if (isTableVisible) {
       setTableVisibility(false);
     }
-  }, [selectedOpd, selectedYear]);
+    // [FIX] Dependency sudah lengkap agar tidak warning
+  }, [selectedOpd, selectedYear, isTableVisible, setTableVisibility]); 
 
- const handleAktivasiClick = () => {
-  if (!selectedOpd || !selectedYear) {
-    AlertNotification(
-      "Peringatan",
-      "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
-      "warning",
-      2500,
-      false 
-    );
-    return;
-  }
+  const handleAktivasiClick = () => {
+    if (!selectedOpd || !selectedYear) {
+      AlertNotification(
+        "Peringatan",
+        "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
+        "warning",
+        2500,
+        false
+      );
+      return;
+    }
 
-  const willBeVisible = !isTableVisible;
-  toggleTableVisibility();
+    const willBeVisible = !isTableVisible;
+    toggleTableVisibility();
 
-  if (willBeVisible) {
-    AlertNotification(
-      "Berhasil!",
-      `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
-      "success",
-      2000,
-      false 
-    );
-  } else {
-    AlertNotification(
-      "Tabel Dinonaktifkan",
-      "Tampilan standar layanan telah dinonaktifkan.",
-      "info",
-      2000,
-      false 
-    );
-  }
-};
-
+    if (willBeVisible) {
+      AlertNotification(
+        "Berhasil!",
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
+        "success",
+        2000,
+        false
+      );
+    } else {
+      AlertNotification(
+        "Tabel Dinonaktifkan",
+        "Tampilan standar layanan telah dinonaktifkan.",
+        "info",
+        2000,
+        false
+      );
+    }
+  };
 
   return (
     <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">

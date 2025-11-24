@@ -11,8 +11,7 @@ import { DateFilter } from "@/components/search/DateFilter";
 export default function TopbarOpd() {
   const {
     selectedYear,
-    selectedMonth, // [BARU] Ambil dari store
-    setSelectedMonth, // [BARU] Ambil action dari store
+    selectedMonth,
     isTableVisible,
     toggleTableVisibility,
     setTableVisibility,
@@ -23,11 +22,12 @@ export default function TopbarOpd() {
     if (isTableVisible) {
       setTableVisibility(false);
     }
-  }, [selectedYear, selectedMonth]);
+    // [FIX] Dependency sudah lengkap agar tidak warning
+  }, [selectedYear, selectedMonth, isTableVisible, setTableVisibility]); 
 
   const handleAktivasiClick = () => {
-    if (!selectedYear || !selectedMonth) {
-      AlertNotification("Peringatan", "Pilih Bulan dan Tahun terlebih dahulu.", "warning");
+    if (!selectedYear) {
+      AlertNotification("Peringatan", "Pilih Tahun terlebih dahulu.", "warning");
       return;
     }
 
@@ -37,7 +37,7 @@ export default function TopbarOpd() {
     if (willBeVisible) {
       AlertNotification(
         "Berhasil!",
-        `Data periode ${selectedMonth}/${selectedYear} diaktifkan.`,
+        `Data periode ${selectedYear} diaktifkan.`,
         "success",
         2000,
         false
@@ -63,11 +63,8 @@ export default function TopbarOpd() {
       {/* KANAN: Filter & Action */}
       <div className="flex items-center gap-3">
         
-        {/* 1. Komponen Filter Bulan & Tahun (Sekarang nyambung ke Store) */}
-        <DateFilter 
-            selectedMonth={selectedMonth || "1"} 
-            onMonthChange={setSelectedMonth} 
-        />
+        {/* 1. Komponen Filter Bulan & Tahun */}
+        <DateFilter />
 
         {/* 2. Tombol Aktifkan */}
         <Button

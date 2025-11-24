@@ -176,7 +176,8 @@ const Threads: React.FC<ThreadsProps> = ({
     window.addEventListener('resize', resize);
     resize();
 
-    let currentMouse = [0.5, 0.5];
+    // [FIX] Gunakan const karena referensi array tidak berubah (isinya yang berubah)
+    const currentMouse = [0.5, 0.5];
     let targetMouse = [0.5, 0.5];
 
     function handleMouseMove(e: MouseEvent) {
@@ -194,23 +195,22 @@ const Threads: React.FC<ThreadsProps> = ({
     }
 
    function update(t: number) {
-  if (enableMouseInteraction) {
-    const smoothing = 0.05;
-    currentMouse[0] += smoothing * (targetMouse[0] - currentMouse[0]);
-    currentMouse[1] += smoothing * (targetMouse[1] - currentMouse[1]);
-    program.uniforms.uMouse.value[0] = currentMouse[0];
-    program.uniforms.uMouse.value[1] = currentMouse[1];
-  } else {
-    program.uniforms.uMouse.value[0] = 0.5;
-    program.uniforms.uMouse.value[1] = 0.5;
+    if (enableMouseInteraction) {
+      const smoothing = 0.05;
+      currentMouse[0] += smoothing * (targetMouse[0] - currentMouse[0]);
+      currentMouse[1] += smoothing * (targetMouse[1] - currentMouse[1]);
+      program.uniforms.uMouse.value[0] = currentMouse[0];
+      program.uniforms.uMouse.value[1] = currentMouse[1];
+    } else {
+      program.uniforms.uMouse.value[0] = 0.5;
+      program.uniforms.uMouse.value[1] = 0.5;
+    }
+    program.uniforms.iTime.value = t * 0.001;
+
+    renderer.render({ scene: mesh });
+    animationFrameId.current = requestAnimationFrame((t: number) => update(t));
   }
-  program.uniforms.iTime.value = t * 0.001;
-
-  renderer.render({ scene: mesh });
   animationFrameId.current = requestAnimationFrame((t: number) => update(t));
-}
-animationFrameId.current = requestAnimationFrame((t: number) => update(t));
-
 
     return () => {
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);

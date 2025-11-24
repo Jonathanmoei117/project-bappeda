@@ -1,6 +1,20 @@
 "use client";
 import { useEffect, useRef } from "react";
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Polygon {
+  points: Point[];
+  opacity: number;
+  color: string;
+  glow: string;
+  life: number;
+  maxLife: number;
+}
+
 export default function PolygonBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -32,8 +46,8 @@ export default function PolygonBackground() {
       return colors[Math.floor(Math.random() * colors.length)];
     };
 
-    const createPolygon = () => {
-      const points = [];
+    const createPolygon = (): Polygon => {
+      const points: Point[] = [];
       const pointCount = 5 + Math.floor(Math.random() * 5);
 
       // Prisma bentuk kristal menyebar lebih luas
@@ -64,7 +78,8 @@ export default function PolygonBackground() {
       };
     };
 
-    const polygons: any[] = [];
+    // [FIX] Gunakan tipe Polygon[] alih-alih any[]
+    const polygons: Polygon[] = [];
 
     const animate = () => {
       if (!ctx) return;
@@ -85,7 +100,8 @@ export default function PolygonBackground() {
 
         ctx.beginPath();
         ctx.moveTo(poly.points[0].x, poly.points[0].y);
-        poly.points.forEach((p: any) => ctx.lineTo(p.x, p.y));
+        // [FIX] Type point sudah aman (Point)
+        poly.points.forEach((p) => ctx.lineTo(p.x, p.y));
         ctx.closePath();
 
         // 🔷 Prisma fill

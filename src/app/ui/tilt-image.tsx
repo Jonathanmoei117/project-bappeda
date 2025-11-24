@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef, MouseEvent, CSSProperties } from "react";
+import React, { useRef, MouseEvent, CSSProperties } from "react"; // [FIX] Hapus useState
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import Image from "next/image"; // [FIX] Import Next Image
 
 interface TiltImageProps {
   src: string;
@@ -10,8 +11,8 @@ interface TiltImageProps {
   perspective?: number;
   scaleOnHover?: number;
   resetOnLeave?: boolean;
-  className?: string; // className sekarang untuk div luar
-  imgClassName?: string; // Kelas khusus untuk tag <img>
+  className?: string;
+  imgClassName?: string;
   style?: CSSProperties;
 }
 
@@ -23,7 +24,7 @@ export function TiltImage({
   scaleOnHover = 1.03,
   resetOnLeave = true,
   className = "",
-  imgClassName = "", // Default class img kosong
+  imgClassName = "",
   style = {},
 }: TiltImageProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -53,24 +54,19 @@ export function TiltImage({
   };
 
   return (
-    // [PERUBAHAN]: motion.div luar SEKARANG menerapkan rotasi & scale
     <motion.div
       ref={ref}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      // className sekarang diterapkan di sini (termasuk rounded, shadow, overflow)
-      className={`relative ${className}`}
+      className={`relative overflow-hidden ${className}`}
       style={{
         perspective: `${perspective}px`,
-        // Terapkan rotasi dari useTransform langsung di sini
         rotateX,
         rotateY,
         transformStyle: "preserve-3d",
-        // Default scale 1
         scale: 1,
         ...style,
       }}
-      // Terapkan scaleOnHover hanya saat hover
       whileHover={{ scale: scaleOnHover }}
       transition={{
         type: "spring",
@@ -78,14 +74,15 @@ export function TiltImage({
         damping: springConfig.damping,
       }}
     >
-      {/* Gambar sekarang langsung di dalam div luar */}
-      <img
+      {/* [FIX] Gunakan Next Image dengan fill */}
+      <Image
         src={src}
         alt={alt}
-        // Gunakan imgClassName untuk styling gambar
-        className={`block w-full h-full object-cover pointer-events-none ${imgClassName}`}
+        fill
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+        className={`object-cover pointer-events-none ${imgClassName}`}
+        unoptimized // Tambahkan jika load gambar eksternal tanpa config
       />
-      {/* Div dalam tidak diperlukan lagi untuk rotasi */}
     </motion.div>
   );
 }

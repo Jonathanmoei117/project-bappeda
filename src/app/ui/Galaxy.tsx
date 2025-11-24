@@ -70,16 +70,15 @@ vec3 hsv2rgb(vec3 c) {
   return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 }
 
-// Fungsi untuk membuat warna nebula/galaxy
 vec3 galaxyColor(vec2 uv, float intensity) {
-  vec3 baseColor = vec3(0.05, 0.07, 0.15); // biru tua
+  vec3 baseColor = vec3(0.05, 0.07, 0.15); 
   float noise1 = sin(uv.x * 3.0 + uv.y * 2.0 + uTime * 0.1) * 0.5 + 0.5;
   float noise2 = cos(uv.x * 2.0 - uv.y * 3.0 + uTime * 0.15) * 0.5 + 0.5;
   float noise3 = sin(uv.x * 4.0 + uv.y * 1.0 + uTime * 0.2) * 0.5 + 0.5;
 
-  vec3 nebula1 = vec3(0.1, 0.2, 0.4) * noise1 * 0.5;  // navy
-  vec3 nebula2 = vec3(0.2, 0.4, 0.7) * noise2 * 0.6;  // biru sedang
-  vec3 nebula3 = vec3(0.5, 0.7, 1.0) * noise3 * 0.4;  // biru muda
+  vec3 nebula1 = vec3(0.1, 0.2, 0.4) * noise1 * 0.5;  
+  vec3 nebula2 = vec3(0.2, 0.4, 0.7) * noise2 * 0.6;  
+  vec3 nebula3 = vec3(0.5, 0.7, 1.0) * noise3 * 0.4;  
 
   vec3 nebula = nebula1 + nebula2 + nebula3;
   return baseColor + nebula * intensity;
@@ -113,22 +112,17 @@ vec3 StarLayer(vec2 uv) {
       float glossLocal = tri(uStarSpeed / (PERIOD * seed + 1.0));
       float flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
 
-      // Warna bintang yang lebih natural - putih, kuning, biru
       float starType = fract(seed * 789.0);
       vec3 base;
       
       if (starType < 0.7) {
-        // Bintang kuning (seperti matahari)
         base = vec3(1.0, 0.9, 0.8);
       } else if (starType < 0.9) {
-        // Bintang biru (lebih panas)
         base = vec3(0.8, 0.9, 1.0);
       } else {
-        // Bintang merah (lebih dingin)
         base = vec3(1.0, 0.7, 0.6);
       }
 
-      // Terapkan hue shift
       float hue = atan(base.g - base.r, base.b - base.r) / (2.0 * 3.14159) + 0.5;
       hue = fract(hue + uHueShift / 360.0);
       float sat = length(base - vec3(dot(base, vec3(0.299, 0.587, 0.114)))) * uSaturation;
@@ -178,10 +172,8 @@ void main() {
 
   uv = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * uv;
 
-  // Background galaxy dengan warna hitam-biru-ungu
   vec3 col = galaxyColor(uv, 0.8);
 
-  // Tambahkan bintang-bintang
   for (float i = 0.0; i < 1.0; i += 1.0 / NUM_LAYER) {
     float depth = fract(i + uStarSpeed * uSpeed);
     float scale = mix(20.0 * uDensity, 0.5 * uDensity, depth);
@@ -190,7 +182,6 @@ void main() {
     col += stars;
   }
 
-  // Tambahkan pusat galaxy yang lebih terang
   float centerGlow = 1.0 - smoothstep(0.0, 0.5, length(uv));
   vec3 centerColor = vec3(0.4, 0.2, 0.6) * centerGlow * 0.3;
   col += centerColor;
@@ -230,7 +221,7 @@ export default function Galaxy({
   rotation = [1.0, 0.0],
   starSpeed = 0.3,
   density = 0.8,
-  hueShift = 240, // Shift ke warna biru/ungu
+  hueShift = 240,
   disableAnimation = false,
   speed = 0.5,
   mouseInteraction = true,
@@ -267,24 +258,10 @@ export default function Galaxy({
       gl.clearColor(0, 0, 0, 1);
     }
 
-    let program: Program;
-
-    function resize() {
-      const scale = 1;
-      renderer.setSize(ctn.offsetWidth * scale, ctn.offsetHeight * scale);
-      if (program) {
-        program.uniforms.uResolution.value = new Color(
-          gl.canvas.width,
-          gl.canvas.height,
-          gl.canvas.width / gl.canvas.height
-        );
-      }
-    }
-    window.addEventListener('resize', resize, false);
-    resize();
-
     const geometry = new Triangle(gl);
-    program = new Program(gl, {
+
+    // [FIX] Ganti let program jadi const
+    const program = new Program(gl, {
       vertex: vertexShader,
       fragment: fragmentShader,
       uniforms: {
@@ -314,8 +291,22 @@ export default function Galaxy({
     });
 
     const mesh = new Mesh(gl, { geometry, program });
-    let animateId: number;
 
+    function resize() {
+      const scale = 1;
+      renderer.setSize(ctn.offsetWidth * scale, ctn.offsetHeight * scale);
+      // Karena program sekarang di scope ini, aman diakses
+      program.uniforms.uResolution.value = new Color(
+        gl.canvas.width,
+        gl.canvas.height,
+        gl.canvas.width / gl.canvas.height
+      );
+    }
+
+    window.addEventListener('resize', resize, false);
+    resize();
+
+    let animateId: number;
     function update(t: number) {
       animateId = requestAnimationFrame(update);
       if (!disableAnimation) {

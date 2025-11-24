@@ -1,6 +1,5 @@
 "use client"
 
-
 import {
   IconDotsVertical,
   IconLogout,
@@ -22,8 +21,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/app/ui/sidebar"
-import Cookies from "js-cookie" // Import js-cookie
-import { useRouter } from "next/navigation" // Import useRouter
+import Cookies from "js-cookie"
 
 type User = {
   nama: string
@@ -33,22 +31,17 @@ type User = {
 }
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar()
-   const router = useRouter() // Inisialisasi router
 
   const handleLogout = async () => {
     try {
-      // Langkah 1: Hubungi backend untuk menghapus cookie HttpOnly (pemda_token/opd_token)
       await fetch("http://localhost:8080/api/logout", {
         method: "POST",
-        credentials: "include", // Wajib agar cookie terkirim
+        credentials: "include",
       })
     } catch (error) {
       console.error("Gagal menghubungi server logout:", error)
     } finally {
-      // Langkah 2: Hapus cookie sisi client
       Cookies.remove("user_info")
-
-      // Langkah 3: Arahkan ke halaman login dengan refresh penuh
       window.location.href = "/login"
     }
   }
@@ -62,7 +55,6 @@ export function NavUser({ user }: { user: User }) {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              {/* Ganti Avatar dengan Icon */}
               <div className="flex flex-1 items-center space-x-3 text-left">
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
                 <div className="flex flex-col truncate leading-tight">
