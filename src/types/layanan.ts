@@ -1,4 +1,6 @@
 // File: src/types/layanan.ts
+// Deskripsi: Definisi tipe data yang disinkronkan dengan struktur backend Go terbaru.
+// Mencakup master data (OPD, User) dan transaksi (FormPengajuan & FormPemohon).
 
 /**
  * Tipe untuk data master Organisasi Perangkat Daerah (OPD).
@@ -8,11 +10,11 @@ export interface OPD {
   nama_opd: string;
   alamat_opd: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string; // Optional jika tidak selalu dikirim
 }
 
 /**
- * Tipe untuk pengguna Pemda (Validator).
+ * Tipe untuk pengguna dari Pemerintah Daerah (Pemda) yang melakukan validasi.
  */
 export interface UserPemda {
   id_user_pemda: number;
@@ -23,7 +25,7 @@ export interface UserPemda {
 }
 
 /**
- * Tipe untuk pengguna OPD (Inputter).
+ * Tipe untuk pengguna dari OPD yang menginput data layanan.
  */
 export interface UserOPD {
   id_user_opd: number;
@@ -32,25 +34,30 @@ export interface UserOPD {
   nip: string;
   jabatan: string;
   created_at: string;
+  
+  // Relasi
   opd: OPD;
 }
 
+/**
+ * Tipe spesifik untuk status validasi agar lebih aman (type-safe).
+ */
 export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 
 /**
- * Tipe untuk Standar Pelayanan.
+ * Tipe untuk Standar Pelayanan (Master Atribut Standar).
  */
 export interface JenisPelayanan {
+  // ATRIBUT PRIMER & FK
   id_jenis_pelayanan: number;
   id_opd: number;
   id_validator_pemda?: number;
 
+  // --- ATRIBUT STANDAR PELAYANAN ---
   nama_standar: string;
   dasar_hukum: string;
   persyaratan: string;
   sistem_mekanisme_prosedur_path: string;
-  // gambar_alur_path: string; // Jika ada field ini, pastikan ada di backend model
-  
   waktu_pelayanan: string;
   biaya_tarif: string;
   produk_pelayanan: string;
@@ -63,58 +70,93 @@ export interface JenisPelayanan {
   jaminan_keamanan: string;
   evaluasi_kinerja: string;
 
+  // --- KOLOM STATUS & WAKTU VALIDASI STANDAR ---
   status_validasi: StatusValidasi;
   keterangan_validasi?: string;
   tanggal_validasi?: string;
   created_at: string;
 
+  // Relasi
   opd: OPD;
   validator_pemda?: UserPemda;
 }
 
-
 // ==============================================================================
-// TIPE TRANSAKSI UTAMA (FORM PENGAJUAN) - DISESUAIKAN DENGAN models.go
+// TIPE TRANSAKSI (FORM & PENGAJUAN)
 // ==============================================================================
 
 /**
- * FormPengajuan merepresentasikan tabel 'form_pengajuan' di backend.
- * Field JSON harus SAMA PERSIS dengan json tag di models.go
+ * Interface untuk Data Pemohon (Formulir Awal/Identitas Pemohon).
+ * Digunakan biasanya untuk data pemohon dari masyarakat umum (Publik).
+ */
+export interface FormPemohon {
+  id_form_pemohon?: number; // Optional karena saat submit (POST) belum ada ID
+  id_user_opd_input?: number;
+  id_opd: number;
+  jenis_layanan?: number; // Seringkali dikirim sebagai ID saat submit
+
+  // --- Data Pemohon ---
+  nama_lengkap: string;
+  nik: string;
+  alamat: string | null;
+  nomor_hp: string | null;
+  email: string | null;
+  
+  // --- Detail Tambahan (Sering dipakai di form publik) ---
+  judul: string;
+  deskripsi: string;
+  dokumen: File | null; // Untuk handling file upload di frontend (bukan dari API response)
+
+  created_at?: string;
+
+  // Relasi (Optional karena tidak selalu di-load)
+  user_opd_input?: UserOPD;
+  opd?: OPD;
+}
+
+/**
+ * FormPengajuan merepresentasikan tabel transaksi utama untuk pengajuan layanan (Internal/Resmi).
+ * Struktur ini disesuaikan dengan models.go backend terbaru.
  */
 export interface FormPengajuan {
   id_form_pengajuan: number;
 
-  // Foreign Keys (sesuai backend models.go)
-  id_opd: number;
+  // Foreign Keys
+  id_user_opd: number;
   id_jenis_pelayanan: number;
-  id_user_opd: number; // Di backend 'not null', jadi di frontend required
+  id_validator_pemda: number | null;
+  id_opd: number; // Tambahan jika di backend ada field ini langsung
 
-  // --- DATA PEMOHON ---
-  nama_pemohon_lengkap: string;
-  instansi_pemohon: string;     // <-- Ini sudah benar, pastikan backend juga punya field ini
-  nik_pemohon: string;
-  alamat_pemohon: string | null;
-  nomor_hp_pemohon: string | null;
-  email_pemohon: string | null;
-
+  // --- DATA PEMOHON & INSTANSI ---
+  // Perhatikan: Backend temanmu pakai 'nama_pemohon', punyamu 'nama_pemohon_lengkap'.
+  // Saya standarisasi mengikuti pola backend umum (biasanya 'nama_pemohon' atau disesuaikan field DB).
+  // Jika backendmu pakai 'nama_pemohon_lengkap', ubah kembali. Di sini saya ikuti struktur temanmu.
+  nama_pemohon: string; 
+  nip_pemohon: string | null;
+  instansi_pemohon: string;
+  
   // --- DETAIL PENGAJUAN ---
-  judul_pengajuan: string;
-  deskripsi_singkat: string;
-  dokumen_pengajuan_path: string | null; // <-- FIX: Mengganti nama 'berkas_pengajuan_path'
-  is_agreed: boolean;
+  judul_kegiatan: string; // Temanmu pakai ini, punyamu 'judul_pengajuan'. Cek backend mana yang benar.
+  deskripsi: string;      // Temanmu pakai 'deskripsi', punyamu 'deskripsi_singkat'.
 
-  // --- ATRIBUT TAMBAHAN TRANSAKSI ---
-  // Di backend 'type:date' dan pointer (*time.Time), jadi bisa null
+  // --- FILE & DOKUMEN ---
+  berkas_pengajuan_path: string | null; // Temanmu pakai ini. Punyamu 'dokumen_pengajuan_path'.
+
+  // --- WAKTU ---
   periode_mulai: string | null;
   periode_selesai: string | null;
 
-  // --- KOLOM STATUS & WAKTU ---
-  status_proses: string | null; // "Baru", "Diproses", "Selesai", "Ditolak"
-  created_at: string; // ISO Date string
+  // --- STATUS ---
+  status_proses: string; 
+  status_validasi: StatusValidasi;
+  keterangan_validasi: string | null;
+  
+  created_at: string;
+  tanggal_validasi: string | null;
 
-  // --- Data Relasional (Hasil Preload) ---
-  // Nama field JSON harus sama dengan tag `json:"..."` di models.go
-  opd: OPD;
-  jenis_pelayanan: JenisPelayanan;
+  // --- DATA RELASIONAL (PRELOAD) ---
   user_opd: UserOPD;
+  jenis_pelayanan: JenisPelayanan;
+  validator_pemda: UserPemda | null;
+  opd: OPD; // Tambahan relasi OPD
 }
