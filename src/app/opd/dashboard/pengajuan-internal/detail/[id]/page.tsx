@@ -4,7 +4,6 @@ import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
-import Image from "next/image"; 
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
@@ -15,12 +14,11 @@ import {
   ChevronDown,
   FileText,
   User,
-  Download,
   House,
   FileInput,
-  AlertCircle, 
+  AlertCircle,
 } from "lucide-react";
-import { FormPengajuan } from "@/types/layanan"; 
+import { FormPengajuan } from "@/types/layanan";
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import {
@@ -45,7 +43,11 @@ const DetailItem = ({
   value: string | number | undefined | null;
   fullWidth?: boolean;
 }) => (
-  <div className={`border border-gray-200 rounded-lg bg-gray-50 p-4 ${fullWidth ? "md:col-span-2" : ""}`}>
+  <div
+    className={`border border-gray-200 rounded-lg bg-gray-50 p-4 ${
+      fullWidth ? "md:col-span-2" : ""
+    }`}
+  >
     <label className="block text-sm font-medium text-gray-500 mb-1">
       {label}
     </label>
@@ -132,7 +134,7 @@ const getStatusColor = (status: string | null) => {
       return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
     case "Diproses":
       return "bg-gradient-to-r from-[#0052D4] to-[#4364F7] text-white border-none";
-    default: 
+    default:
       return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
   }
 };
@@ -150,6 +152,7 @@ export default function DetailPengajuanPage({
   const [data, setData] = useState<FormPengajuan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+  
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
@@ -164,14 +167,12 @@ export default function DetailPengajuanPage({
       }
 
       try {
-        const response = await axios.get<FormPengajuan>( 
-          `${apiUrl}/pengajuan/${id}`, 
+        const response = await axios.get<FormPengajuan>(
+          `${apiUrl}/pengajuan/${id}`,
           { withCredentials: true }
         );
         setData(response.data);
-
       } catch (error) {
-        // [FIX] Gunakan console.error agar variabel 'error' dianggap terpakai
         console.error("Gagal mengambil detail:", error);
         toast.error("Gagal mengambil data pengajuan.");
       } finally {
@@ -183,82 +184,82 @@ export default function DetailPengajuanPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- LOGIC RENDER FILE (PDF/IMAGE) ---
-  const renderFileContent = () => {
-    if (!data?.dokumen_pengajuan_path) 
+const renderFileContent = () => {
+    // 1. Cek jika data kosong
+    if (!data?.dokumen_pengajuan_path) {
       return (
-        <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
-          Tidak ada dokumen surat permohonan yang diunggah.
-        </p>
+        <div className="w-full p-4 text-center text-gray-400 italic border border-dashed border-gray-300 rounded-lg bg-gray-50">
+          Tidak ada dokumen yang diunggah.
+        </div>
       );
-
-    const BASE_URL_BACKEND = "http://localhost:8080";
-    const rawPath = data.dokumen_pengajuan_path;
-    let fileUrl = "";
-
-    if (rawPath.startsWith("http")) {
-        fileUrl = rawPath;
-    } else {
-        const cleanPath = rawPath.replace(/^\\+|\\+$/g, '').replace(/^\/+|\/+$/g, '');
-        if (cleanPath.startsWith("uploads")) {
-             fileUrl = `${BASE_URL_BACKEND}/${cleanPath}`;
-        } else {
-             fileUrl = `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
-        }
     }
 
-    const fileName = fileUrl.split("/").pop() || "dokumen.pdf";
+    // ============================================================
+    // PERBAIKAN LOGIC URL (ANTI-DOUBLE PATH)
+    // ============================================================
+    
+    // 1. Ambil Base URL (http://localhost:8080)
+    // Menghapus "/api" dari env var
+    const baseUrl = apiUrl.replace(/\/api$/, ""); 
+
+    // 2. Ambil HANYA nama filenya saja.
+    // Tidak peduli DB nyimpen "./uploads/file.pdf" atau "uploads/file.pdf"
+    // Kita potong string berdasarkan "/" atau "\" dan ambil yang paling akhir.
+    const rawPath = data.dokumen_pengajuan_path;
+    const justFileName = rawPath.split(/[/\\]/).pop(); 
+
+    // 3. Susun URL yang valid secara manual
+    // Hasil: http://localhost:8080/uploads/namafile.pdf
+    const fileUrl = `${baseUrl}/uploads/${justFileName}`;
+
+    // ============================================================
+
+    const fileName = justFileName || "dokumen";
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
 
-    if (isImage)
+    // TAMPILAN GAMBAR
+    if (isImage) {
       return (
-        <div className="flex justify-center items-center w-full col-span-2">
-          <div className="relative w-full h-[50vh] md:h-[80vh]">
-            <Image
-                src={fileUrl}
-                alt={fileName}
-                fill
-                className="object-contain rounded-2xl shadow-2xl border border-gray-200"
-                unoptimized 
-            />
-          </div>
+        <div className="w-full rounded-lg overflow-hidden border border-gray-200 shadow-sm bg-gray-100">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={fileUrl}
+            alt="Lampiran"
+            className="w-full h-auto object-contain mx-auto"
+            // Tambahkan onError untuk jaga-jaga kalau gambar corrupt
+            onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.parentElement!.innerText = 'Gagal memuat gambar. URL: ' + fileUrl;
+            }}
+          />
         </div>
       );
+    }
 
-    if (isPdf)
+    // TAMPILAN PDF
+    if (isPdf) {
       return (
-        <div className="flex justify-center items-center w-full col-span-2">
-          <object
-            data={fileUrl}
-            type="application/pdf"
-            className="w-full h-[80vh] rounded-2xl shadow-2xl border border-gray-200"
-          >
-            <p className="p-4 text-lg text-gray-700 text-center">
-              Browser tidak bisa menampilkan PDF.{" "}
-              <a
-                href={fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#007991] font-semibold hover:underline"
-              >
-                Klik untuk unduh file.
-              </a>
-            </p>
-          </object>
+        <div className="w-full h-[80vh] rounded-lg overflow-hidden border border-gray-200 shadow-sm bg-gray-100">
+          <iframe
+            src={fileUrl}
+            className="w-full h-full"
+            title="Preview Dokumen"
+          />
         </div>
       );
+    }
 
+    // FALLBACK
     return (
-      <div className="flex justify-center items-center w-full col-span-2">
-        <a
-          href={fileUrl}
-          target="_blank"
+      <div className="w-full p-4 text-center bg-blue-50 rounded-lg border border-blue-100">
+        <a 
+          href={fileUrl} 
+          target="_blank" 
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
+          className="text-blue-600 hover:underline font-semibold flex items-center justify-center gap-2"
         >
-          <Download className="w-6 h-6" />
-          Unduh File {fileName}
+          📄 Klik untuk mengunduh/melihat file: {fileName}
         </a>
       </div>
     );
@@ -269,7 +270,9 @@ export default function DetailPengajuanPage({
       <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-white">
         <div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-[#004e5d] text-lg font-medium">
-          {isLoading ? "Memuat detail pengajuan..." : "Data pengajuan tidak ditemukan"}
+          {isLoading
+            ? "Memuat detail pengajuan..."
+            : "Data pengajuan tidak ditemukan"}
         </p>
       </div>
     );
@@ -292,7 +295,7 @@ export default function DetailPengajuanPage({
                 Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
-            
+
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
 
             <BreadcrumbItem>
@@ -303,7 +306,7 @@ export default function DetailPengajuanPage({
                 Pengajuan Masuk
               </Link>
             </BreadcrumbItem>
-            
+
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
 
             <BreadcrumbItem>
@@ -328,89 +331,97 @@ export default function DetailPengajuanPage({
             {data.judul_pengajuan}
           </h1>
           <p className="text-lg text-gray-500">
-             Layanan: <span className="font-semibold text-[#004e5d]">{data.jenis_pelayanan?.nama_standar}</span>
+            Layanan:{" "}
+            <span className="font-semibold text-[#004e5d]">
+              {data.jenis_pelayanan?.nama_standar}
+            </span>
           </p>
         </div>
 
         {/* Status Card */}
         <div className="flex justify-center">
-           <div
-              className={`px-10 py-6 rounded-2xl flex flex-col items-center justify-center gap-2 text-center shadow-lg w-full md:w-1/2 ${getStatusColor(
-                data.status_proses
-              )}`}
-            >
-              {data.status_proses === "Selesai" ? (
-                <CheckCircle className="w-12 h-12" />
-              ) : data.status_proses === "Ditolak" ? (
-                <AlertCircle className="w-12 h-12" />
-              ) : (
-                <Clock className="w-12 h-12" />
-              )}
-              <div>
-                <p className="text-xs uppercase tracking-widest opacity-90 mb-1">
-                  Status Saat Ini
-                </p>
-                <h3 className="font-bold text-2xl uppercase tracking-wide">
-                  {data.status_proses || "Baru"}
-                </h3>
-              </div>
+          <div
+            className={`px-10 py-6 rounded-2xl flex flex-col items-center justify-center gap-2 text-center shadow-lg w-full md:w-1/2 ${getStatusColor(
+              data.status_proses
+            )}`}
+          >
+            {data.status_proses === "Selesai" ? (
+              <CheckCircle className="w-12 h-12" />
+            ) : data.status_proses === "Ditolak" ? (
+              <AlertCircle className="w-12 h-12" />
+            ) : (
+              <Clock className="w-12 h-12" />
+            )}
+            <div>
+              <p className="text-xs uppercase tracking-widest opacity-90 mb-1">
+                Status Saat Ini
+              </p>
+              <h3 className="font-bold text-2xl uppercase tracking-wide">
+                {data.status_proses || "Baru"}
+              </h3>
             </div>
+          </div>
         </div>
 
         {/* Accordion Sections */}
         <div className="space-y-6">
-          
           {/* Detail Layanan */}
-          <AccordionSection
-            title="Detail Layanan"
-            icon={<FileText />}
-            defaultOpen
-          >
-            <DetailItem 
-               label="1. Layanan OPD Tujuan" 
-               value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
-               fullWidth 
+          <AccordionSection title="Detail Layanan" icon={<FileText />} defaultOpen>
+            <DetailItem
+              label="1. Layanan OPD Tujuan"
+              value={`${data.jenis_pelayanan?.nama_standar || "-"} (${
+                data.opd?.nama_opd || "-"
+              })`}
+              fullWidth
             />
-            <DetailItem 
-               label="2. Judul Kegiatan" 
-               value={data.judul_pengajuan} 
-               fullWidth 
+            <DetailItem
+              label="2. Judul Kegiatan"
+              value={data.judul_pengajuan}
+              fullWidth
             />
-            <DetailItem 
-               label="3. Deskripsi / Keperluan" 
-               value={data.deskripsi_singkat} 
-               fullWidth 
+            <DetailItem
+              label="3. Deskripsi / Keperluan"
+              value={data.deskripsi_singkat}
+              fullWidth
             />
           </AccordionSection>
 
           {/* Identitas Pemohon */}
           <AccordionSection title="Identitas Pemohon & Waktu" icon={<User />}>
-             <DetailItem label="4. Tanggal Mulai" value={formatDate(data.periode_mulai)} />
-             <DetailItem label="5. Tanggal Selesai" value={formatDate(data.periode_selesai)} />
-             <DetailItem label="6. Nama Lengkap Pemohon" value={data.nama_pemohon_lengkap} />
-             <DetailItem label="7. Instansi / OPD Pemohon" value={data.instansi_pemohon} />
-             <DetailItem label="8. NIK Pemohon" value={data.nik_pemohon} />
-             {data.nomor_hp_pemohon && (
-                <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />
-             )}
-             {data.email_pemohon && (
-                <DetailItem label="Email" value={data.email_pemohon} />
-             )}
+            <DetailItem
+              label="4. Tanggal Mulai"
+              value={formatDate(data.periode_mulai)}
+            />
+            <DetailItem
+              label="5. Tanggal Selesai"
+              value={formatDate(data.periode_selesai)}
+            />
+            <DetailItem
+              label="6. Nama Lengkap Pemohon"
+              value={data.nama_pemohon_lengkap}
+            />
+            <DetailItem
+              label="7. Instansi / OPD Pemohon"
+              value={data.instansi_pemohon}
+            />
+            <DetailItem label="8. NIK Pemohon" value={data.nik_pemohon} />
+            {data.nomor_hp_pemohon && (
+              <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />
+            )}
+            {data.email_pemohon && (
+              <DetailItem label="Email" value={data.email_pemohon} />
+            )}
           </AccordionSection>
 
-          {/* Berkas Pendukung */}
-          <AccordionSection
-            title="Berkas Pendukung"
-            icon={<FileInput />}
-          >
+          {/* Berkas Pendukung (TEMPAT MENAMPILKAN FILE) */}
+          <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
             <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
               <h3 className="font-semibold text-lg text-gray-700 text-center">
-                 Upload Dokumen (Surat Permohonan)
+                Preview Dokumen (Surat Permohonan)
               </h3>
               {renderFileContent()}
             </div>
           </AccordionSection>
-
         </div>
 
         {/* Tombol Kembali */}

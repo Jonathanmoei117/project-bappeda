@@ -23,6 +23,8 @@ import {
 } from "@/app/ui/sidebar"
 import Cookies from "js-cookie"
 
+import { useLayananStore } from "@/types/layananStore";
+
 type User = {
   nama: string
   jabatan: string
@@ -31,9 +33,14 @@ type User = {
 }
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar()
+  const clearAllSelection = useLayananStore((state) => state.clearAllSelection);
 
   const handleLogout = async () => {
     try {
+      localStorage.removeItem("layanan-storage"); 
+      clearAllSelection();
+
+      // Langkah 3: Hubungi backend
       await fetch("http://localhost:8080/api/logout", {
         method: "POST",
         credentials: "include",

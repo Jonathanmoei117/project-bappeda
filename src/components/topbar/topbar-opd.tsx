@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { Menu, SquareCheck } from "lucide-react";
+import { Menu, SquareCheck } from "lucide-react"; 
 import { SidebarTrigger } from "@/app/ui/sidebar";
 import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
@@ -12,22 +11,17 @@ export default function TopbarOpd() {
   const {
     selectedYear,
     selectedMonth,
+    setSelectedMonth,
     isTableVisible,
     toggleTableVisibility,
-    setTableVisibility,
   } = useLayananStore();
 
-  // Reset tabel jika tahun/bulan berubah
-  useEffect(() => {
-    if (isTableVisible) {
-      setTableVisibility(false);
-    }
-    // [FIX] Dependency sudah lengkap agar tidak warning
-  }, [selectedYear, selectedMonth, isTableVisible, setTableVisibility]); 
+  // Logic Disable: Tombol mati jika Tahun ATAU Bulan kosong
+  const isDisabled = !selectedYear || !selectedMonth;
 
   const handleAktivasiClick = () => {
-    if (!selectedYear) {
-      AlertNotification("Peringatan", "Pilih Tahun terlebih dahulu.", "warning");
+    if (isDisabled) {
+      AlertNotification("Peringatan", "Pilih Bulan dan Tahun terlebih dahulu.", "warning");
       return;
     }
 
@@ -37,7 +31,7 @@ export default function TopbarOpd() {
     if (willBeVisible) {
       AlertNotification(
         "Berhasil!",
-        `Data periode ${selectedYear} diaktifkan.`,
+        `Data periode ${selectedMonth}/${selectedYear} diaktifkan.`,
         "success",
         2000,
         false
@@ -64,22 +58,28 @@ export default function TopbarOpd() {
       <div className="flex items-center gap-3">
         
         {/* 1. Komponen Filter Bulan & Tahun */}
-        <DateFilter />
+        <DateFilter 
+            selectedMonth={selectedMonth} 
+            onMonthChange={setSelectedMonth} 
+        />
 
         {/* 2. Tombol Aktifkan */}
         <Button
-          variant={isTableVisible ? "secondary" : "default"}
+          variant="outline" 
           size="sm"
           onClick={handleAktivasiClick}
-          disabled={!selectedYear}
+          disabled={isDisabled}
           className={`transition-all duration-200 shadow-sm font-medium border ${
              isTableVisible
-              ? "bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
-              : "bg-gray-900 border-gray-900 text-white hover:bg-gray-800"
+              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200" // Hijau saat Aktif
+              : ""
           }`}
         >
-          <SquareCheck className="w-4 h-4 mr-2" />
-          {isTableVisible ? "Nonaktifkan" : "Tampilkan Data"}
+          {/* Icon berubah warna mengikuti status */}
+          <SquareCheck className={`w-4 h-4 mr-2 ${isTableVisible ? "text-green-700" : "text-gray-500"}`} />
+          
+          {/* Teks berubah */}
+          {isTableVisible ? "Nonaktifkan" : "Aktifkan"}
         </Button>
       </div>
     </div>

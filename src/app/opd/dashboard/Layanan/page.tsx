@@ -854,57 +854,78 @@ export default function FormPengajuanLayanan() {
                 </motion.div>
               </AnimatePresence>
 
-              <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className={`flex items-center justify-center px-6 h-12 font-semibold transition-all duration-200 min-w-[150px] rounded-lg border border-gray-400 text-gray-800 shadow-sm bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 ${
-                    step === 1 ? "opacity-0 invisible" : "opacity-100 visible"
-                  }`}
-                >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Kembali
-                </button>
+<div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
+  {/* TOMBOL KEMBALI */}
+  {/* Menggunakan efek NEON SILVER (abu-abu perak -> putih terang) */}
+  <button
+    type="button"
+    onClick={prevStep}
+    className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
+    border border-gray-400 text-gray-800 
+    bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 
+    
+    /* EFEK NEON SILVER GLOWING */
+    shadow-[0_0_20px_rgba(192,192,192,0.6)] 
+    hover:shadow-[0_0_35px_rgba(255,255,255,1)] 
+    hover:scale-[1.02]
 
-                <div className="flex gap-3">
-                  {step < 4 && (
-                    <button
-                      type="button"
-                      onClick={nextStep}
-                      className="flex items-center justify-center px-6 h-12 font-semibold transition-all duration-200 min-w-[150px] rounded-lg border border-blue-300 text-blue-900 shadow-sm hover:shadow-md bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700"
-                    >
-                      Lanjut
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </button>
-                  )}
+    ${step === 1 ? "opacity-0 invisible" : "opacity-100 visible"}`}
+  >
+    <ArrowLeft className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:-translate-x-1" />
+    Kembali
+  </button>
 
-                  {step === 4 && (
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || !!timeLeft}
-                      className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg shadow-[0_4px_14px_0_rgba(0,118,255,0.39)] hover:shadow-[0_6px_20px_rgba(0,118,255,0.23)] hover:scale-[1.02] ${
-                        isSubmitting || !!timeLeft
-                          ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
-                          : "bg-gradient-to-r from-blue-600 to-blue-500 text-white"
-                      }`}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <span className="animate-spin mr-2">...</span>
-                          <span>Menyimpan...</span>
-                        </>
-                      ) : timeLeft ? (
-                        <span>{timeLeft}</span>
-                      ) : (
-                        <>
-                          Simpan Data
-                          <Send className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
+  <div className="flex gap-3">
+    {/* TOMBOL LANJUT (Jika Step < 4) */}
+    {/* Menggunakan efek NEON BLUE CYAN (biru muda cerah) */}
+    {step < 4 && (
+      <button
+        type="button"
+        onClick={nextStep}
+        className="group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
+        border border-blue-300 text-blue-900 
+        bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700
+        
+        /* EFEK NEON CYAN/BLUE GLOWING */
+        shadow-[0_0_15px_rgba(59,130,246,0.5)] 
+        hover:shadow-[0_0_30px_rgba(59,130,246,0.8)] 
+        hover:scale-[1.02]"
+      >
+        Lanjut
+        <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
+      </button>
+    )}
+
+    {/* TOMBOL SIMPAN / KIRIM (Jika Step = 4) */}
+    {/* Menggunakan efek NEON ELECTRIC BLUE (biru tua intens) */}
+    {step === 4 && (
+      <button
+        type="submit"
+        disabled={isSubmitting || !!timeLeft}
+        className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg hover:scale-[1.02]
+        ${
+          isSubmitting || !!timeLeft
+            ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
+            : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.6)] hover:shadow-[0_0_35px_rgba(37,99,235,0.9)]"
+        }`}
+      >
+        {isSubmitting ? (
+          <>
+            <span className="animate-spin mr-2">...</span>
+            <span>Menyimpan...</span>
+          </>
+        ) : timeLeft ? (
+          <span>{timeLeft}</span>
+        ) : (
+          <>
+            Simpan Data
+            <Send className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
+          </>
+        )}
+      </button>
+    )}
+  </div>
+</div>
             </form>
           </CardContent>
         </Card>

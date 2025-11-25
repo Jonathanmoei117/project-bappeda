@@ -148,14 +148,14 @@ export function AppSidebar({
           icon: Users,
           items: [
             {
-              title: "Permohonan Masuk", // Tabel dari Warga
-              href: "/opd/dashboard/publik",
+              title: "Verifikasi Permohonan", // Tabel dari Warga
+              href: "/opd/dashboard/verifikasi-permohonan",
               icon: Globe2,
             },
             {
-              title: "Laporan Publik", // Tabel dari Warga
-              href: "/opd/dashboard/laporanpublik",
-              icon: Globe2,
+              title: "Laporan Pelayanan", // Tabel dari Warga
+              href: "/opd/dashboard/laporan-pelayanan",
+              icon: ClipboardList,
             },
           ],
         },

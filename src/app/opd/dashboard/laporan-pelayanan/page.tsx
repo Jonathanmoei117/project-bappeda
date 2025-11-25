@@ -1,11 +1,9 @@
 "use client";
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import { useLayananStore } from "@/types/layananStore";
-
 // Icons
 import { 
   FileText, 
@@ -16,7 +14,6 @@ import {
   ChevronDown,
   File 
 } from 'lucide-react';
-
 // UI Components
 import {
   Card,
@@ -38,10 +35,8 @@ import {
   BreadcrumbSeparator,
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
-
 import { Table, type Columns } from '@/components/table/table';
 import { AlertNotification } from '@/app/ui/Alert';
-
 // --- INTERFACE ---
 interface FormPemohon {
   id: number;
@@ -56,15 +51,12 @@ interface FormPemohon {
     nama_standar: string;
   };
 }
-
 interface UserCookie {
   id: number;
   id_opd: number;
 }
-
 // --- TYPE FILTER ---
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu" | null;
-
 // --- HELPER COOKIE ---
 const getIdOpdFromCookie = (): number | null => {
   const userInfoCookie = Cookies.get("user_info");
@@ -76,7 +68,6 @@ const getIdOpdFromCookie = (): number | null => {
     return null;
   }
 };
-
 // Helper Warna Teks Dropdown
 const getStatusTextColor = (status: StatusFilter) => {
   switch (status) {
@@ -86,7 +77,6 @@ const getStatusTextColor = (status: StatusFilter) => {
     default: return "text-gray-600";
   }
 };
-
 // Helper Warna Dot Dropdown
 const getStatusDotColor = (status: StatusFilter) => {
   switch (status) {
@@ -96,11 +86,9 @@ const getStatusDotColor = (status: StatusFilter) => {
     default: return "bg-gray-400";
   }
 };
-
 export default function LaporanPublikPage() {
   const router = useRouter();
   const { isTableVisible, selectedYear } = useLayananStore(); 
-
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -109,24 +97,19 @@ export default function LaporanPublikPage() {
   
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
-
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-
   // --- FETCH DATA ---
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       const idOpd = getIdOpdFromCookie();
-
       if (!idOpd || !isTableVisible || !selectedYear) {
         setDataPengajuan([]);
         setIsLoading(false);
         return;
       }
-
       try {
         await new Promise(resolve => setTimeout(resolve, 500));
-
         // [FIX] Tambahkan tipe data pada response axios
         const response = await axios.get<{ data: FormPemohon[] }>(
           `${apiUrl}/form-pemohon/opd/${idOpd}`,
@@ -134,13 +117,11 @@ export default function LaporanPublikPage() {
         );
         
         const allData = response.data.data || [];
-
         // 1. Filter Tahun
         const yearFiltered = allData.filter(item => {
             const itemYear = new Date(item.created_at).getFullYear();
             return itemYear === selectedYear;
         });
-
         // 2. Tampilkan SEMUA STATUS (Master Data)
         const sortedData = yearFiltered.sort((a, b) => 
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -153,7 +134,6 @@ export default function LaporanPublikPage() {
         // [FIX FINAL] Casting Manual yang aman tanpa 'any' dan tanpa 'isAxiosError'
         // Kita anggap error itu object yang 'mungkin' punya response.status
         const err = error as { response?: { status?: number } };
-
         // Cek jika statusnya bukan 404 (Data tidak ditemukan), baru tampilkan alert error
         if (err.response?.status !== 404) {
              AlertNotification("Gagal", "Gagal mengambil data.", "error", 3000, true);
@@ -163,14 +143,11 @@ export default function LaporanPublikPage() {
         setIsLoading(false);
       }
     };
-
     fetchData();
   }, [apiUrl, isTableVisible, selectedYear]);
-
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
-
     // 1. Filter Status (Dropdown)
     if (filterStatus) {
       result = result.filter((item) => {
@@ -181,7 +158,6 @@ export default function LaporanPublikPage() {
          return status === filterStatus;
       });
     }
-
     // 2. Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
@@ -191,29 +167,23 @@ export default function LaporanPublikPage() {
           item.judul?.toLowerCase().includes(lowerQuery)
       );
     }
-
     return result;
   }, [dataPengajuan, filterStatus, searchQuery]);
-
   // --- PAGINATION LOGIC ---
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
-
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, filterStatus]);
-
   // --- HANDLER ---
   const handleDetail = (item: FormPemohon) => {
-    router.push(`/opd/dashboard/laporanpublik/detail/${item.id}`); 
+    router.push(`/opd/dashboard/laporan-pelayanan/detail/${item.id}`); 
   };
-
   // --- FILTER OPTIONS ---
   const filterOptions = [
     { key: null as StatusFilter, label: "Semua Status", count: dataPengajuan.length },
@@ -221,7 +191,6 @@ export default function LaporanPublikPage() {
     { key: "Disetujui" as StatusFilter, label: "Disetujui", count: dataPengajuan.filter(i => i.status_validasi === "Disetujui").length },
     { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataPengajuan.filter(i => i.status_validasi === "Ditolak").length },
   ];
-
   // --- COLUMNS ---
   const columns: Columns<FormPemohon>[] = [
     {
@@ -279,7 +248,6 @@ export default function LaporanPublikPage() {
                 </div>
             );
         }
-
         return (
             <div className="flex justify-center w-full">
                 <span className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-blue-100 text-blue-700 border-blue-200">
@@ -307,7 +275,6 @@ export default function LaporanPublikPage() {
       )
     }
   ];
-
   // Logic Empty Message
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
@@ -321,7 +288,6 @@ export default function LaporanPublikPage() {
     }
     return "Belum ada data laporan layanan publik.";
   }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
-
   return (
     <div className="p-2 min-h-screen w-full">
       {/* BREADCRUMB */}
@@ -342,7 +308,6 @@ export default function LaporanPublikPage() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-
       {/* HEADER SECTION */}
       <div className="text-center mb-8 space-y-2">
         <h1 className="text-3xl font-bold text-gray-900">
@@ -352,7 +317,6 @@ export default function LaporanPublikPage() {
             Rekapitulasi seluruh permohonan masyarakat (Baru, Disetujui, dan Ditolak).
         </p>
       </div>
-
       {/* CARD UTAMA */}
       <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
         <CardContent className="p-6">
@@ -372,7 +336,6 @@ export default function LaporanPublikPage() {
                   disabled={!isTableVisible}
                 />
               </div>
-
             {/* FILTER DROPDOWN */}
             <div className="w-full sm:w-auto flex justify-end">
                 <DropdownMenu>
@@ -418,7 +381,6 @@ export default function LaporanPublikPage() {
                 </DropdownMenu>
             </div>
           </div>
-
           {/* TABEL */}
           <div className="rounded-lg border border-gray-100 overflow-hidden">
               <Table<FormPemohon>
