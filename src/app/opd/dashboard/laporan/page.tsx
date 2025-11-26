@@ -201,6 +201,12 @@ export default function LaporanPage() {
   }, [searchQuery, filterStatus]);
 
   const handleDownloadPDF = (item: LaporanData) => {
+    // [BARU] Pengecekan Izin Pemda
+    if (item.status_validasi !== "Disetujui") {
+      toast.error("Laporan belum disetujui oleh Pemda, tidak dapat diunduh.");
+      return;
+    }
+
     // [FIX] Gunakan tipe custom
     const doc = new jsPDF() as jsPDFWithAutoTable;
 
@@ -311,21 +317,37 @@ export default function LaporanPage() {
       fieldId: "biaya",
       label: "BIAYA",
       render: (item) => {
+        // Ambil string biaya
         const b = item.biaya_tarif?.toString().trim() ?? "";
-        if (!b || /^gratis$/i.test(b))
-          return <span className="text-sm text-black">Gratis</span>;
 
+        // 1. Cek jika string kosong atau tulisannya memang "Gratis"
+        if (!b || /^gratis$/i.test(b)) {
+          return <span className="text-sm text-black">Gratis</span>;
+        }
+
+        // 2. Coba ambil angkanya saja
         const numeric = Number(b.replace(/[^\d.-]/g, ""));
+
+        // [LOGIKA BARU] Jika angkanya 0, anggap Gratis
+        if (numeric === 0) {
+           return <span className="text-sm text-black">Gratis</span>;
+        }
+
+        // 3. Jika angka valid dan BUKAN 0, format jadi Rupiah
         if (!isNaN(numeric)) {
           return (
             <span className="text-sm text-black">
               {new Intl.NumberFormat("id-ID", {
                 style: "currency",
                 currency: "IDR",
+                minimumFractionDigits: 0, // Hilangkan ,00 di belakang agar rapi
+                maximumFractionDigits: 0,
               }).format(numeric)}
             </span>
           );
         }
+
+        // 4. Fallback: Tampilkan teks aslinya jika bukan angka
         return <span className="text-sm text-black">{b}</span>;
       },
     },
@@ -367,6 +389,9 @@ export default function LaporanPage() {
       fieldId: "aksi",
       label: "AKSI",
       render: (item) => {
+        // Cek status apakah disetujui
+        const isApproved = item.status_validasi === "Disetujui";
+
         return (
           <div className="flex items-center justify-center gap-2">
             <Button
@@ -383,16 +408,18 @@ export default function LaporanPage() {
               Detail
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleDownloadPDF(item)}
-              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all shadow-sm flex items-center gap-1.5"
-              title="Download PDF Laporan"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Unduh
-            </Button>
+            {isApproved && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadPDF(item)}
+                className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all shadow-sm flex items-center gap-1.5"
+                title="Download PDF Laporan"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Unduh
+              </Button>
+            )}
           </div>
         );
       },

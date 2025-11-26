@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
-import { format } from "date-fns"; 
+import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils"; 
+import { cn } from "@/lib/utils";
 
 // Icons
 import {
@@ -17,14 +17,17 @@ import {
   Image as ImageIcon,
   X,
   House,
-  Calendar as CalendarIcon, 
-  ChevronDown 
+  Calendar as CalendarIcon,
+  ChevronDown,
+  Check,
+  ChevronsUpDown,
+  Search,
 } from "lucide-react";
 
 // --- IMPORTS UI ---
 import { Button } from "@/app/ui/button";
 // [UBAH DI SINI] Menggunakan CustomCalendar yang baru dibuat
-import { CustomCalendar } from "@/app/ui/calendar-custom"; 
+import { CustomCalendar } from "@/app/ui/calendar-custom";
 import {
   Popover,
   PopoverContent,
@@ -118,6 +121,29 @@ export default function FormPengajuanLayanan() {
   const [isLoadingLayanan, setIsLoadingLayanan] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [openCombobox, setOpenCombobox] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Helper untuk mengelompokkan layanan berdasarkan OPD
+  const groupedLayanan = useMemo(() => {
+    const groups: Record<string, JenisPelayanan[]> = {};
+
+    // Filter berdasarkan search query
+    const filtered = layananList.filter(
+      (item) =>
+        item.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.opd?.nama_opd.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    filtered.forEach((item) => {
+      const opdName = item.opd?.nama_opd || "Lainnya";
+      if (!groups[opdName]) groups[opdName] = [];
+      groups[opdName].push(item);
+    });
+
+    return groups;
+  }, [layananList, searchQuery]);
+
   // State untuk Popover Kalender
   const [isCalendarMulaiOpen, setIsCalendarMulaiOpen] = useState(false);
   const [isCalendarSelesaiOpen, setIsCalendarSelesaiOpen] = useState(false);
@@ -171,27 +197,18 @@ export default function FormPengajuanLayanan() {
   };
 
   // Handler Date Picker Custom
-  const handleDateSelect = (field: "periode_mulai" | "periode_selesai", date: Date) => {
+  const handleDateSelect = (
+    field: "periode_mulai" | "periode_selesai",
+    date: Date
+  ) => {
     if (date) {
       const formattedDate = format(date, "yyyy-MM-dd");
       setForm((prev) => ({ ...prev, [field]: formattedDate }));
-      
+
       // Tutup popover setelah memilih
       if (field === "periode_mulai") setIsCalendarMulaiOpen(false);
       if (field === "periode_selesai") setIsCalendarSelesaiOpen(false);
     }
-  };
-
-  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedId = parseInt(e.target.value, 10);
-    const selectedLayanan = layananList.find(
-      (l) => l.id_jenis_pelayanan === selectedId
-    );
-    setForm((prev) => ({
-      ...prev,
-      id_jenis_pelayanan: selectedId,
-      id_opd_tujuan: selectedLayanan?.id_opd || 0,
-    }));
   };
 
   const handleFileChange = (file: File | null) => {
@@ -288,7 +305,7 @@ export default function FormPengajuanLayanan() {
           "Mohon kembali ke Langkah 1 dan pilih 'Layanan OPD Tujuan' agar data bisa disimpan.",
           "warning"
         );
-        return; 
+        return;
       }
 
       setIsSubmitting(true);
@@ -363,13 +380,12 @@ export default function FormPengajuanLayanan() {
       } catch (err) {
         console.error(err);
         const error = err as ApiError;
-        const errorMessage = error.response?.data?.error || error.message || "Terjadi kesalahan koneksi server.";
+        const errorMessage =
+          error.response?.data?.error ||
+          error.message ||
+          "Terjadi kesalahan koneksi server.";
 
-        AlertNotification(
-          "Gagal Mengirim Pengajuan",
-          errorMessage,
-          "error"
-        );
+        AlertNotification("Gagal Mengirim Pengajuan", errorMessage, "error");
       } finally {
         setIsSubmitting(false);
       }
@@ -382,14 +398,17 @@ export default function FormPengajuanLayanan() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+              <BreadcrumbLink
+                href="/opd/dashboard"
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
+              >
                 <House className="w-5 h-5" /> Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
-                 Buat Pengajuan
+                Buat Pengajuan
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -451,39 +470,94 @@ export default function FormPengajuanLayanan() {
                       </h3>
                       <div className="grid grid-cols-1 gap-5">
                         <FormField label="1. Layanan OPD Tujuan">
-                          <select
-                            id="id_jenis_pelayanan"
-                            name="id_jenis_pelayanan"
-                            value={form.id_jenis_pelayanan || ""}
-                            onChange={handleSelectChange}
-                            className={inputStyle}
-                            disabled={isLoadingLayanan}
+                          <Popover
+                            open={openCombobox}
+                            onOpenChange={setOpenCombobox}
                           >
-                            <option value="" disabled>
-                              {isLoadingLayanan
-                                ? "-- Memuat layanan... --"
-                                : layananList.length === 0
-                                ? "-- Tidak ada layanan tersedia --"
-                                : "-- Pilih standar layanan --"}
-                            </option>
-                            {layananList.map((layanan) => (
-                              <option
-                                key={layanan.id_jenis_pelayanan}
-                                value={layanan.id_jenis_pelayanan}
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={openCombobox}
+                                className="w-full justify-between bg-gray-50 border-gray-300 text-left font-normal h-[46px] hover:bg-white"
                               >
-                                [{layanan.opd?.nama_opd}] {layanan.nama_standar}
-                              </option>
-                            ))}
-                          </select>
-                          {isLoadingLayanan ? (
-                            <p className="text-xs text-blue-500 mt-1.5">
-                              Memuat daftar layanan...
-                            </p>
-                          ) : (
-                            <p className="text-xs text-gray-500 mt-1.5">
-                              Pilih layanan yang sesuai dengan kebutuhan Anda.
-                            </p>
-                          )}
+                                {form.id_jenis_pelayanan
+                                  ? layananList.find(
+                                      (l) =>
+                                        l.id_jenis_pelayanan ===
+                                        form.id_jenis_pelayanan
+                                    )?.nama_standar
+                                  : "Cari atau pilih layanan..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="w-[400px] p-0 bg-white"
+                              align="start"
+                            >
+                              <div className="flex items-center border-b px-3">
+                                <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                                <input
+                                  className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-gray-400"
+                                  placeholder="Cari layanan..."
+                                  value={searchQuery}
+                                  onChange={(e) =>
+                                    setSearchQuery(e.target.value)
+                                  }
+                                />
+                              </div>
+                              <div className="max-h-[300px] overflow-y-auto p-1">
+                                {Object.keys(groupedLayanan).length === 0 ? (
+                                  <div className="py-6 text-center text-sm text-gray-500">
+                                    Layanan tidak ditemukan.
+                                  </div>
+                                ) : (
+                                  Object.entries(groupedLayanan).map(
+                                    ([opdName, items]) => (
+                                      <div key={opdName}>
+                                        <div className="px-2 py-1.5 text-xs font-semibold text-gray-500 bg-gray-50">
+                                          {opdName}
+                                        </div>
+                                        {items.map((layanan) => (
+                                          <div
+                                            key={layanan.id_jenis_pelayanan}
+                                            onClick={() => {
+                                              setForm((prev) => ({
+                                                ...prev,
+                                                id_jenis_pelayanan:
+                                                  layanan.id_jenis_pelayanan,
+                                                id_opd_tujuan:
+                                                  layanan.id_opd || 0,
+                                              }));
+                                              setOpenCombobox(false);
+                                            }}
+                                            className={cn(
+                                              "relative flex select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-blue-50 hover:text-blue-700 cursor-pointer transition-colors",
+                                              form.id_jenis_pelayanan ===
+                                                layanan.id_jenis_pelayanan
+                                                ? "bg-blue-50 text-blue-700"
+                                                : "text-gray-900"
+                                            )}
+                                          >
+                                            <Check
+                                              className={cn(
+                                                "mr-2 h-4 w-4",
+                                                form.id_jenis_pelayanan ===
+                                                  layanan.id_jenis_pelayanan
+                                                  ? "opacity-100"
+                                                  : "opacity-0"
+                                              )}
+                                            />
+                                            {layanan.nama_standar}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )
+                                  )
+                                )}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
                         </FormField>
 
                         <FormField label="2. Judul Kegiatan">
@@ -526,43 +600,62 @@ export default function FormPengajuanLayanan() {
                         Identitas Pemohon & Waktu
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        
                         {/* --- CALENDAR CUSTOM 1: TANGGAL MULAI --- */}
-<div>
+                        <div>
                           <FormField label="4. Tanggal Mulai">
-                            <Popover open={isCalendarMulaiOpen} onOpenChange={setIsCalendarMulaiOpen}>
+                            <Popover
+                              open={isCalendarMulaiOpen}
+                              onOpenChange={setIsCalendarMulaiOpen}
+                            >
                               <PopoverTrigger asChild>
                                 <Button
                                   variant={"outline"}
                                   className={cn(
                                     "w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group", // Tambahkan 'group'
-                                    !form.periode_mulai && "text-muted-foreground",
-                                    isCalendarMulaiOpen && "border-blue-500 ring-2 ring-blue-100" // Highlight saat aktif
+                                    !form.periode_mulai &&
+                                      "text-muted-foreground",
+                                    isCalendarMulaiOpen &&
+                                      "border-blue-500 ring-2 ring-blue-100" // Highlight saat aktif
                                   )}
                                 >
                                   <div className="flex items-center">
                                     <CalendarIcon className="mr-2 h-4 w-4 text-gray-500 group-hover:text-blue-600 transition-colors" />
                                     {form.periode_mulai ? (
                                       <span className="text-gray-900">
-                                        {format(new Date(form.periode_mulai), "dd/MM/yyyy")}
+                                        {format(
+                                          new Date(form.periode_mulai),
+                                          "dd/MM/yyyy"
+                                        )}
                                       </span>
                                     ) : (
-                                      <span className="text-gray-400">Pilih tanggal</span>
+                                      <span className="text-gray-400">
+                                        Pilih tanggal
+                                      </span>
                                     )}
                                   </div>
                                   {/* LOGIKA ANIMASI PANAH DISINI */}
-                                  <ChevronDown 
+                                  <ChevronDown
                                     className={cn(
                                       "h-4 w-4 opacity-50 transition-transform duration-300 ease-in-out",
-                                      isCalendarMulaiOpen && "rotate-180 opacity-100 text-blue-600"
-                                    )} 
+                                      isCalendarMulaiOpen &&
+                                        "rotate-180 opacity-100 text-blue-600"
+                                    )}
                                   />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 border-none shadow-xl rounded-lg" align="start">
+                              <PopoverContent
+                                className="w-auto p-0 border-none shadow-xl rounded-lg"
+                                align="start"
+                              >
                                 <CustomCalendar
-                                  selected={form.periode_mulai ? new Date(form.periode_mulai) : undefined}
-                                  onSelect={(date) => handleDateSelect("periode_mulai", date)}
+                                  selected={
+                                    form.periode_mulai
+                                      ? new Date(form.periode_mulai)
+                                      : undefined
+                                  }
+                                  onSelect={(date) =>
+                                    handleDateSelect("periode_mulai", date)
+                                  }
                                 />
                               </PopoverContent>
                             </Popover>
@@ -575,39 +668,59 @@ export default function FormPengajuanLayanan() {
                         {/* --- CALENDAR CUSTOM 2: TANGGAL SELESAI --- */}
                         <div>
                           <FormField label="5. Tanggal Selesai">
-                            <Popover open={isCalendarSelesaiOpen} onOpenChange={setIsCalendarSelesaiOpen}>
+                            <Popover
+                              open={isCalendarSelesaiOpen}
+                              onOpenChange={setIsCalendarSelesaiOpen}
+                            >
                               <PopoverTrigger asChild>
                                 <Button
                                   variant={"outline"}
                                   className={cn(
                                     "w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group",
-                                    !form.periode_selesai && "text-muted-foreground",
-                                    isCalendarSelesaiOpen && "border-blue-500 ring-2 ring-blue-100"
+                                    !form.periode_selesai &&
+                                      "text-muted-foreground",
+                                    isCalendarSelesaiOpen &&
+                                      "border-blue-500 ring-2 ring-blue-100"
                                   )}
                                 >
                                   <div className="flex items-center">
                                     <CalendarIcon className="mr-2 h-4 w-4 text-gray-500 group-hover:text-blue-600 transition-colors" />
                                     {form.periode_selesai ? (
                                       <span className="text-gray-900">
-                                        {format(new Date(form.periode_selesai), "dd/MM/yyyy")}
+                                        {format(
+                                          new Date(form.periode_selesai),
+                                          "dd/MM/yyyy"
+                                        )}
                                       </span>
                                     ) : (
-                                      <span className="text-gray-400">Pilih tanggal</span>
+                                      <span className="text-gray-400">
+                                        Pilih tanggal
+                                      </span>
                                     )}
                                   </div>
                                   {/* LOGIKA ANIMASI PANAH DISINI */}
-                                  <ChevronDown 
+                                  <ChevronDown
                                     className={cn(
                                       "h-4 w-4 opacity-50 transition-transform duration-300 ease-in-out",
-                                      isCalendarSelesaiOpen && "rotate-180 opacity-100 text-blue-600"
-                                    )} 
+                                      isCalendarSelesaiOpen &&
+                                        "rotate-180 opacity-100 text-blue-600"
+                                    )}
                                   />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 border-none shadow-xl rounded-lg" align="start">
+                              <PopoverContent
+                                className="w-auto p-0 border-none shadow-xl rounded-lg"
+                                align="start"
+                              >
                                 <CustomCalendar
-                                  selected={form.periode_selesai ? new Date(form.periode_selesai) : undefined}
-                                  onSelect={(date) => handleDateSelect("periode_selesai", date)}
+                                  selected={
+                                    form.periode_selesai
+                                      ? new Date(form.periode_selesai)
+                                      : undefined
+                                  }
+                                  onSelect={(date) =>
+                                    handleDateSelect("periode_selesai", date)
+                                  }
                                 />
                               </PopoverContent>
                             </Popover>
