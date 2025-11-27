@@ -1,19 +1,16 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-interface Point {
-  x: number;
-  y: number;
-}
+type Point = { x: number; y: number };
 
-interface Polygon {
+type Polygon = {
   points: Point[];
   opacity: number;
   color: string;
   glow: string;
   life: number;
   maxLife: number;
-}
+};
 
 export default function PolygonBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -35,13 +32,12 @@ export default function PolygonBackground() {
     const random = (min: number, max: number) =>
       Math.random() * (max - min) + min;
 
-    // ⭐ Prisma Gradient Color Generator
     const prismaColor = () => {
       const colors = [
-        "rgba(80, 150, 255, 1)",  // soft blue
-        "rgba(0, 220, 255, 1)",   // cyan
-        "rgba(110, 60, 255, 1)",  // purple neon
-        "rgba(0, 140, 255, 1)",   // electric blue
+        "rgba(80, 150, 255, 1)",
+        "rgba(0, 220, 255, 1)",
+        "rgba(110, 60, 255, 1)",
+        "rgba(0, 140, 255, 1)",
       ];
       return colors[Math.floor(Math.random() * colors.length)];
     };
@@ -50,7 +46,6 @@ export default function PolygonBackground() {
       const points: Point[] = [];
       const pointCount = 5 + Math.floor(Math.random() * 5);
 
-      // Prisma bentuk kristal menyebar lebih luas
       const centerX = random(-canvas.width * 0.4, canvas.width * 1.4);
       const centerY = random(-canvas.height * 0.4, canvas.height * 1.4);
 
@@ -58,8 +53,6 @@ export default function PolygonBackground() {
 
       for (let i = 0; i < pointCount; i++) {
         const angle = (Math.PI * 2 * i) / pointCount;
-
-        // bentuk prisma lebih tajam
         const distortion = random(0.4, 1.6);
 
         points.push({
@@ -78,14 +71,11 @@ export default function PolygonBackground() {
       };
     };
 
-    // [FIX] Gunakan tipe Polygon[] alih-alih any[]
     const polygons: Polygon[] = [];
 
     const animate = () => {
-      if (!ctx) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // ❗ Banyak polygon + muncul lebih sering
       if (polygons.length < 12 && Math.random() < 0.12) {
         polygons.push(createPolygon());
       }
@@ -100,15 +90,12 @@ export default function PolygonBackground() {
 
         ctx.beginPath();
         ctx.moveTo(poly.points[0].x, poly.points[0].y);
-        // [FIX] Type point sudah aman (Point)
-        poly.points.forEach((p) => ctx.lineTo(p.x, p.y));
+        poly.points.forEach((p: Point) => ctx.lineTo(p.x, p.y));
         ctx.closePath();
 
-        // 🔷 Prisma fill
         ctx.fillStyle = poly.color.replace("1)", `${poly.opacity * fade})`);
         ctx.fill();
 
-        // ✨ Prisma neon glow
         ctx.shadowColor = poly.glow.replace("1)", "0.6)");
         ctx.shadowBlur = 65;
 

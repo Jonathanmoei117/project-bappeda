@@ -22,6 +22,9 @@ export default function LayoutClient({
   defaultOpen: boolean
   user: User
 }) {
+  
+  // Logic switch Topbar sudah ada di JSX bawah, jadi tidak butuh variabel tambahan.
+
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <div className="fixed inset-0 flex">
@@ -30,6 +33,7 @@ export default function LayoutClient({
         </aside>
         <div className="relative flex flex-col flex-1 bg-gradient-to-b from-white via-sky-100 to-sky-300">
           <header className="sticky top-0 z-40 text-black shadow">
+            {/* Logic Penentuan Topbar */}
             {user?.role === 'opd' ? <TopbarOpd /> : <Topbar />}
           </header>
           <main className="relative flex-1 overflow-y-auto bg-transparent">

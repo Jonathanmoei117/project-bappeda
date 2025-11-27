@@ -28,7 +28,7 @@ export const AlertQuestion = (
     icon: "success" | "error" | "warning" | "info" | "question",
     confirmButtonText: string,
     cancelButtonText: string,
-): Promise<SweetAlertResult> => { 
+): Promise<SweetAlertResult<void>> => {
     return Swal.fire({
       icon: icon,
       title: title,
@@ -53,7 +53,7 @@ export const AlertQuestion2 = (
     icon: "success" | "error" | "warning" | "info" | "question",
     confirmButtonText: string,
     cancelButtonText: string,
-): Promise<SweetAlertResult> => {
+): Promise<SweetAlertResult<void>> => {
     return Swal.fire({
       icon: icon,
       title: title,

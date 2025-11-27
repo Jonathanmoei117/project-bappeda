@@ -569,7 +569,6 @@ export default function PemohonForm() {
                         <div className="mt-4 relative p-4 border-2 border-[#67A1CA] rounded-xl bg-white shadow-lg flex items-center justify-between">
                           <div className="flex items-center gap-3 overflow-hidden">
                             {previewUrl ? (
-                              // [FIX] Ganti img dengan Next/Image
                               <Image
                                 src={previewUrl}
                                 alt="preview"

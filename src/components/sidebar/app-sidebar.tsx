@@ -28,9 +28,6 @@ import { Navdashboard } from "./nav-dashboard"
 import { Navopd } from "@/components/sidebar/nav-opd"
 import { NavData } from "./nav-data"
 
-// ============================
-// Tipe data user
-// ============================
 type User = {
   nama: string
   jabatan: string
@@ -38,17 +35,11 @@ type User = {
   opd: string
 }
 
-// ============================
-// Komponen Sidebar Utama
-// ============================
 export function AppSidebar({
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & { user: User }) {
   
-  // [PERBAIKAN 1] Hapus 'if (!user) return null' di sini.
-  // Biarkan variabel dideklarasikan dulu dengan pengecekan aman (user?.role).
-
   // --- Dashboard Link ---
   const dashboardHref = user?.role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
   
@@ -61,7 +52,6 @@ export function AppSidebar({
   ]
 
   // --- Data Master (Khusus Pemda) ---
-  // [PERBAIKAN 2] useMemo jalan terus, logika if ada DI DALAMNYA
   const navDataItems = React.useMemo(() => {
     if (user?.role === "pemda") {
       return [
@@ -97,7 +87,7 @@ export function AppSidebar({
   }, [user])
 
   // ========================================================
-  // 🔥 MENU OPD (SESUAI PERMINTAAN) 🔥
+  // 🔥 MENU OPD🔥
   // ========================================================
   const opdNavItems = React.useMemo(() => {
     if (user?.role === "opd") {
@@ -121,7 +111,7 @@ export function AppSidebar({
           ],
         },
 
-        // 3. LAYANAN INSTANSI (Urusan OPD ke OPD Lain)
+        // 2. LAYANAN INSTANSI (Urusan OPD ke OPD Lain)
         {
           groupLabel: "Layanan Antar Instansi",
           title: "Layanan Instansi",
@@ -130,7 +120,7 @@ export function AppSidebar({
             {
               title: "Buat Pengajuan Baru",
               href: "/opd/dashboard/form",
-              icon: FilePlus2, // Icon + (Tambah)
+              icon: FilePlus2,
             },
             {
               // INI TABELNYA (MONITORING)
@@ -141,7 +131,7 @@ export function AppSidebar({
           ],
         },
 
-        // 2. LAYANAN PUBLIK (Urusan OPD ke Warga)
+        // 3. LAYANAN PUBLIK (Urusan OPD ke Warga)
         {
           groupLabel: "Layanan Masyarakat",
           title: "Layanan Publik",
@@ -164,12 +154,9 @@ export function AppSidebar({
     return []
   }, [user])
 
-  // [PERBAIKAN 3] Pindahkan pengecekan null ke SINI (Setelah semua Hooks dipanggil)
-  if (!user || !user.role) return null
+  // Pengecekan Null
+  if (!user) return null
 
-  // ============================
-  // Render Sidebar
-  // ============================
   return (
     <Sidebar collapsible="icon" className="peer" {...props}>
       <SidebarHeader>
@@ -185,7 +172,7 @@ export function AppSidebar({
             <NavMain items={navItems} />
           </>
         ) : (
-          // Render Menu OPD yang baru
+          // Render Menu OPD Lengkap
           <Navopd items={opdNavItems} />
         )}
       </SidebarContent>

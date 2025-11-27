@@ -26,8 +26,10 @@ import {
 
 // --- IMPORTS UI ---
 import { Button } from "@/app/ui/button";
-// [UBAH DI SINI] Menggunakan CustomCalendar yang baru dibuat
-import { CustomCalendar } from "@/app/ui/calendar-custom";
+
+import { Calendar } from "@/app/ui/calendar";
+import { id } from "date-fns/locale";
+
 import {
   Popover,
   PopoverContent,
@@ -199,7 +201,7 @@ export default function FormPengajuanLayanan() {
   // Handler Date Picker Custom
   const handleDateSelect = (
     field: "periode_mulai" | "periode_selesai",
-    date: Date
+    date: Date | undefined
   ) => {
     if (date) {
       const formattedDate = format(date, "yyyy-MM-dd");
@@ -647,15 +649,15 @@ export default function FormPengajuanLayanan() {
                                 className="w-auto p-0 border-none shadow-xl rounded-lg"
                                 align="start"
                               >
-                                <CustomCalendar
-                                  selected={
-                                    form.periode_mulai
-                                      ? new Date(form.periode_mulai)
-                                      : undefined
-                                  }
-                                  onSelect={(date) =>
-                                    handleDateSelect("periode_mulai", date)
-                                  }
+                                <Calendar 
+                                  mode="single"
+                                  selected={form.periode_mulai ? new Date(form.periode_mulai) : undefined}
+                                  onSelect={(date) => handleDateSelect("periode_mulai", date)}
+                                  initialFocus
+                                  locale={id} 
+                                  captionLayout="dropdown" 
+                                  fromYear={2000} 
+                                  toYear={2030}
                                 />
                               </PopoverContent>
                             </Popover>
@@ -712,15 +714,15 @@ export default function FormPengajuanLayanan() {
                                 className="w-auto p-0 border-none shadow-xl rounded-lg"
                                 align="start"
                               >
-                                <CustomCalendar
-                                  selected={
-                                    form.periode_selesai
-                                      ? new Date(form.periode_selesai)
-                                      : undefined
-                                  }
-                                  onSelect={(date) =>
-                                    handleDateSelect("periode_selesai", date)
-                                  }
+                                <Calendar 
+                                  mode="single"
+                                  selected={form.periode_mulai ? new Date(form.periode_mulai) : undefined}
+                                  onSelect={(date) => handleDateSelect("periode_mulai", date)}
+                                  initialFocus
+                                  locale={id} 
+                                  captionLayout="dropdown" 
+                                  fromYear={2000} 
+                                  toYear={2030}
                                 />
                               </PopoverContent>
                             </Popover>

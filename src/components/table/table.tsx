@@ -2,7 +2,7 @@
 
 import React from "react";
 import { isEmpty } from "lodash";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Pagination,
   PaginationContent,
@@ -11,10 +11,11 @@ import {
   PaginationPrevious,
   PaginationNext,
 } from "@/app/ui/pagination";
+import { cn } from "@/lib/utils";
 
-// [FIX] Gunakan Generics T secara eksplisit
+// [FIX] Gunakan Generics T secara eksplisit (Versi Abang)
 export interface Columns<T> {
-  fieldId: keyof T | string; // [FIX] fieldId bisa berupa key dari T atau string custom (seperti "aksi", "no")
+  fieldId: keyof T | string;
   label: string;
   render?: (
     data: T,
@@ -23,9 +24,11 @@ export interface Columns<T> {
     rowIndex?: number
   ) => React.ReactNode;
   renderHeader?: () => React.ReactNode;
+  className?: string;
+  cellClassName?: string;
 }
 
-interface TableProps<T> {
+interface TableProps<T extends object> {
   data: T[];
   columns: Columns<T>[];
   emptyMessage?: string;
@@ -40,11 +43,11 @@ interface TableProps<T> {
   itemsPerPage?: number;
 }
 
-export function Table<T>({
+export function Table<T extends object>({
   data,
   columns,
-  isLoading = false,
   emptyMessage,
+  isLoading = false,
   onRowClick,
   handleEdit,
   handleDelete,
@@ -55,28 +58,18 @@ export function Table<T>({
   itemsPerPage = 5,
 }: TableProps<T>): React.ReactElement {
   
-  const startIndex = (currentPage - 1) * itemsPerPage + 1;
-  const endIndex = Math.min(startIndex + data.length - 1, totalItems || data.length * totalPages);
-
-  // Helper untuk mengambil value dari object secara aman tanpa 'any'
+  // Helper untuk mengambil value dari object secara aman (Versi Abang)
   const getCellValue = (item: T, fieldId: string | keyof T): React.ReactNode => {
-    // Jika fieldId adalah key valid dari T, kembalikan nilainya
     if (typeof fieldId === "string" && fieldId in (item as object)) {
        const val = (item as Record<string, unknown>)[fieldId];
        if (typeof val === 'string' || typeof val === 'number') return val;
-       return null; // Jika objek/array, sebaiknya pakai render function
+       return null;
     }
-    return null; // Untuk kolom custom seperti "aksi" yang tidak ada di data
+    return null;
   };
 
   return (
-    <motion.div
-      key={`table-${currentPage}`}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4 }}
-      className="flex flex-col w-full relative"
-    >
+    <div className="flex flex-col w-full relative">
       <div className="overflow-x-auto">
         <div className="min-w-full align-middle">
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
@@ -102,7 +95,9 @@ export function Table<T>({
                           ? "w-[220px]" : "max-w-[240px]"}
                       `}
                     >
-                      {column.renderHeader ? column.renderHeader() : column.label}
+                      {column.renderHeader
+                        ? column.renderHeader()
+                        : column.label}
                     </th>
                   ))}
                 </tr>
@@ -111,31 +106,23 @@ export function Table<T>({
               <tbody className="bg-white divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={columns.length} className="py-16 text-center border-t border-gray-200">
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="flex flex-col items-center justify-center space-y-3"
-                      >
-                        <motion.div
-                          className="w-10 h-10 border-4 border-cyan-500 border-t-transparent rounded-full"
-                          animate={{ rotate: 360 }}
-                          transition={{ repeat: Infinity, ease: "linear", duration: 1 }}
-                        />
-                        <p className="text-sm font-medium text-cyan-600">Memuat data...</p>
-                      </motion.div>
+                    <td
+                      colSpan={columns.length}
+                      className="py-20 text-center"
+                    >
+                      <div className="flex flex-col items-center justify-center space-y-3">
+                        <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin blur-[0.5px]"></div>
+                        <p className="text-gray-500 font-medium">Memuat data...</p>
+                      </div>
                     </td>
                   </tr>
                 ) : isEmpty(data) ? (
                   <tr>
-                    <td colSpan={columns.length} className="px-4 py-6 text-center text-sm text-gray-500 border-t border-gray-200">
-                      <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.3 }}
-                      >
-                        {emptyMessage || "Tidak ada data untuk ditampilkan."}
-                      </motion.p>
+                    <td
+                      colSpan={columns.length}
+                      className="text-center py-8 font-medium text-gray-500"
+                    >
+                      {emptyMessage || "Tidak ada data untuk ditampilkan."}
                     </td>
                   </tr>
                 ) : (
@@ -162,7 +149,6 @@ export function Table<T>({
                             <div className="line-clamp-2 break-words">
                               {column.render
                                 ? column.render(item, handleEdit, handleDelete, rowIndex)
-                                // [FIX] Panggil helper function getCellValue untuk menghindari 'as any'
                                 : getCellValue(item, column.fieldId)
                               } 
                             </div>
@@ -178,63 +164,96 @@ export function Table<T>({
         </div>
       </div>
 
+      {/* PAGINATION (Versi Jojo - Lebih Rapi) */}
       {!isLoading && !isEmpty(data) && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-          className="flex items-center justify-between px-4 py-3 border-t border-gray-200 bg-white"
-        >
-          <div className="text-sm text-gray-700">
-             {totalItems > 0 
-                ? `Menampilkan ${startIndex} - ${endIndex} dari ${totalItems} data`
-                : `Halaman ${currentPage} dari ${totalPages}`
-             }
+        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200 rounded-b-xl">
+          {/* Info Pagination */}
+          <div className="text-sm text-gray-700 font-medium">
+            Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
+            {Math.min(
+              currentPage * itemsPerPage,
+              (totalItems || data.length * totalPages) // Fallback total items logic
+            )}{" "}
+            data
           </div>
 
-          {totalPages && totalPages > 1 && (
-            <div className="ml-auto">
-              <Pagination>
-                <PaginationContent>
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center gap-6">
+              <Pagination className="w-auto">
+                <PaginationContent className="flex items-center gap-4">
+
+                  {/* Previous Button */}
                   <PaginationItem>
                     <PaginationPrevious
-                      onClick={() => onPageChange && currentPage && currentPage > 1 && onPageChange(currentPage - 1)}
-                      className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      className={cn(
+                        "cursor-pointer h-9 px-3 flex items-center justify-center text-sm font-medium transition-colors",
+                        currentPage === 1
+                          ? "opacity-50 cursor-not-allowed text-gray-400"
+                          : "text-gray-700 hover:text-blue-600"
+                      )}
+                      onClick={() =>
+                        onPageChange &&
+                        currentPage > 1 &&
+                        onPageChange(currentPage - 1)
+                      }
                     />
                   </PaginationItem>
 
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                     if (page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
-                        return (
-                            <PaginationItem key={page}>
-                            <PaginationLink
-                                isActive={currentPage === page}
-                                onClick={() => onPageChange && onPageChange(page)}
-                                className="cursor-pointer"
-                            >
-                                {page}
-                            </PaginationLink>
-                            </PaginationItem>
-                        );
-                     }
-                     if ((page === currentPage - 2 && currentPage > 3) || (page === currentPage + 2 && currentPage < totalPages - 2)) {
-                         return <PaginationItem key={page}><span className="px-2">...</span></PaginationItem>
-                     }
-                     return null;
-                  })}
+                  {/* Page Numbers */}
+                  <div className="flex items-center gap-2">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                      (page) => {
+                         // Logic ellipsis sederhana (Tampilkan semua kalau sedikit, atau logic 1 ... current ... last)
+                         if (totalPages <= 7 || page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
+                            return (
+                                <PaginationItem key={page}>
+                                  <PaginationLink
+                                    isActive={currentPage === page}
+                                    onClick={() => onPageChange && onPageChange(page)}
+                                    className={cn(
+                                      "cursor-pointer font-medium h-9 w-9 flex items-center justify-center text-sm border border-gray-300 rounded-md transition-colors",
+                                      currentPage === page
+                                        ? "bg-blue-500 text-white border-blue-500"
+                                        : "text-gray-700 hover:bg-gray-100 hover:border-gray-400"
+                                    )}
+                                  >
+                                    {page}
+                                  </PaginationLink>
+                                </PaginationItem>
+                            )
+                         }
+                         if ((page === currentPage - 2 && currentPage > 3) || (page === currentPage + 2 && currentPage < totalPages - 2)) {
+                             return <PaginationItem key={page}><span className="px-2">...</span></PaginationItem>
+                         }
+                         return null;
+                      }
+                    )}
+                  </div>
 
+                  {/* Next Button */}
                   <PaginationItem>
                     <PaginationNext
-                      onClick={() => onPageChange && currentPage && currentPage < totalPages && onPageChange(currentPage + 1)}
-                      className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      className={cn(
+                        "cursor-pointer h-9 px-3 flex items-center justify-center text-sm font-medium transition-colors",
+                        currentPage === totalPages
+                          ? "opacity-50 cursor-not-allowed text-gray-400"
+                          : "text-gray-700 hover:text-blue-600"
+                      )}
+                      onClick={() =>
+                        onPageChange &&
+                        currentPage < totalPages &&
+                        onPageChange(currentPage + 1)
+                      }
                     />
                   </PaginationItem>
+
                 </PaginationContent>
               </Pagination>
             </div>
           )}
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 }

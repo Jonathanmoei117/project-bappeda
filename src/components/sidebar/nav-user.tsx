@@ -31,6 +31,7 @@ type User = {
   role: "pemda" | "opd"
   opd: string 
 }
+
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar()
   const clearAllSelection = useLayananStore((state) => state.clearAllSelection);
@@ -40,7 +41,7 @@ export function NavUser({ user }: { user: User }) {
       localStorage.removeItem("layanan-storage"); 
       clearAllSelection();
 
-      // Langkah 3: Hubungi backend
+      // Hubungi backend
       await fetch("http://localhost:8080/api/logout", {
         method: "POST",
         credentials: "include",
@@ -49,6 +50,7 @@ export function NavUser({ user }: { user: User }) {
       console.error("Gagal menghubungi server logout:", error)
     } finally {
       Cookies.remove("user_info")
+      // Gunakan window.location agar refresh total (state bersih)
       window.location.href = "/login"
     }
   }
@@ -66,7 +68,7 @@ export function NavUser({ user }: { user: User }) {
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
                 <div className="flex flex-col truncate leading-tight">
                   <span className="truncate font-medium text-sm">{user.nama}</span>
-                 <span className="truncate font-normal text-sm text-black">{user.opd}</span>
+                  <span className="truncate font-normal text-sm text-black">{user.opd}</span>
                 </div>
               </div>
               <IconDotsVertical className="ml-auto size-4" />
@@ -99,7 +101,7 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
-               keluar
+                Keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
