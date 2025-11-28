@@ -109,7 +109,10 @@ const getFilterLabel = (status: StatusFilter) => {
 
 export default function LaporanPublikPage() {
   const router = useRouter();
-  const { isTableVisible, selectedYear } = useLayananStore(); 
+  
+  // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
+  const { isTableVisible, selectedDate } = useLayananStore(); 
+  
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -126,7 +129,8 @@ export default function LaporanPublikPage() {
       setIsLoading(true);
       const idOpd = getIdOpdFromCookie();
 
-      if (!idOpd || !isTableVisible || !selectedYear) {
+      // [UBAH 2] Validasi selectedDate
+      if (!idOpd || !isTableVisible || !selectedDate) {
         setDataPengajuan([]);
         setIsLoading(false);
         return;
@@ -142,14 +146,21 @@ export default function LaporanPublikPage() {
         
         const allData = response.data.data || [];
 
-        // 1. Filter Tahun
-        const yearFiltered = allData.filter(item => {
-            const itemYear = new Date(item.created_at).getFullYear();
-            return itemYear === selectedYear;
+        // [UBAH 3] Filter Data berdasarkan Bulan dan Tahun dari selectedDate
+        const targetDate = new Date(selectedDate);
+        const targetYear = targetDate.getFullYear();
+        const targetMonth = targetDate.getMonth(); // 0-11
+
+        const dateFiltered = allData.filter(item => {
+            const itemDate = new Date(item.created_at);
+            return (
+                itemDate.getFullYear() === targetYear && 
+                itemDate.getMonth() === targetMonth
+            );
         });
 
-        // 2. Tampilkan SEMUA STATUS (Master Data)
-        const sortedData = yearFiltered.sort((a, b) => 
+        // Sort data terbaru
+        const sortedData = dateFiltered.sort((a, b) => 
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
         
@@ -167,7 +178,7 @@ export default function LaporanPublikPage() {
       }
     };
     fetchData();
-  }, [apiUrl, isTableVisible, selectedYear]);
+  }, [apiUrl, isTableVisible, selectedDate]); // [UBAH 4] Dependency array ke selectedDate
 
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
@@ -317,8 +328,9 @@ export default function LaporanPublikPage() {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan data dengan kata kunci "${searchQuery}".`;
     }
+    // [UBAH 5] Pesan jika tabel tidak aktif (tanggal belum dipilih)
     if (!isTableVisible) {
-      return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat laporan.";
+      return "Pilih Tanggal pada menu atas, lalu klik tombol Aktifkan untuk melihat laporan.";
     }
     if (filterStatus && filteredData.length === 0) {
         return `Tidak ada data dengan status "${getFilterLabel(filterStatus)}".`;

@@ -6,8 +6,10 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import toast, { Toaster } from "react-hot-toast";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable"; // Import side-effect
+import "jspdf-autotable"; 
 import { useLayananStore } from "@/types/layananStore";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 
 // Icons
 import {
@@ -44,7 +46,7 @@ import {
 import { Table, type Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 
-// [FIX] Interface tambahan untuk mengakali TypeScript
+// Interface tambahan untuk mengakali TypeScript jsPDF autotable
 interface jsPDFWithAutoTable extends jsPDF {
   autoTable: (options: unknown) => void;
   lastAutoTable?: { finalY: number };
@@ -91,7 +93,9 @@ const getStatusDotColor = (status: StatusFilter) => {
 
 export default function LaporanPage() {
   const router = useRouter();
-  const { isTableVisible, selectedYear, selectedOpd } = useLayananStore();
+  
+  // [UBAH 1] Ambil selectedDate alih-alih selectedYear
+  const { isTableVisible, selectedDate, selectedOpd } = useLayananStore();
 
   const [data, setData] = useState<LaporanData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -113,7 +117,8 @@ export default function LaporanPage() {
         return;
       }
 
-      if (!isTableVisible || !selectedYear) {
+      // [UBAH 2] Cek validitas selectedDate
+      if (!isTableVisible || !selectedDate) {
         setData([]);
         setIsLoading(false);
         return;
@@ -143,12 +148,20 @@ export default function LaporanPage() {
             validator_nama: it.validator_pemda?.nama || null,
           }));
 
-          const yearFiltered = processed.filter((item) => {
-            const itemYear = new Date(item.created_at).getFullYear();
-            return itemYear === selectedYear;
+          // [UBAH 3] Filter berdasarkan Bulan dan Tahun dari selectedDate
+          const targetDate = new Date(selectedDate);
+          const targetYear = targetDate.getFullYear();
+          const targetMonth = targetDate.getMonth(); // 0-11
+
+          const dateFiltered = processed.filter((item) => {
+            const itemDate = new Date(item.created_at);
+            return (
+              itemDate.getFullYear() === targetYear &&
+              itemDate.getMonth() === targetMonth
+            );
           });
 
-          const sortedData = yearFiltered.sort((a, b) => {
+          const sortedData = dateFiltered.sort((a, b) => {
             const dateA = new Date(a.created_at).getTime();
             const dateB = new Date(b.created_at).getTime();
             return dateB - dateA;
@@ -165,7 +178,7 @@ export default function LaporanPage() {
       }
     };
     fetchData();
-  }, [isTableVisible, selectedYear]);
+  }, [isTableVisible, selectedDate]); // [UBAH 4] Dependency array ganti ke selectedDate
 
   const filteredData = useMemo(() => {
     let result = data;
@@ -201,21 +214,24 @@ export default function LaporanPage() {
   }, [searchQuery, filterStatus]);
 
   const handleDownloadPDF = (item: LaporanData) => {
-    // [BARU] Pengecekan Izin Pemda
     if (item.status_validasi !== "Disetujui") {
       toast.error("Laporan belum disetujui oleh Pemda, tidak dapat diunduh.");
       return;
     }
 
-    // [FIX] Gunakan tipe custom
     const doc = new jsPDF() as jsPDFWithAutoTable;
 
     doc.setFontSize(14);
     doc.text("Laporan Detail Standar Pelayanan", 14, 15);
 
+    // [UBAH 5] Tampilkan Periode Bulan Tahun di PDF
+    const periodeStr = selectedDate 
+      ? format(new Date(selectedDate), "MMMM yyyy", { locale: id }) 
+      : "-";
+
     doc.setFontSize(10);
     doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, 14, 22);
-    doc.text(`Tahun: ${selectedYear || "-"}`, 14, 27);
+    doc.text(`Periode: ${periodeStr}`, 14, 27);
 
     const formattedBiaya =
       item.biaya_tarif && item.biaya_tarif !== "Gratis"
@@ -317,37 +333,31 @@ export default function LaporanPage() {
       fieldId: "biaya",
       label: "BIAYA",
       render: (item) => {
-        // Ambil string biaya
         const b = item.biaya_tarif?.toString().trim() ?? "";
 
-        // 1. Cek jika string kosong atau tulisannya memang "Gratis"
         if (!b || /^gratis$/i.test(b)) {
           return <span className="text-sm text-black">Gratis</span>;
         }
 
-        // 2. Coba ambil angkanya saja
         const numeric = Number(b.replace(/[^\d.-]/g, ""));
 
-        // [LOGIKA BARU] Jika angkanya 0, anggap Gratis
         if (numeric === 0) {
            return <span className="text-sm text-black">Gratis</span>;
         }
 
-        // 3. Jika angka valid dan BUKAN 0, format jadi Rupiah
         if (!isNaN(numeric)) {
           return (
             <span className="text-sm text-black">
               {new Intl.NumberFormat("id-ID", {
                 style: "currency",
                 currency: "IDR",
-                minimumFractionDigits: 0, // Hilangkan ,00 di belakang agar rapi
+                minimumFractionDigits: 0,
                 maximumFractionDigits: 0,
               }).format(numeric)}
             </span>
           );
         }
 
-        // 4. Fallback: Tampilkan teks aslinya jika bukan angka
         return <span className="text-sm text-black">{b}</span>;
       },
     },
@@ -389,7 +399,6 @@ export default function LaporanPage() {
       fieldId: "aksi",
       label: "AKSI",
       render: (item) => {
-        // Cek status apakah disetujui
         const isApproved = item.status_validasi === "Disetujui";
 
         return (
@@ -430,12 +439,13 @@ export default function LaporanPage() {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan standar pelayanan dengan nama "${searchQuery}".`;
     }
+    // [UBAH 6] Pesan kosong disesuaikan
     if (!isTableVisible) {
-      return "Pilih Tahun, dan klik tombol Aktifkan untuk melihat data.";
+      return "Pilih Tanggal pada menu atas, dan klik tombol Aktifkan untuk melihat laporan.";
     }
     return filterStatus
       ? `Tidak ada data dengan status "${filterStatus}".`
-      : "Tidak ada data standar pelayanan untuk OPD ini.";
+      : "Tidak ada data standar pelayanan untuk periode ini.";
   }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
 
   return (
@@ -468,7 +478,7 @@ export default function LaporanPage() {
           Laporan Standar Pelayanan
         </h1>
         <p className="text-gray-500 max-w-2xl mx-auto text-lg">
-          Berikut adalah daftar semua standar pelayanan berdasarkan OPD dan Tahun
+          Berikut adalah daftar semua standar pelayanan berdasarkan Periode OPD
           yang dipilih.
         </p>
       </div>

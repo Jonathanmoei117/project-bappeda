@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -6,13 +5,15 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { Toaster } from "react-hot-toast";
 import { useLayananStore } from "@/types/layananStore";
+
 // Icons
 import {
   FileText,
   Search,
   House,
-  File, // [FIX] Ikon File dipakai di render status
+  File, 
 } from "lucide-react";
+
 // UI Components
 import { Card, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
@@ -27,6 +28,7 @@ import {
 } from "@/app/ui/breadcrumb";
 import { Table, type Columns } from "@/components/table/table";
 import { AlertNotification } from "@/app/ui/Alert";
+
 // --- INTERFACE ---
 interface FormPemohon {
   id: number;
@@ -40,10 +42,12 @@ interface FormPemohon {
     nama_standar: string;
   };
 }
+
 interface UserCookie {
   id: number;
   id_opd: number;
 }
+
 // --- HELPER COOKIE ---
 const getIdOpdFromCookie = (): number | null => {
   const userInfoCookie = Cookies.get("user_info");
@@ -55,44 +59,63 @@ const getIdOpdFromCookie = (): number | null => {
     return null;
   }
 };
+
 export default function ValidasiPublikPage() {
   const router = useRouter();
-  // Store Global
-  const { isTableVisible, selectedYear } = useLayananStore();
+  
+  // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
+  const { isTableVisible, selectedDate } = useLayananStore();
+  
   const [dataPengajuan, setDataPengajuan] = useState<FormPemohon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  
   // State Search
   const [searchQuery, setSearchQuery] = useState("");
+  
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
+  
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
   // --- FETCH DATA ---
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       const idOpd = getIdOpdFromCookie();
-      // Guard Clause
-      if (!idOpd || !isTableVisible || !selectedYear) {
+      
+      // [UBAH 2] Validasi selectedDate
+      if (!idOpd || !isTableVisible || !selectedDate) {
         setDataPengajuan([]);
         setIsLoading(false);
         return;
       }
+
       try {
         await new Promise((resolve) => setTimeout(resolve, 500));
-        // [FIX] Tambahkan tipe response <{ data: FormPemohon[] }>
+        
         const response = await axios.get<{ data: FormPemohon[] }>(
           `${apiUrl}/form-pemohon/opd/${idOpd}`,
           { withCredentials: true }
         );
+        
         const allData = response.data.data || [];
-        // 1. Filter Tahun
-        const yearFiltered = allData.filter((item) => {
-          const itemYear = new Date(item.created_at).getFullYear();
-          return itemYear === selectedYear;
+
+        // [UBAH 3] Filter Data berdasarkan Bulan dan Tahun dari selectedDate
+        const targetDate = new Date(selectedDate);
+        const targetYear = targetDate.getFullYear();
+        const targetMonth = targetDate.getMonth(); // 0-11
+
+        const dateFiltered = allData.filter((item) => {
+          const itemDate = new Date(item.created_at);
+          return (
+             itemDate.getFullYear() === targetYear && 
+             itemDate.getMonth() === targetMonth
+          );
         });
+
         // 2. KHUSUS PAGE INI: Hanya ambil yang statusnya "Menunggu" / "Baru"
-        const statusFiltered = yearFiltered.filter((item) => {
+        const statusFiltered = dateFiltered.filter((item) => {
           const status = item.status_validasi || "Menunggu";
           return (
             status === "Menunggu" ||
@@ -100,6 +123,7 @@ export default function ValidasiPublikPage() {
             status === "Baru"
           );
         });
+
         // Sort terbaru
         const sortedData = statusFiltered.sort(
           (a, b) =>
@@ -107,11 +131,9 @@ export default function ValidasiPublikPage() {
         );
         setDataPengajuan(sortedData);
       } catch (err) {
-        // [FIX] Hapus ': any' eksplisit
         console.error("Error:", err);
-        // Type guard sederhana
-        const errorStatus = (err as { response?: { status: number } })?.response
-          ?.status;
+        const errorStatus = (err as { response?: { status: number } })?.response?.status;
+        
         if (errorStatus !== 404) {
           AlertNotification(
             "Gagal",
@@ -127,7 +149,8 @@ export default function ValidasiPublikPage() {
       }
     };
     fetchData();
-  }, [apiUrl, isTableVisible, selectedYear]);
+  }, [apiUrl, isTableVisible, selectedDate]); // [UBAH 4] Dependency array ke selectedDate
+
   // --- FILTER SEARCH ---
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
@@ -141,22 +164,27 @@ export default function ValidasiPublikPage() {
     }
     return result;
   }, [dataPengajuan, searchQuery]);
+
   // --- PAGINATION LOGIC ---
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
+  
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
+
   // --- HANDLER ---
   const handleDetail = (item: FormPemohon) => {
     // Arahkan ke detail validasi
     router.push(`/opd/dashboard/verifikasi-permohonan/detail/${item.id}`);
   };
+
   // --- COLUMNS ---
   const columns: Columns<FormPemohon>[] = [
     {
@@ -226,15 +254,18 @@ export default function ValidasiPublikPage() {
       ),
     },
   ];
+
   const emptyMessage = useMemo(() => {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan pengajuan dengan kata kunci "${searchQuery}".`;
     }
+    // [UBAH 5] Pesan jika tabel tidak aktif
     if (!isTableVisible) {
-      return "Silakan pilih Bulan, Tahun, dan klik tombol Aktifkan untuk melihat data.";
+      return "Silakan pilih Tanggal pada menu atas, dan klik tombol Aktifkan untuk melihat data.";
     }
     return "Tidak ada pengajuan baru yang perlu divalidasi.";
   }, [searchQuery, filteredData.length, isTableVisible]);
+
   return (
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
@@ -259,6 +290,7 @@ export default function ValidasiPublikPage() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
+      
       {/* HEADER SECTION */}
       <div className="text-center mb-8 space-y-2">
         <h1 className="text-3xl font-bold text-gray-900">Permohonan Masuk</h1>
@@ -267,6 +299,7 @@ export default function ValidasiPublikPage() {
           ditindaklanjuti.
         </p>
       </div>
+
       {/* CARD UTAMA */}
       <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
         <CardContent className="p-6">
@@ -285,6 +318,7 @@ export default function ValidasiPublikPage() {
               />
             </div>
           </div>
+          
           {/* TABEL */}
           <div className="rounded-lg border border-gray-100 overflow-hidden">
             <Table<FormPemohon>

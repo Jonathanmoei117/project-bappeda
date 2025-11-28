@@ -97,7 +97,9 @@ const getIdOpdFromCookie = (): number | null => {
 // === MAIN COMPONENT ===
 // =======================================================
 export default function PengajuanInternalPage() {
-  const { isTableVisible, selectedYear } = useLayananStore();
+  // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
+  const { isTableVisible, selectedDate } = useLayananStore();
+  
   const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -118,7 +120,9 @@ export default function PengajuanInternalPage() {
 
     const fetchData = async () => {
       setIsLoading(true);
-      if (!isTableVisible || !selectedYear) {
+      
+      // [UBAH 2] Validasi selectedDate
+      if (!isTableVisible || !selectedDate) {
         setDataPengajuan([]);
         setIsLoading(false);
         return;
@@ -145,8 +149,19 @@ export default function PengajuanInternalPage() {
         const allData = [...resSent.data, ...resInbox.data];
         const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
+        // [UBAH 3] Filter berdasarkan Bulan dan Tahun dari selectedDate
+        const targetDate = new Date(selectedDate);
+        const targetYear = targetDate.getFullYear();
+        const targetMonth = targetDate.getMonth(); // 0-11
+
         const finalData = uniqueData
-          .filter((item) => new Date(item.created_at).getFullYear() === selectedYear)
+          .filter((item) => {
+             const itemDate = new Date(item.created_at);
+             return (
+               itemDate.getFullYear() === targetYear && 
+               itemDate.getMonth() === targetMonth
+             );
+          })
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
         setDataPengajuan(finalData);
@@ -160,7 +175,7 @@ export default function PengajuanInternalPage() {
     };
 
     fetchData();
-  }, [apiUrl, isTableVisible, selectedYear, currentIdOpd]);
+  }, [apiUrl, isTableVisible, selectedDate, currentIdOpd]); // [UBAH 4] Dependency array ke selectedDate
 
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
@@ -199,7 +214,7 @@ export default function PengajuanInternalPage() {
     { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataPengajuan.filter(item => item.status_proses === "Ditolak").length },
   ];
 
-  // === DEFINISI KOLOM YANG SUDAH DISEDERHANAKAN ===
+  // === DEFINISI KOLOM ===
   const columns: Columns<FormPengajuan>[] = [
     {
       fieldId: "no",
@@ -214,17 +229,15 @@ export default function PengajuanInternalPage() {
       fieldId: "judul_pengajuan",
       label: "JUDUL KEGIATAN",
       render: (data) => (
-         // Hanya menampilkan Judul Teks Polos (Tanpa icon/badge)
          <span className="text-gray-800 text-sm leading-tight">
            {data.judul_pengajuan}
          </span>
       ),
     },
     {
-      fieldId: "instansi_pemohon", // Menggunakan field dari API
+      fieldId: "instansi_pemohon",
       label: "INSTANSI / OPD PEMOHON",
       render: (data) => (
-        // Hanya menampilkan teks instansi pengirim
         <span className="text-sm text-gray-700 font-medium">
             {data.instansi_pemohon || data.nama_pemohon_lengkap}
         </span>
@@ -244,7 +257,6 @@ export default function PengajuanInternalPage() {
       label: "AKSI",
       render: (data) => (
         <div className="flex justify-center">
-          {/* Tombol HANYA 'Detail' (Putih), tidak ada tombol Proses */}
           <Button
             onClick={(e) => {
               e.stopPropagation();
@@ -331,10 +343,11 @@ export default function PengajuanInternalPage() {
                 data={currentItems}
                 columns={columns}
                 isLoading={isLoading}
+                // [UBAH 5] Pesan kosong disesuaikan
                 emptyMessage={
                    isTableVisible 
                    ? "Belum ada data pengajuan." 
-                   : "Pilih Tahun dan klik Aktifkan untuk melihat data."
+                   : "Pilih Tanggal pada menu atas dan klik Aktifkan untuk melihat data."
                 }
                 currentPage={currentPage}
                 totalPages={totalPages}
