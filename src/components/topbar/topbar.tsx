@@ -7,19 +7,35 @@ import { YearCombobox } from "@/components/search/YearCombobox";
 import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertNotification } from "@/app/ui/Alert";
-
-// Helper classnames jika tidak menggunakan cn utility, 
-// tapi jika Anda punya cn di @/lib/utils sebaiknya gunakan itu.
-// Di sini saya gunakan template literal standar agar aman.
+import { useEffect, useRef } from "react";
 
 export default function Topbar() {
-  const {
-    selectedOpd,
-    selectedYear,
-    toggleTableVisibility,
-    isTableVisible,
-  } = useLayananStore();
+  const selectedOpd = useLayananStore((state) => state.selectedOpd);
+  const selectedYear = useLayananStore((state) => state.selectedYear);
+  const isTableVisible = useLayananStore((state) => state.isTableVisible);
+  const toggleTableVisibility = useLayananStore(
+    (state) => state.toggleTableVisibility
+  );
+  const setTableVisibility = useLayananStore(
+    (state) => state.setTableVisibility
+  );
 
+  // 🧠 Simpan nilai sebelumnya supaya tahu kapan user benar-benar mengganti OPD/Year
+  const prevOpd = useRef(selectedOpd);
+  const prevYear = useRef(selectedYear);
+
+  useEffect(() => {
+  if (
+    (prevOpd.current &&
+      prevOpd.current?.id_opd !== selectedOpd?.id_opd) ||
+    (prevYear.current && prevYear.current !== selectedYear)
+  ) {
+    setTableVisibility(false);
+  }
+
+  prevOpd.current = selectedOpd;
+  prevYear.current = selectedYear;
+}, [selectedOpd, selectedYear, setTableVisibility]);
 
 
   const handleAktivasiClick = () => {
@@ -34,16 +50,12 @@ export default function Topbar() {
       return;
     }
 
-    // Simpan state yang akan terjadi
-    const willBeVisible = !isTableVisible;
-    
-    // Lakukan toggle
     toggleTableVisibility();
 
-    if (willBeVisible) {
+    if (!isTableVisible) {
       AlertNotification(
         "Berhasil!",
-        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan.`,
         "success",
         2000,
         false
@@ -59,8 +71,7 @@ export default function Topbar() {
     }
   };
 
-  // Cek apakah tombol aktif untuk styling
-  const isActive = !!(selectedOpd && isTableVisible);
+  const isActive = isTableVisible;
 
   return (
     <div className="flex items-center justify-between w-full bg-white border-b px-6 py-2">
@@ -69,13 +80,13 @@ export default function Topbar() {
           <Menu className="w-5 h-5" />
         </SidebarTrigger>
       </div>
+
       <div className="flex items-center gap-4">
         <OpdCombobox />
         <YearCombobox />
         <Button
           variant="outline"
           onClick={handleAktivasiClick}
-          // Disabled jika OPD atau Tahun belum dipilih
           disabled={!selectedOpd || !selectedYear}
           className={`transition-colors duration-200 ${
             isActive
@@ -83,7 +94,9 @@ export default function Topbar() {
               : ""
           }`}
         >
-          <SquareCheck className={`w-4 h-4 mr-2 ${isActive ? "text-green-700" : ""}`} />
+          <SquareCheck
+            className={`w-4 h-4 mr-2 ${isActive ? "text-green-700" : ""}`}
+          />
           {isActive ? "Nonaktifkan" : "Aktifkan"}
         </Button>
       </div>
