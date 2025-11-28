@@ -53,7 +53,7 @@ export function DateFilter({ selectedDate, onDateChange }: DateFilterProps) {
           // Tambahkan navigasi tahun (dropdown) jika calendar.tsx mendukungnya
           captionLayout="dropdown" 
           fromYear={2020}
-          toYear={2030}
+          toYear={2050}
         />
       </PopoverContent>
     </Popover>

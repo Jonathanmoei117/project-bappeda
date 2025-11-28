@@ -50,7 +50,6 @@ export function NavUser({ user }: { user: User }) {
       console.error("Gagal menghubungi server logout:", error)
     } finally {
       Cookies.remove("user_info")
-      // Gunakan window.location agar refresh total (state bersih)
       window.location.href = "/login"
     }
   }
@@ -66,14 +65,22 @@ export function NavUser({ user }: { user: User }) {
             >
               <div className="flex flex-1 items-center space-x-3 text-left">
                 <IconUserCircle className="h-8 w-8 rounded-lg" />
-                <div className="flex flex-col truncate leading-tight">
+                
+                {/* [PERBAIKAN] Tambahkan suppressHydrationWarning dan class hidden saat collapse */}
+                <div 
+                  className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden"
+                  suppressHydrationWarning
+                >
                   <span className="truncate font-medium text-sm">{user.nama}</span>
                   <span className="truncate font-normal text-sm text-black">{user.opd}</span>
                 </div>
               </div>
-              <IconDotsVertical className="ml-auto size-4" />
+              
+              {/* [PERBAIKAN] Sembunyikan titik tiga saat collapse */}
+              <IconDotsVertical className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
+          
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
             side={isMobile ? "bottom" : "right"}

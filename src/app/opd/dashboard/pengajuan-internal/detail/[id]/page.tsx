@@ -19,11 +19,9 @@ import {
   House,
   FileInput,
   AlertCircle,
-  XCircle,
   Check,
   X,
   Send,
-  Image as ImageIcon, 
 } from "lucide-react";
 import { FormPengajuan } from "@/types/layanan"; 
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";

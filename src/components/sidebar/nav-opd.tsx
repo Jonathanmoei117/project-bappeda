@@ -43,10 +43,7 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
   const pathname = usePathname();
   const Icon = item.icon;
   
-  // Cek apakah anak aktif
   const isChildActive = item.items?.some((subItem) => pathname === subItem.href) ?? false;
-  
-  // State aman di sini karena ini komponen terpisah
   const [open, setOpen] = React.useState(isChildActive);
 
   return (
@@ -64,11 +61,15 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
           >
             <div className="flex items-center space-x-2">
               {Icon && <Icon className="w-4 h-4" />}
-              <span>{item.title}</span>
+              {/* [UBAH DI SINI] Tambahkan class agar teks hilang saat collapse */}
+              <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
             </div>
+            
+            {/* [UBAH DI SINI] Sembunyikan panah chevron saat collapse */}
             <motion.div
               animate={{ rotate: open ? 90 : 0 }}
               transition={{ duration: 0.2 }}
+              className="group-data-[collapsible=icon]:hidden" 
             >
               <ChevronRight className="w-4 h-4 opacity-70" />
             </motion.div>
@@ -84,7 +85,7 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="overflow-hidden ml-6 mt-1 space-y-1 border-l-2 border-white pl-2"
+                className="overflow-hidden ml-6 mt-1 space-y-1 border-l-2 border-white pl-2 group-data-[collapsible=icon]:hidden"
               >
                 {item.items?.map((subItem, idx) => {
                   const isActive = pathname === subItem.href;
@@ -104,7 +105,8 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                         {subItem.icon && (
                           <subItem.icon className="w-4 h-4 mr-2" />
                         )}
-                        <span>{subItem.title}</span>
+                        {/* [UBAH DI SINI] Sembunyikan teks submenu */}
+                        <span className="group-data-[collapsible=icon]:hidden">{subItem.title}</span>
                       </Link>
                     </SidebarMenuButton>
                   );
@@ -134,17 +136,17 @@ export function Navopd({ items }: { items: NavOpdItemType[] }) {
           return (
             <div key={item.title + index} className="flex flex-col gap-1">
               {item.groupLabel && (
-                <SidebarGroupLabel className="px-0 py-2 text-sm font-semibold text-white">
+                // [UBAH DI SINI] Sembunyikan Label Group (misal: "Standar Pelayanan") saat collapse
+                <SidebarGroupLabel className="px-0 py-2 text-sm font-semibold text-white group-data-[collapsible=icon]:hidden">
                   {item.groupLabel}
                 </SidebarGroupLabel>
               )}
 
               <SidebarMenu>
-                {/* GUNAKAN KOMPONEN TERPISAH UNTUK SUBMENU */}
                 {hasSubmenu ? (
                   <NavOpdSubMenu item={item} />
                 ) : (
-                  // MENU TANPA SUBMENU (Stateless)
+                  // MENU TANPA SUBMENU
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       asChild
@@ -158,7 +160,8 @@ export function Navopd({ items }: { items: NavOpdItemType[] }) {
                     >
                       <Link href={item.href!}>
                         {Icon && <Icon className="w-4 h-4 mr-2" />}
-                        <span>{item.title}</span>
+                        {/* [UBAH DI SINI] Sembunyikan teks menu biasa */}
+                        <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

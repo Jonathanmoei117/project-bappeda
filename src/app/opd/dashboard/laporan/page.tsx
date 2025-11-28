@@ -6,7 +6,7 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import toast, { Toaster } from "react-hot-toast";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable"; 
+import autoTable from "jspdf-autotable";
 import { useLayananStore } from "@/types/layananStore";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
@@ -46,12 +46,6 @@ import {
 import { Table, type Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 
-// Interface tambahan untuk mengakali TypeScript jsPDF autotable
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: unknown) => void;
-  lastAutoTable?: { finalY: number };
-}
-
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 interface UserCookie {
@@ -59,8 +53,11 @@ interface UserCookie {
   id_opd: number;
 }
 
+// Update Type Data (Sesuaikan dengan response JSON dari backend)
 type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
+  // Field ini yang menyimpan path gambar di database
+  sistem_mekanisme_prosedur_path?: string | null; 
 };
 
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
@@ -94,7 +91,6 @@ const getStatusDotColor = (status: StatusFilter) => {
 export default function LaporanPage() {
   const router = useRouter();
   
-  // [UBAH 1] Ambil selectedDate alih-alih selectedYear
   const { isTableVisible, selectedDate, selectedOpd } = useLayananStore();
 
   const [data, setData] = useState<LaporanData[]>([]);
@@ -106,6 +102,7 @@ export default function LaporanPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
 
+  // [FETCH DATA]
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
@@ -117,7 +114,6 @@ export default function LaporanPage() {
         return;
       }
 
-      // [UBAH 2] Cek validitas selectedDate
       if (!isTableVisible || !selectedDate) {
         setData([]);
         setIsLoading(false);
@@ -136,9 +132,7 @@ export default function LaporanPage() {
         await new Promise((r) => setTimeout(r, 500));
 
         const resp = await axios.get<{ data: JenisPelayanan[] }>(
-          `${apiUrl}/standar-pelayanan/opd/${encodeURIComponent(
-            String(opdId)
-          )}`,
+          `${apiUrl}/standar-pelayanan/opd/${encodeURIComponent(String(opdId))}`,
           { withCredentials: true }
         );
 
@@ -148,10 +142,9 @@ export default function LaporanPage() {
             validator_nama: it.validator_pemda?.nama || null,
           }));
 
-          // [UBAH 3] Filter berdasarkan Bulan dan Tahun dari selectedDate
           const targetDate = new Date(selectedDate);
           const targetYear = targetDate.getFullYear();
-          const targetMonth = targetDate.getMonth(); // 0-11
+          const targetMonth = targetDate.getMonth();
 
           const dateFiltered = processed.filter((item) => {
             const itemDate = new Date(item.created_at);
@@ -178,8 +171,9 @@ export default function LaporanPage() {
       }
     };
     fetchData();
-  }, [isTableVisible, selectedDate]); // [UBAH 4] Dependency array ganti ke selectedDate
+  }, [isTableVisible, selectedDate]);
 
+  // [FILTERING]
   const filteredData = useMemo(() => {
     let result = data;
 
@@ -213,77 +207,166 @@ export default function LaporanPage() {
     setCurrentPage(1);
   }, [searchQuery, filterStatus]);
 
-  const handleDownloadPDF = (item: LaporanData) => {
-    if (item.status_validasi !== "Disetujui") {
-      toast.error("Laporan belum disetujui oleh Pemda, tidak dapat diunduh.");
-      return;
-    }
+  // =========================================================================
+  // --- [UPDATE FIX] LOGIKA DOWNLOAD PDF ---
+  // =========================================================================
+  const handleDownloadPDF = async (item: LaporanData) => {
+    const toastId = toast.loading("Sedang memproses PDF...");
 
-    const doc = new jsPDF() as jsPDFWithAutoTable;
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
 
-    doc.setFontSize(14);
-    doc.text("Laporan Detail Standar Pelayanan", 14, 15);
+      // --- 1. Header PDF ---
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("Laporan Detail Standar Pelayanan", 14, 15);
 
-    // [UBAH 5] Tampilkan Periode Bulan Tahun di PDF
-    const periodeStr = selectedDate 
-      ? format(new Date(selectedDate), "MMMM yyyy", { locale: id }) 
-      : "-";
+      const periodeStr = selectedDate
+        ? format(new Date(selectedDate), "MMMM yyyy", { locale: id })
+        : "-";
 
-    doc.setFontSize(10);
-    doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, 14, 22);
-    doc.text(`Periode: ${periodeStr}`, 14, 27);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, 14, 22);
+      doc.text(`Periode: ${periodeStr}`, 14, 27);
 
-    const formattedBiaya =
-      item.biaya_tarif && item.biaya_tarif !== "Gratis"
-        ? `Rp ${Number(
-            item.biaya_tarif.replace(/[^0-9]/g, "")
-          ).toLocaleString("id-ID")}`
-        : item.biaya_tarif || "Gratis";
+      const formattedBiaya =
+        item.biaya_tarif && item.biaya_tarif !== "Gratis"
+          ? `Rp ${Number(
+              item.biaya_tarif.replace(/[^0-9]/g, "")
+            ).toLocaleString("id-ID")}`
+          : item.biaya_tarif || "Gratis";
 
-    doc.autoTable({
-      startY: 35,
-      head: [["Atribut", "Keterangan"]],
-      body: [
-        ["Nama Standar", item.nama_standar],
-        ["Dasar Hukum", item.dasar_hukum],
-        ["Persyaratan", item.persyaratan],
-        ["Waktu Pelayanan", item.waktu_pelayanan],
-        ["Biaya / Tarif", formattedBiaya],
-        ["Produk Pelayanan", item.produk_pelayanan],
-        ["Fasilitas", item.fasilitas],
-        ["Kompetensi Pelaksana", item.kompetensi_pelaksana],
-        ["Pengawasan Internal", item.pengawasan_internal],
-        ["Jumlah Pelaksana", `${item.jumlah_pelaksana || 0} orang`],
-        ["Jaminan Pelayanan", item.jaminan_pelayanan],
-        ["Saran & Masukan", item.saran_dan_masukan],
-        ["Jaminan Keamanan", item.jaminan_keamanan],
-        ["Evaluasi Kinerja", item.evaluasi_kinerja],
-        ["Status Validasi", item.status_validasi || "Menunggu Validasi"],
-        ["Validator", item.validator_nama || "-"],
-        [
-          "Tanggal Dibuat",
-          new Date(item.created_at).toLocaleDateString("id-ID"),
+      // --- 2. Generate Table ---
+      autoTable(doc, {
+        startY: 35,
+        head: [["No", "Komponen", "Keterangan"]],
+        body: [
+          ["1", "Nama Standar", item.nama_standar],
+          ["2", "Dasar Hukum", item.dasar_hukum],
+          ["3", "Persyaratan", item.persyaratan],
+          ["4", "Gambar Alur", "Terlampir"],
+          ["5", "Waktu Pelayanan", item.waktu_pelayanan],
+          ["6", "Biaya / Tarif", formattedBiaya],
+          ["7", "Produk Pelayanan", item.produk_pelayanan],
+          ["8", "Fasilitas", item.fasilitas],
+          ["9", "Kompetensi Pelaksana", item.kompetensi_pelaksana],
+          ["10", "Pengawasan Internal", item.pengawasan_internal],
+          ["11", "Jumlah Pelaksana", `${item.jumlah_pelaksana || 0} orang`],
+          ["12", "Jaminan Pelayanan", item.jaminan_pelayanan],
+          ["13", "Saran & Masukan", item.saran_dan_masukan],
+          ["14", "Jaminan Keamanan", item.jaminan_keamanan],
+          ["15", "Evaluasi Kinerja", item.evaluasi_kinerja],
         ],
-      ],
-      theme: "grid",
-      headStyles: { fillColor: [0, 78, 93], textColor: 255 },
-      styles: {
-        fontSize: 8,
-        cellPadding: 2,
-        lineWidth: 0.1,
-        lineColor: [200, 200, 200],
-      },
-      columnStyles: { 0: { fontStyle: "bold", width: 55 } },
-    });
+        theme: "grid",
+        headStyles: { fillColor: [0, 78, 93], textColor: 255 },
+        styles: {
+          fontSize: 10,
+          cellPadding: 3,
+          lineWidth: 0.1,
+          lineColor: [200, 200, 200],
+          valign: "top",
+        },
+        columnStyles: {
+          0: { halign: "center", cellWidth: 15 },
+          1: { fontStyle: "bold", cellWidth: 50 },
+        },
+      });
 
-    const fileName = `${selectedOpd?.nama_opd || "OPD"}_${
-      item.nama_standar || "standar"
-    }`
-      .replace(/[^a-z0-9]/gi, "_")
-      .toLowerCase();
+      // --- 3. Logika Gambar ---
+      const imagePath = item.sistem_mekanisme_prosedur_path;
 
-    doc.save(`Laporan_${fileName}.pdf`);
-    toast.success("PDF berhasil diunduh");
+      if (imagePath) {
+        try {
+          // A. Konstruksi URL
+          let imgUrl = imagePath;
+          if (!imgUrl.startsWith("http")) {
+            const baseUrl = apiUrl.replace(/\/api\/?$/, "");
+            const fileName = imgUrl.split(/[/\\]/).pop();
+            imgUrl = `${baseUrl}/uploads/${fileName}`;
+          }
+
+          console.log("Mencoba download gambar dari:", imgUrl);
+
+          // B. Fetch File
+          const response = await fetch(imgUrl);
+          if (!response.ok) throw new Error("Gagal mengunduh file lampiran.");
+          const blob = await response.blob();
+
+          // C. Hitung Posisi Y (Di bawah tabel)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const finalY = (doc as any).lastAutoTable.finalY || 200;
+          let currentY = finalY + 15;
+
+          // Cek Halaman Baru
+          if (currentY + 50 > pageHeight) {
+            doc.addPage();
+            currentY = 20;
+          }
+
+          // Judul Lampiran
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
+          currentY += 10;
+
+          // D. Cek Tipe File
+          if (blob.type.startsWith("image/")) {
+            // === JIKA GAMBAR (JPG/PNG) ===
+            const base64Img = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+
+            const imgProps = doc.getImageProperties(base64Img);
+            const margin = 20;
+            const availableWidth = pageWidth - margin * 2;
+            const imgHeight = (imgProps.height * availableWidth) / imgProps.width;
+
+            // Cek lagi muat nggak gambarnya
+            if (currentY + imgHeight > pageHeight) {
+              doc.addPage();
+              currentY = 20;
+            }
+
+            const imgFormat = blob.type.includes("png") ? "PNG" : "JPEG";
+            doc.addImage(base64Img, imgFormat, margin, currentY, availableWidth, imgHeight);
+          
+          } else {
+            // === JIKA BUKAN GAMBAR (PDF/DOC) ===
+            doc.setFont("helvetica", "italic");
+            doc.setFontSize(10);
+            doc.setTextColor(100); // Abu-abu
+            
+            doc.text(
+              "(File lampiran berupa Dokumen PDF. Tidak dapat ditampilkan sebagai gambar di sini.)",
+              pageWidth / 2,
+              currentY + 10,
+              { align: "center" }
+            );
+            
+            doc.setTextColor(0); // Reset warna hitam
+          }
+
+        } catch (imgError) {
+          console.error("Error loading image:", imgError);
+          // Tetap lanjut download PDF walau gambar gagal
+        }
+      }
+
+      // --- 4. Simpan PDF ---
+      const cleanName = item.nama_standar.replace(/[^a-zA-Z0-9]/g, "_");
+      doc.save(`Laporan_${cleanName}.pdf`);
+
+      toast.success("PDF berhasil diunduh!", { id: toastId });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Gagal membuat PDF", { id: toastId });
+    }
   };
 
   const filterOptions = [
@@ -399,8 +482,7 @@ export default function LaporanPage() {
       fieldId: "aksi",
       label: "AKSI",
       render: (item) => {
-        const isApproved = item.status_validasi === "Disetujui";
-
+        // === [BYPASS] Selalu tampilkan tombol Unduh tanpa syarat status ===
         return (
           <div className="flex items-center justify-center gap-2">
             <Button
@@ -417,18 +499,17 @@ export default function LaporanPage() {
               Detail
             </Button>
 
-            {isApproved && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleDownloadPDF(item)}
-                className="px-3.5 py-1.5 h-9 text-[13px] font-bold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
-                title="Download PDF Laporan"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Unduh
-              </Button>
-            )}
+            {/* Tombol Unduh selalu muncul */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleDownloadPDF(item)}
+              className="px-3.5 py-1.5 h-9 text-[13px] font-bold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
+              title="Download PDF Laporan"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Unduh
+            </Button>
           </div>
         );
       },
@@ -439,7 +520,6 @@ export default function LaporanPage() {
     if (searchQuery && filteredData.length === 0) {
       return `Tidak ditemukan standar pelayanan dengan nama "${searchQuery}".`;
     }
-    // [UBAH 6] Pesan kosong disesuaikan
     if (!isTableVisible) {
       return "Pilih Tanggal pada menu atas, dan klik tombol Aktifkan untuk melihat laporan.";
     }

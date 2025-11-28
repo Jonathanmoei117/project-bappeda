@@ -10,10 +10,31 @@ import { useLayananStore } from "@/types/layananStore";
 
 export function YearCombobox() {
   const [open, setOpen] = React.useState(false);
-  const { selectedYear, setSelectedYear } = useLayananStore();
+  
+  const { selectedDate, setSelectedDate } = useLayananStore();
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
+
+  // [PERBAIKAN UTAMA DI SINI]
+  // Cek apakah selectedDate ada, jika ada ubah string menjadi object Date
+  const dateObject = selectedDate ? new Date(selectedDate) : undefined;
+  
+  // Ambil tahun dari object Date yang sudah aman
+  const selectedYear = dateObject ? dateObject.getFullYear() : undefined;
+
+  const handleSelect = (yearValue: number) => {
+    if (selectedYear === yearValue) {
+      // Jika tahun yang sama diklik, reset
+      setSelectedDate(undefined);
+    } else {
+      // Gunakan dateObject yang sudah dikonversi, atau buat Date baru jika kosong
+      const newDate = dateObject ? new Date(dateObject) : new Date();
+      newDate.setFullYear(yearValue);
+      setSelectedDate(newDate);
+    }
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -33,10 +54,7 @@ export function YearCombobox() {
                 <CommandItem
                   key={year}
                   value={String(year)}
-                  onSelect={() => {
-                    setSelectedYear(selectedYear === year ? null : year);
-                    setOpen(false);
-                  }}
+                  onSelect={() => handleSelect(year)}
                 >
                   <Check className={cn("mr-2 h-4 w-4", selectedYear === year ? "opacity-100" : "opacity-0")} />
                   {year}

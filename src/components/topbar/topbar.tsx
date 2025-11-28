@@ -9,14 +9,10 @@ import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertNotification } from "@/app/ui/Alert";
 
-// Helper classnames jika tidak menggunakan cn utility, 
-// tapi jika Anda punya cn di @/lib/utils sebaiknya gunakan itu.
-// Di sini saya gunakan template literal standar agar aman.
-
 export default function Topbar() {
   const {
     selectedOpd,
-    selectedYear,
+    selectedDate, // [PERBAIKAN] Ganti selectedYear dengan selectedDate
     toggleTableVisibility,
     isTableVisible,
     setTableVisibility,
@@ -24,10 +20,17 @@ export default function Topbar() {
 
   useEffect(() => {
     setTableVisibility(false);
-  }, [selectedOpd, selectedYear, setTableVisibility]);
+  }, [selectedOpd, selectedDate, setTableVisibility]); // [PERBAIKAN] Dependency array
+
+  // [PERBAIKAN] Helper untuk mengambil tahun dari selectedDate (untuk display notifikasi)
+  const getDisplayYear = () => {
+    if (!selectedDate) return null;
+    return new Date(selectedDate).getFullYear();
+  };
 
   const handleAktivasiClick = () => {
-    if (!selectedOpd || !selectedYear) {
+    // [PERBAIKAN] Cek selectedDate bukan selectedYear
+    if (!selectedOpd || !selectedDate) {
       AlertNotification(
         "Peringatan",
         "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
@@ -44,10 +47,12 @@ export default function Topbar() {
     // Lakukan toggle
     toggleTableVisibility();
 
+    const displayYear = getDisplayYear();
+
     if (willBeVisible) {
       AlertNotification(
         "Berhasil!",
-        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${displayYear} berhasil diaktifkan. Data sedang dimuat...`,
         "success",
         2000,
         false
@@ -64,6 +69,7 @@ export default function Topbar() {
   };
 
   // Cek apakah tombol aktif untuk styling
+  // [PERBAIKAN] Cek selectedDate
   const isActive = !!(selectedOpd && isTableVisible);
 
   return (
@@ -79,8 +85,8 @@ export default function Topbar() {
         <Button
           variant="outline"
           onClick={handleAktivasiClick}
-          // Disabled jika OPD atau Tahun belum dipilih
-          disabled={!selectedOpd || !selectedYear}
+          // [PERBAIKAN] Disabled jika OPD atau Date belum dipilih
+          disabled={!selectedOpd || !selectedDate}
           className={`transition-colors duration-200 ${
             isActive
               ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200 hover:text-green-800"
