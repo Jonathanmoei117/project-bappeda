@@ -143,9 +143,11 @@ export default function DetailLaporanPage() {
   const renderFile = () => {
     if (!data.sistem_mekanisme_prosedur_path)
       return (
-        <p className="italic text-gray-500 text-center text-lg mt-4">
-          Tidak ada file diunggah.
-        </p>
+        <div className="w-full flex items-center justify-center h-[200px]">
+          <p className="italic text-gray-500 text-center text-lg ">
+            Tidak ada file diunggah.
+          </p>
+        </div>
       );
 
     const rawPath = data.sistem_mekanisme_prosedur_path;
@@ -320,11 +322,13 @@ export default function DetailLaporanPage() {
             icon={<BarChart2 />}
             defaultOpen
           >
-            <div className="w-full flex flex-col items-center gap-6">
-              <h3 className="font-semibold text-lg text-gray-700 text-center">
-                15. File Mekanisme
-              </h3>
-              {renderFile()}
+            <div className="w-full flex justify-center ml-50">
+              <div className="w-[1440px] h-[400px] flex flex-col items-center justify-center gap-6 bg-white rounded-lg shadow-sm">
+                <h3 className="font-semibold text-lg text-gray-700 text-center">
+                  15. File Mekanisme
+                </h3>
+                {renderFile()}
+              </div>
             </div>
           </AccordionSection>
         </div>
