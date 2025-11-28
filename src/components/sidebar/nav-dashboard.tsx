@@ -27,14 +27,10 @@ export function Navdashboard({
   return (
     <SidebarGroup>
       <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarGroupLabel>Platform</SidebarGroupLabel>
+        <SidebarGroupLabel>Dasboard</SidebarGroupLabel>
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
-              {/* 3. Tambahkan `isActive` di sini dan perbaiki struktur.
-                SidebarMenuButton dengan asChild akan "meminjamkan" gayanya
-                ke komponen Link di dalamnya.
-              */}
               <SidebarMenuButton
                 asChild
                 isActive={pathname === item.href}

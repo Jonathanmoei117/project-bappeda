@@ -21,7 +21,7 @@ import {
   BarChart2,
   House,
 } from "lucide-react";
-import axios from "axios";
+import api from "@/lib/axios";
 import { JenisPelayanan, StatusValidasi } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
@@ -54,7 +54,7 @@ function isErrorWithMessage(error: unknown): error is { message: string } {
   if (typeof error !== 'object' || error === null) {
     return false;
   }
-  
+
   const errorObj = error as Record<string, unknown>;
   return typeof errorObj.message === 'string';
 }
@@ -141,7 +141,7 @@ export default function DetailLayananPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<StatusValidasi | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
   const { setShouldRefetchLayanan, setShouldRefetchDashboard } = useLayananStore();
 
@@ -187,20 +187,17 @@ export default function DetailLayananPage() {
     setSelectedStatus(null);
   };
 
- const handleValidasi = async (keterangan: string) => {
+  const handleValidasi = async (keterangan: string) => {
     if (!selectedStatus) return;
 
     setIsSubmitting(true);
-    
+
     try {
-      await axios.post(
-        `${apiUrl}/standar-pelayanan/${id}/validate`,
-        { 
-          status_validasi: selectedStatus, 
-          keterangan_validasi: keterangan 
-        },
-        { withCredentials: true }
-      );
+      await api.post(`/standar-pelayanan/${id}/validate`, {
+        status_validasi: selectedStatus,
+        keterangan_validasi: keterangan,
+      });
+
 
       setShouldRefetchLayanan(true);
       setShouldRefetchDashboard(true);
@@ -226,10 +223,10 @@ export default function DetailLayananPage() {
 
       // Type-safe error handling
       if (isAxiosError(error)) {
-        errorMessage = error.response?.data?.error || 
-                      error.response?.data?.message || 
-                      error.message || 
-                      errorMessage;
+        errorMessage = error.response?.data?.error ||
+          error.response?.data?.message ||
+          error.message ||
+          errorMessage;
       } else if (isErrorWithMessage(error)) {
         errorMessage = error.message;
       } else if (typeof error === 'string') {

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { Menu, SquareCheck } from "lucide-react";
 import { SidebarTrigger } from "@/app/ui/sidebar";
 import { OpdCombobox } from "@/components/search/combobox";
@@ -19,12 +18,9 @@ export default function Topbar() {
     selectedYear,
     toggleTableVisibility,
     isTableVisible,
-    setTableVisibility,
   } = useLayananStore();
 
-  useEffect(() => {
-    setTableVisibility(false);
-  }, [selectedOpd, selectedYear, setTableVisibility]);
+
 
   const handleAktivasiClick = () => {
     if (!selectedOpd || !selectedYear) {
