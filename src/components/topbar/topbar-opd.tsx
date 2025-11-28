@@ -6,22 +6,23 @@ import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertNotification } from "@/app/ui/Alert";
 import { DateFilter } from "@/components/search/DateFilter";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 
 export default function TopbarOpd() {
   const {
-    selectedYear,
-    selectedMonth,
-    setSelectedMonth,
+    selectedDate,       // [UBAH] Ambil selectedDate
+    setSelectedDate,    // [UBAH] Ambil action setSelectedDate
     isTableVisible,
     toggleTableVisibility,
   } = useLayananStore();
 
-  // Logic Disable: Tombol mati jika Tahun ATAU Bulan kosong
-  const isDisabled = !selectedYear || !selectedMonth;
+  // Logic Disable: Tombol mati jika Tanggal belum dipilih
+  const isDisabled = !selectedDate;
 
   const handleAktivasiClick = () => {
     if (isDisabled) {
-      AlertNotification("Peringatan", "Pilih Bulan dan Tahun terlebih dahulu.", "warning");
+      AlertNotification("Peringatan", "Pilih Tanggal terlebih dahulu.", "warning");
       return;
     }
 
@@ -29,9 +30,12 @@ export default function TopbarOpd() {
     toggleTableVisibility();
 
     if (willBeVisible) {
+      // Format tanggal untuk notifikasi
+      const dateStr = format(new Date(selectedDate), "dd MMMM yyyy", { locale: id });
+      
       AlertNotification(
         "Berhasil!",
-        `Data periode ${selectedMonth}/${selectedYear} diaktifkan.`,
+        `Data periode ${dateStr} diaktifkan.`,
         "success",
         2000,
         false
@@ -57,10 +61,10 @@ export default function TopbarOpd() {
       {/* KANAN: Filter & Action */}
       <div className="flex items-center gap-3">
         
-        {/* 1. Komponen Filter Bulan & Tahun */}
+        {/* 1. Komponen Filter Tanggal Lengkap (Satu Component) */}
         <DateFilter 
-            selectedMonth={selectedMonth} 
-            onMonthChange={setSelectedMonth} 
+            selectedDate={selectedDate} 
+            onDateChange={setSelectedDate} 
         />
 
         {/* 2. Tombol Aktifkan */}
@@ -71,14 +75,11 @@ export default function TopbarOpd() {
           disabled={isDisabled}
           className={`transition-all duration-200 shadow-sm font-medium border ${
              isTableVisible
-              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200" // Hijau saat Aktif
+              ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200"
               : ""
           }`}
         >
-          {/* Icon berubah warna mengikuti status */}
           <SquareCheck className={`w-4 h-4 mr-2 ${isTableVisible ? "text-green-700" : "text-gray-500"}`} />
-          
-          {/* Teks berubah */}
           {isTableVisible ? "Nonaktifkan" : "Aktifkan"}
         </Button>
       </div>

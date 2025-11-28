@@ -19,9 +19,13 @@ import {
   House,
   FileInput,
   AlertCircle,
+  XCircle,
   Check,
   X,
+  Send,
+  Image as ImageIcon, 
 } from "lucide-react";
+import { FormPengajuan } from "@/types/layanan"; 
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import {
@@ -33,58 +37,6 @@ import {
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
 import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
-
-// =======================================================
-// --- TIPE DATA LOKAL (DIPERBAIKI) ---
-// =======================================================
-interface OpdData {
-  id_opd: number;
-  nama_opd: string;
-}
-
-interface UserOpdData {
-  id_user_opd: number;
-  nama: string;
-  opd?: OpdData; // Relasi ke OPD
-}
-
-interface JenisPelayananData {
-  id_jenis_pelayanan: number;
-  nama_standar: string;
-}
-
-// Sesuaikan persis dengan JSON dari models.go
-interface FormPengajuanDetail {
-  id_form_pengajuan: number;
-  id_user_opd: number;
-  id_opd: number;
-  
-  // [FIX] Tambahkan field ini agar tidak error saat dipanggil
-  id_jenis_pelayanan: number; 
-
-  judul_pengajuan: string;
-  
-  // Field data
-  deskripsi_singkat: string;
-  periode_mulai: string | null;
-  periode_selesai: string | null;
-  instansi_pemohon: string;
-  
-  // Data Pemohon
-  nama_pemohon_lengkap: string;
-  nik_pemohon: string;
-  nomor_hp_pemohon: string;
-  email_pemohon: string;
-  dokumen_pengajuan_path: string;
-  
-  // Status
-  status_proses: string;
-  
-  // Relasi
-  jenis_pelayanan?: JenisPelayananData;
-  opd?: OpdData;       // OPD Tujuan
-  user_opd?: UserOpdData; // User Pengirim
-}
 
 // =======================================================
 // --- KOMPONEN UI BANTUAN ---
@@ -199,7 +151,7 @@ export default function DetailPengajuanPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const [data, setData] = useState<FormPengajuanDetail | null>(null); 
+  const [data, setData] = useState<FormPengajuan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
@@ -230,7 +182,8 @@ export default function DetailPengajuanPage({
       }
 
       try {
-        const response = await axios.get<FormPengajuanDetail>( 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const response = await axios.get<any>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
         );
@@ -248,12 +201,12 @@ export default function DetailPengajuanPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- RENDER FILE ---
+  // --- [FIX] RENDER FILE SEBAGAI PREVIEW (GAMBAR/PDF) ---
   const renderFileContent = () => {
     if (!data?.dokumen_pengajuan_path) 
       return (
         <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
-          Tidak ada dokumen surat permohonan yang diunggah.
+          Tidak ada dokumen yang diunggah.
         </p>
       );
 
@@ -264,13 +217,14 @@ export default function DetailPengajuanPage({
     if (rawPath.startsWith("http")) {
         fileUrl = rawPath;
     } else {
-        const cleanPath = rawPath.replace(/^(\.\/|\/)/, "");
-        fileUrl = `${baseBackendUrl}/${cleanPath}`;
+        const cleanPath = rawPath.replace(/^(\.\/|\/)/, "").replace(/^uploads\//, "");
+        fileUrl = `${baseBackendUrl}/uploads/${cleanPath}`;
     }
 
     const fileName = fileUrl.split("/").pop() || "dokumen";
     const extension = fileName.split(".").pop()?.toLowerCase();
 
+    // === TAMPILKAN GAMBAR ===
     if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension || "")) {
       return (
         <div className="flex flex-col items-center w-full col-span-2 gap-4">
@@ -280,13 +234,14 @@ export default function DetailPengajuanPage({
                 alt={fileName}
                 fill
                 className="object-contain"
-                unoptimized 
+                unoptimized
             />
           </div>
         </div>
       );
     }
 
+    // === TAMPILKAN PDF (IFRAME) ===
     if (extension === "pdf") {
       return (
         <div className="flex flex-col items-center w-full col-span-2 gap-4">
@@ -302,19 +257,11 @@ export default function DetailPengajuanPage({
                 </div>
             </iframe>
           </div>
-          <a
-            href={fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors border border-blue-200 font-semibold"
-          >
-            <Download className="w-5 h-5" />
-            Buka / Unduh PDF
-          </a>
         </div>
       );
     }
 
+    // === FALLBACK (FILE LAIN) ===
     return (
       <div className="flex flex-col items-center w-full col-span-2 py-8 gap-4">
         <div className="p-6 bg-gray-50 rounded-full border-4 border-gray-100">
@@ -357,8 +304,8 @@ export default function DetailPengajuanPage({
           formData.append("nik_pemohon", data.nik_pemohon || "");
           formData.append("judul_pengajuan", data.judul_pengajuan || "");
           formData.append("id_opd", String(data.id_opd || "")); 
-          // [FIXED] Sekarang id_jenis_pelayanan sudah ada di tipe data
-          formData.append("id_jenis_pelayanan", String(data.id_jenis_pelayanan || ""));
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          formData.append("id_jenis_pelayanan", String((data as any).id_jenis_pelayanan || ""));
       }
 
       await axios.put(`${apiUrl}/pengajuan/${id}`, formData, {
@@ -421,7 +368,7 @@ export default function DetailPengajuanPage({
                 href="/opd/dashboard/pengajuan-internal"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
-                Daftar Pengajuan
+                <Send className="w-4 h-4" /> Riwayat Pengajuan
               </Link>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
@@ -445,7 +392,7 @@ export default function DetailPengajuanPage({
             {data.judul_pengajuan}
           </h1>
           <p className="text-lg text-gray-500">
-             Layanan: <span className="font-semibold text-[#004e5d]">{data.jenis_pelayanan?.nama_standar || "Layanan Umum"}</span>
+             Layanan: <span className="font-semibold text-[#004e5d]">{data.jenis_pelayanan?.nama_standar}</span>
           </p>
         </div>
 
@@ -474,7 +421,6 @@ export default function DetailPengajuanPage({
         </div>
 
         <div className="space-y-6">
-          
           <AccordionSection
             title="Detail Layanan"
             icon={<FileText />}
@@ -486,41 +432,27 @@ export default function DetailPengajuanPage({
                fullWidth 
             />
             <DetailItem label="2. Judul Kegiatan" value={data.judul_pengajuan} fullWidth />
-            
-            <DetailItem 
-               label="3. Deskripsi / Keperluan" 
-               value={data.deskripsi_singkat} 
-               fullWidth 
-            />
+            <DetailItem label="3. Deskripsi / Keperluan" value={data.deskripsi_singkat} fullWidth />
           </AccordionSection>
 
           <AccordionSection title="Identitas Pengirim (Pemohon)" icon={<User />}>
              <DetailItem label="4. Tanggal Mulai" value={formatDate(data.periode_mulai)} />
              <DetailItem label="5. Tanggal Selesai" value={formatDate(data.periode_selesai)} />
-             
              <DetailItem label="6. Nama Lengkap Pengirim" value={data.nama_pemohon_lengkap} />
-             
-             <DetailItem 
-                label="7. Instansi / OPD Pengirim" 
-                value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} 
-             />
-             
+             <DetailItem label="7. Instansi / OPD Pengirim" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
              <DetailItem label="8. NIK Pengirim" value={data.nik_pemohon} />
              {data.nomor_hp_pemohon && <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />}
              {data.email_pemohon && <DetailItem label="Email" value={data.email_pemohon} />}
           </AccordionSection>
 
           <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
-            <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
-              <h3 className="font-semibold text-lg text-gray-700 text-center">
-                 Dokumen Surat (Preview)
-              </h3>
-              {renderFileContent()}
-            </div>
+             {/* [PERUBAHAN] Menampilkan File Content sebagai Preview (Gambar/PDF) */}
+             {renderFileContent()}
           </AccordionSection>
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row justify-between gap-4 pt-6 border-t border-gray-100">
+        {/* Footer: Tombol Kembali */}
+        <div className="flex justify-end pt-8 border-t border-gray-100">
           <Button
             onClick={() => router.back()}
             className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-blue-600 hover:to-blue-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"

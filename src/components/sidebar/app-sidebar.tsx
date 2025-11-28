@@ -118,8 +118,8 @@ export function AppSidebar({
           icon: Building2,
           items: [
             {
-              title: "Buat Pengajuan Baru",
-              href: "/opd/dashboard/form",
+              title: "Form Pengajuan",
+              href: "/opd/dashboard/form-pengajuan",
               icon: FilePlus2,
             },
             {

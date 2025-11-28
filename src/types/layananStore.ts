@@ -5,8 +5,7 @@ import { OPD, JenisPelayanan } from './layanan';
 interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
-  selectedYear: number | null;
-  selectedMonth: string | null; // [PENTING] Fitur Filter Bulan
+  selectedDate: Date | undefined; // [UBAH] Jadi satu variable Date
   
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
@@ -18,8 +17,7 @@ interface LayananState {
 
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
-  setSelectedYear: (year: number | null) => void;
-  setSelectedMonth: (month: string | null) => void; // [PENTING] Action Bulan
+  setSelectedDate: (date: Date | undefined) => void; // [UBAH] Action Date
   
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
@@ -39,8 +37,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedYear: new Date().getFullYear(),
-      selectedMonth: String(new Date().getMonth() + 1), // Default bulan ini
+      selectedDate: new Date(), // Default hari ini
       
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
@@ -54,21 +51,16 @@ export const useLayananStore = create<LayananState>()(
       setSelectedOpd: (opd) =>
         set({
           selectedOpd: opd,
-          isTableVisible: false, // Reset tabel jika OPD ganti
+          isTableVisible: false,
           selectedJenisLayanan: null,
           filteredJenisLayanan: [],
         }),
 
-      setSelectedYear: (year) =>
+      // [UBAH] Action Set Date
+      setSelectedDate: (date) =>
         set({
-          selectedYear: year,
-          isTableVisible: false, // Reset tabel jika Tahun ganti
-        }),
-
-      setSelectedMonth: (month) =>
-        set({
-          selectedMonth: month,
-          isTableVisible: false, // Reset tabel jika Bulan ganti
+          selectedDate: date,
+          isTableVisible: false, // Reset tabel jika Tanggal ganti
         }),
 
       setSelectedJenisLayanan: (jenis) => set({ selectedJenisLayanan: jenis }),
@@ -88,21 +80,18 @@ export const useLayananStore = create<LayananState>()(
       clearAllSelection: () =>
         set({
           selectedOpd: null,
-          selectedYear: null,
-          selectedMonth: null,
+          selectedDate: undefined,
           selectedJenisLayanan: null,
           filteredJenisLayanan: [],
           isTableVisible: false,
         }),
     }),
     {
-      name: 'layanan-storage', // Simpan ke LocalStorage
+      name: 'layanan-storage',
       storage: createJSONStorage(() => localStorage),
-      // Kita pilih data mana saja yang mau diingat browser
       partialize: (state) => ({
         selectedOpd: state.selectedOpd,
-        selectedYear: state.selectedYear,
-        selectedMonth: state.selectedMonth,
+        selectedDate: state.selectedDate, // Simpan date
       }),
     }
   )

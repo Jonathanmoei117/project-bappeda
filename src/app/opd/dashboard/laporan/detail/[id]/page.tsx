@@ -179,7 +179,6 @@ useEffect(() => {
     }
 
     try {
-      // [PERBAIKAN 1] Tambahkan komentar ini TEPAT DI ATAS baris axios.get<any>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const response = await axios.get<any>(
         `${apiUrl}/standar-pelayanan/${id}`,
@@ -236,15 +235,17 @@ useEffect(() => {
 
     const BASE_URL_BACKEND = "http://localhost:8080"; 
     const rawPath = data.sistem_mekanisme_prosedur_path;
+    // 1. Ganti semua backslash "\" dengan slash "/" untuk konsistensi
+    let cleanPath = rawPath.replace(/\\/g, "/");
+    // 2. Hapus awalan "./", "/", dan "uploads/" biar sisa nama filenya saja
+    cleanPath = cleanPath
+        .replace(/^(\.\/|\/)/, "")   
+        .replace(/^uploads\//, ""); 
     
-    // Bersihkan path
-    const cleanPath = rawPath.replace(/^\\+|\\+$/g, '').replace(/^\/+|\/+$/g, '');
-    
+    // [UBAH] Penyusunan URL
     const fileUrl = rawPath.startsWith("http")
         ? rawPath
-        : (cleanPath.startsWith("uploads")
-            ? `${BASE_URL_BACKEND}/${cleanPath}`
-            : `${BASE_URL_BACKEND}/uploads/${cleanPath}`);
+        : `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
 
     const fileName = fileUrl.split("/").pop() || "dokumen";
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
@@ -310,7 +311,7 @@ useEffect(() => {
   }
 
   return (
-    <div className="p-2 min-h-screen">
+    <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
 
       {/* Breadcrumb */}
@@ -425,8 +426,14 @@ useEffect(() => {
             <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
             <DetailItem number={4} label="Produk Pelayanan" value={data.produk_pelayanan} />
             <DetailItem number={5} label="Waktu Pelayanan" value={data.waktu_pelayanan} />
-            <DetailItem number={6} label="Biaya / Tarif" 
-               value={data.biaya_tarif ? `Rp ${data.biaya_tarif}` : "Gratis"} 
+            <DetailItem 
+               number={6} 
+               label="Biaya / Tarif" 
+               value={
+                  data.biaya_tarif === "0" || Number(data.biaya_tarif) === 0 || !data.biaya_tarif 
+                  ? "Gratis" 
+                  : `Rp ${new Intl.NumberFormat("id-ID").format(Number(data.biaya_tarif))}`
+               } 
             />
           </AccordionSection>
 

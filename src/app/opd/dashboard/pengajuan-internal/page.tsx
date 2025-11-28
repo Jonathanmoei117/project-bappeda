@@ -215,7 +215,7 @@ export default function PengajuanInternalPage() {
       label: "JUDUL KEGIATAN",
       render: (data) => (
          // Hanya menampilkan Judul Teks Polos (Tanpa icon/badge)
-         <span className="font-bold text-gray-800 text-sm leading-tight">
+         <span className="text-gray-800 text-sm leading-tight">
            {data.judul_pengajuan}
          </span>
       ),
@@ -250,7 +250,7 @@ export default function PengajuanInternalPage() {
               e.stopPropagation();
               handleDetail(data);
             }}
-            className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
+            className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
             variant="outline"
           >
             <FileText className="w-4 h-4" />

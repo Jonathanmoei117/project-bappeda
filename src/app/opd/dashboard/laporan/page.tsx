@@ -308,7 +308,7 @@ export default function LaporanPage() {
       fieldId: "nama_standar",
       label: "NAMA STANDAR",
       render: (item) => (
-        <span className="font-bold text-gray-800 text-sm">
+        <span className="text-gray-800 text-sm">
           {item.nama_standar}
         </span>
       ),
@@ -402,7 +402,7 @@ export default function LaporanPage() {
                   `/opd/dashboard/laporan/detail/${item.id_jenis_pelayanan}`
                 )
               }
-              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
+              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5" />
               Detail
@@ -413,7 +413,7 @@ export default function LaporanPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => handleDownloadPDF(item)}
-                className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all shadow-sm flex items-center gap-1.5"
+                className="px-3.5 py-1.5 h-9 text-[13px] font-bold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
                 title="Download PDF Laporan"
               >
                 <Download className="w-3.5 h-3.5" />

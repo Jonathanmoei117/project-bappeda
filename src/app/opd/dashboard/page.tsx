@@ -270,7 +270,7 @@ export default function DashboardPage() {
               title="Layanan Publik"
               desc="Kotak masuk aspirasi dan permohonan dari masyarakat umum."
               icon={<Users className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/publik"
+              link="/opd/dashboard/verifikasi-permohonan"
               gradient="from-violet-500 to-violet-700"
             />
           </div>

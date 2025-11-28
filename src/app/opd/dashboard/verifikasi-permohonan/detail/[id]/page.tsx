@@ -1,11 +1,10 @@
-
 "use client";
 import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image"; // [FIX] Import Next/Image
+import Image from "next/image"; 
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
 import {
@@ -33,6 +32,7 @@ import {
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
 import { AlertQuestion, AlertNotification } from "@/app/ui/Alert";
+
 // --- TIPE DATA ---
 interface FormPemohon {
   id: number;
@@ -49,6 +49,7 @@ interface FormPemohon {
   opd?: { nama_opd: string; };
   jenis_pelayanan_detail?: { nama_standar: string; };
 }
+
 // --- KOMPONEN UI ---
 const DetailItem = ({ label, value, fullWidth = false }: { label: string; value: string | number | undefined | null; fullWidth?: boolean; }) => (
   <div className={`border border-gray-200 rounded-lg bg-gray-50 p-4 ${fullWidth ? "md:col-span-2" : ""}`}>
@@ -58,6 +59,7 @@ const DetailItem = ({ label, value, fullWidth = false }: { label: string; value:
     </div>
   </div>
 );
+
 const AccordionSection = ({ title, icon, children, defaultOpen = false }: { title: string; icon: React.ReactNode; children: React.ReactNode; defaultOpen?: boolean; }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   return (
@@ -76,12 +78,14 @@ const AccordionSection = ({ title, icon, children, defaultOpen = false }: { titl
     </div>
   );
 };
+
 const formatDate = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
     return new Date(dateString).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch { return "-"; }
 };
+
 const getStatusColor = (status: string | null) => {
   switch (status) {
     case "Disetujui": return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
@@ -89,6 +93,7 @@ const getStatusColor = (status: string | null) => {
     default: return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
   }
 };
+
 // --- MAIN PAGE ---
 export default function DetailPublikPage({ params }: { params: Promise<{ id: string }>; }) {
   const { id } = use(params);
@@ -98,6 +103,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
   const [isProcessing, setIsProcessing] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
     const fetchData = async () => {
@@ -115,6 +121,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     fetchData();
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
+
   const handleValidasi = async (statusBaru: "Disetujui" | "Ditolak") => {
     const isApprove = statusBaru === "Disetujui";
     const result = await AlertQuestion(
@@ -141,12 +148,12 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
         setIsProcessing(false); 
     }
   };
+
   const renderFileContent = () => {
     if (!data?.dokumen) return <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">Tidak ada dokumen.</p>;
     const BASE_URL = "http://localhost:8080";
     const rawPath = data.dokumen;
     
-    // [FIX] Gunakan const dan ternary operator agar tidak reassign dan aman
     const fileUrl = rawPath.startsWith("http") 
         ? rawPath 
         : (rawPath.replace(/^\\+|\\+$/g, '').replace(/^\/+|\/+$/g, '').startsWith("uploads") 
@@ -155,16 +162,16 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     const fileName = fileUrl.split("/").pop() || "dokumen";
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
+
     if (isImage) return (
         <div className="flex justify-center w-full col-span-2">
-            {/* [FIX] Next Image */}
             <div className="relative w-full h-[50vh] md:h-[80vh]">
                 <Image 
                   src={fileUrl} 
                   alt={fileName} 
                   fill 
                   className="object-contain rounded-2xl shadow-2xl border" 
-                  unoptimized // Penting untuk load image dari backend/localhost
+                  unoptimized 
                 />
             </div>
         </div>
@@ -172,23 +179,49 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     if (isPdf) return <div className="flex justify-center w-full col-span-2"><object data={fileUrl} type="application/pdf" className="w-full h-[80vh] rounded-2xl shadow-2xl border"><p className="p-4 text-center">Browser tidak support PDF. <a href={fileUrl} target="_blank" className="text-blue-600 hover:underline">Download di sini</a>.</p></object></div>;
     return <div className="flex justify-center w-full col-span-2"><a href={fileUrl} target="_blank" className="px-8 py-5 text-xl text-white bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl flex gap-3"><Download /> Unduh {fileName}</a></div>;
   };
+
   if (isLoading || !minTimeElapsed || !data) return <div className="flex flex-col items-center justify-center h-screen text-[#004e5d]"><div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin mb-4"></div>Memuat detail...</div>;
+  
   const isPending = ["Menunggu", "Menunggu Validasi", "Baru"].includes(data.status_validasi) || !data.status_validasi;
+
   return (
-    <div className="p-2 min-h-screen">
+    <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
       
+      {/* === [FIX] BREADCRUMB YANG RAPI === */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
-            <BreadcrumbItem><BreadcrumbLink href="/opd/dashboard"><House className="w-5 h-5" /> Dashboard</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><Link href="/opd/dashboard/verifikasi-permohonan">Layanan Publik</Link></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>Detail Permohonan</BreadcrumbPage></BreadcrumbItem>
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                href="/opd/dashboard"
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
+              >
+                <House className="w-5 h-5" /> Dashboard
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            
+            <BreadcrumbItem>
+               <Link
+                href="/opd/dashboard/verifikasi-permohonan"
+                className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
+              >
+                 Layanan Publik
+              </Link>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
+            
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                Detail Permohonan
+              </BreadcrumbPage>
+            </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
+      {/* ===================================== */}
+
       <motion.div className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100" initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }}>
         <div className="text-center pb-6 border-b border-gray-100">
           <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] capitalize">{data.judul}</h1>

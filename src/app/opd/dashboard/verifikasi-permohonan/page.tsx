@@ -174,7 +174,7 @@ export default function ValidasiPublikPage() {
       fieldId: "nama_lengkap",
       label: "PEMOHON",
       render: (data) => (
-        <span className="font-bold text-gray-800 text-sm">
+        <span className="text-gray-800 text-sm">
           {data.nama_lengkap}
         </span>
       ),

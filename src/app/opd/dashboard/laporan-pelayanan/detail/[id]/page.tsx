@@ -294,7 +294,7 @@ export default function DetailLaporanPelayananPage({
   }
 
   return (
-    <div className="p-2 min-h-screen">
+    <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
 
       {/* Breadcrumb */}
