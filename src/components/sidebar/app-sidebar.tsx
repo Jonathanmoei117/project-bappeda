@@ -13,6 +13,7 @@ import {
   ArrowRightLeft,
   Users,
   FilePlus2,
+  Server,
 } from "lucide-react"
 
 import {
@@ -92,6 +93,19 @@ export function AppSidebar({
   const opdNavItems = React.useMemo(() => {
     if (user?.role === "opd") {
       return [
+        // MENU DATA MASTER
+        {
+          groupLabel: "Data Master",
+          title: "Data Master",
+          icon: Database,
+          items: [
+            {
+              title: "Master Data",
+              href: "/opd/dashboard/master-data",
+              icon: Server, 
+            },
+          ],
+        },
         // 1. STANDAR PELAYANAN (Urusan OPD ke Pemda)
         {
           groupLabel: "Standar Pelayanan Publik",
@@ -110,7 +124,6 @@ export function AppSidebar({
             },
           ],
         },
-
         // 2. LAYANAN INSTANSI (Urusan OPD ke OPD Lain)
         {
           groupLabel: "Layanan Antar Instansi",
