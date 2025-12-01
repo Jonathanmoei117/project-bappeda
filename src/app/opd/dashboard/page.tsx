@@ -84,7 +84,7 @@ export default function DashboardPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  const { isTableVisible, selectedYear, selectedMonth } = useLayananStore();
+  const { isTableVisible } = useLayananStore();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
@@ -171,7 +171,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [isTableVisible, selectedYear, selectedMonth, apiUrl]);
+  }, [isTableVisible, apiUrl]);
 
   if (isLoading) {
     return <SkeletonLoader />;
