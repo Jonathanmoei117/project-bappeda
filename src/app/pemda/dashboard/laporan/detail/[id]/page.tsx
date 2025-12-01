@@ -21,7 +21,6 @@ import { JenisPelayanan, StatusValidasi } from "@/types/layanan";
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
 import Image from "next/image";
 
-
 // === DETAIL ITEM ===
 const DetailItem = ({
   number,
