@@ -16,7 +16,6 @@ import { JenisPelayanan } from "@/types/layanan";
 import type { StatusValidasi } from "@/types/layanan";
 
 
-
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 // ====================================================================
