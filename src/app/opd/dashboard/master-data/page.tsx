@@ -36,15 +36,18 @@ export default function MasterDataPage() {
   const [itemsPerPage] = useState(5);
   const [isLoading, setIsLoading] = useState(false);
   
-  // State Modal
+  // State Modal Tambah
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newJabatan, setNewJabatan] = useState("");
-
   const [error, setError] = useState("");
+
+  // State Modal Hapus
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [dataToDelete, setDataToDelete] = useState<MasterJabatan | null>(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-// --- FETCH DATA DARI API ---
+  // --- FETCH DATA DARI API ---
   const fetchData = async () => {
     setIsLoading(true);
     try {
@@ -69,7 +72,7 @@ export default function MasterDataPage() {
   }, []);
 
   // --- HANDLER TAMBAH DATA (POST KE API) ---
-const handleSimpan = async () => {
+  const handleSimpan = async () => {
     // 1. Cek Validasi
     if (!newJabatan.trim()) {
       setError("Nama jabatan tidak boleh kosong!"); // Set pesan error
@@ -97,22 +100,40 @@ const handleSimpan = async () => {
     }
   };
 
+  // 1. Fungsi saat tombol tong sampah diklik (Hanya buka modal)
+  const openDeleteModal = (data: MasterJabatan) => {
+    setDataToDelete(data);
+    setIsDeleteModalOpen(true);
+  };
+
+  // 2. Fungsi Eksekusi Hapus ke API (Dipanggil dari tombol "Ya, Hapus" di Modal)
+  const handleExecuteDelete = async () => {
+    if (!dataToDelete) return;
+
+    setIsLoading(true);
+    try {
+      await axios.delete(`${apiUrl}/master-jabatan/${dataToDelete.id}`, { withCredentials: true });
+      
+      AlertNotification("Berhasil", "Data berhasil dihapus", "success");
+      
+      // Reset State & Refresh Data
+      setIsDeleteModalOpen(false);
+      setDataToDelete(null);
+      fetchData();
+      
+    } catch (error) {
+      console.error(error);
+      AlertNotification("Gagal", "Gagal menghapus data", "error");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Helper untuk reset error saat mengetik
   const handleChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
       setNewJabatan(e.target.value);
       if (error) setError(""); // Hilangkan merah saat user mulai mengetik
   };
-
-  // --- HANDLER HAPUS DATA (OPSIONAL) ---
-  const handleDelete = async (id: number) => {
-    if(!confirm("Yakin ingin menghapus jabatan ini?")) return;
-    try {
-        await axios.delete(`${apiUrl}/master-jabatan/${id}`, { withCredentials: true });
-        fetchData();
-    } catch (error) {
-        console.error(error);
-    }
-  }
 
   // --- LOGIC SEARCH & FILTER ---
   const filteredData = useMemo(() => {
@@ -161,7 +182,7 @@ const handleSimpan = async () => {
                 variant="ghost" 
                 size="sm" 
                 className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                onClick={() => handleDelete(data.id)}
+                onClick={() => openDeleteModal(data)}
              >
                 <Trash2 className="w-4 h-4" />
              </Button>
@@ -172,6 +193,7 @@ const handleSimpan = async () => {
 
   return (
     <div className="p-2 min-h-screen w-full relative">
+      {/* --- BREADCRUMB --- */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -190,6 +212,7 @@ const handleSimpan = async () => {
         </Breadcrumb>
       </div>
 
+      {/* --- HEADER --- */}
       <div className="text-center mb-8 space-y-2">
         <h1 className="text-3xl font-bold text-gray-900 flex items-center justify-center gap-3">
           Master Data Jabatan
@@ -199,6 +222,7 @@ const handleSimpan = async () => {
         </p>
       </div>
 
+      {/* --- TABLE CARD --- */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
         <Card className="border border-gray-200 shadow-sm bg-white rounded-xl overflow-hidden">
           <CardContent className="p-6">
@@ -241,8 +265,10 @@ const handleSimpan = async () => {
         </Card>
       </motion.div>
 
-      {/* MODAL POPUP */}
-{isModalOpen && typeof document !== "undefined" && createPortal(
+      {/* ======================================================= */}
+      {/* === MODAL 1: TAMBAH DATA === */}
+      {/* ======================================================= */}
+      {isModalOpen && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <motion.div 
             initial={{ scale: 0.95, opacity: 0 }} 
@@ -314,7 +340,61 @@ const handleSimpan = async () => {
             </div>
           </motion.div>
         </div>,
-        document.body // <--- KUNCI FIX-NYA: Render langsung di body
+        document.body
+      )}
+
+      {/* ======================================================= */}
+      {/* === MODAL 2: KONFIRMASI HAPUS (MERAH) === */}
+      {/* ======================================================= */}
+{isDeleteModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <motion.div 
+            initial={{ scale: 0.95, opacity: 0 }} 
+            animate={{ scale: 1, opacity: 1 }} 
+            // [FIX 1] Ukuran diperlebar sedikit agar lega (max-w-[400px])
+            className="bg-white rounded-xl shadow-2xl w-full max-w-[400px] overflow-hidden relative"
+          >
+            
+            <div className="p-6 text-center">
+                {/* Ikon Warning */}
+                <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Trash2 className="w-7 h-7 text-red-600" />
+                </div>
+
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Hapus Jabatan?</h3>
+                
+                <p className="text-gray-500 text-sm mb-6 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus jabatan <br/>
+                    <span className="font-bold text-gray-800">"{dataToDelete?.nama_jabatan}"</span>? 
+                    <br/>Tindakan ini tidak dapat dibatalkan.
+                </p>
+
+                {/* [FIX 2] Gunakan GRID agar tombol terbagi rata 50:50 */}
+                <div className="grid grid-cols-2 gap-3">
+                    <Button 
+                        variant="outline"
+                        onClick={() => setIsDeleteModalOpen(false)}
+                        disabled={isLoading}
+                        // [FIX 3] Tambah 'justify-center' agar teks di tengah
+                        className="w-full border-gray-300 text-gray-700 justify-center hover:bg-gray-50 h-10"
+                    >
+                        Batal
+                    </Button>
+
+                    <Button 
+                        onClick={handleExecuteDelete}
+                        disabled={isLoading} 
+                        // [FIX 3] Tambah 'justify-center' agar teks di tengah
+                        className="w-full bg-red-600 hover:bg-red-700 text-white justify-center h-10 border-0"
+                    >
+                        {isLoading ? "..." : "Ya, Hapus"}
+                    </Button>
+                </div>
+            </div>
+
+          </motion.div>
+        </div>,
+        document.body
       )}
     </div>
   );
