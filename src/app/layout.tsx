@@ -1,10 +1,15 @@
 import "./globals.css"
+import type { Metadata } from "next";
 
-
-export const metadata = {
-  title: "Hero Header Inc.",
-  description: "Landing page modern dengan Tailwind + Next.js",
-}
+export const metadata: Metadata = {
+  
+  title: "SISPP", 
+  description: "Aplikasi Perencanaan Pembangunan Daerah",
+  icons: {
+    icon: "/bpd/madiun.png", 
+  },
+  
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

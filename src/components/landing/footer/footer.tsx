@@ -96,8 +96,8 @@ export default function Footer() {
           <div className="flex items-center gap-3 text-white/90">
             <FaClock size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
-              <span className="font-semibold text-[#24364B]">Jam Layanan:</span> Senin–Jumat,
-              08.00–16.00 WIB
+              <span className="font-semibold text-[#24364B]">Jam Layanan:</span> Senin-Jumat,
+              08.00-16.00 WIB
             </p>
           </div>
         </div>
