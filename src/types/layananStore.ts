@@ -37,7 +37,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedDate: new Date(), // Default hari ini
+      selectedDate: undefined, 
       selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
@@ -96,7 +96,7 @@ export const useLayananStore = create<LayananState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         selectedOpd: state.selectedOpd,
-        selectedDate: state.selectedDate, // Simpan date
+        // selectedDate: state.selectedDate, <--- SAYA COMMENT/HAPUS AGAR RESET SAAT REFRESH
       }),
     }
   )
