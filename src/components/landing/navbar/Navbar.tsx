@@ -1,67 +1,31 @@
-"use client";
-import { useState, useEffect } from "react";
-import { Menu, X, LogIn } from "lucide-react";
-import Link from "next/link";
-
-const COLOR_NAVY = "#182848";
-const COLOR_ACCENT = "#4b79a1";
+"use client"
+import { useState, useEffect } from "react"
+import { Menu, X } from "lucide-react"
+import Link from "next/link"
 
 export default function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-  // Efek untuk mendeteksi scroll
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    const handleScroll = () => setIsScrolled(window.scrollY > 50)
+    window.addEventListener("scroll", handleScroll)
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [])
 
   const handleScrollTo = (id: string) => {
-    const section = document.getElementById(id);
+    const section = document.getElementById(id)
     if (section) {
-      section.scrollIntoView({ behavior: "smooth" });
-      setIsMenuOpen(false);
+      section.scrollIntoView({ behavior: "smooth" })
+      setIsMenuOpen(false)
     }
-  };
+  }
 
   const menuItems = [
     { name: "Beranda", id: "home" },
     { name: "Tentang", id: "tentang" },
     { name: "Kontak", id: "kontak" },
-  ];
-
-  // Custom button untuk LOGIN/MASUK - DESAIN BARU
-  const CtaButton = (
-    <a
-      href="/login"
-      className={`relative inline-flex items-center justify-center 
-                  px-6 py-2 text-sm font-semibold rounded-full 
-                  overflow-hidden group transition-all duration-300 ease-out 
-                  ${
-                    isScrolled
-                      ? `text-white bg-[${COLOR_ACCENT}] hover:text-white shadow-lg` // Solid background when scrolled
-                      : `text-white border-2 border-white` // Bordered, transparent on hero
-                  }
-                  ${!isScrolled && "hover:bg-transparent hover:text-white"} // Hover effect for hero
-                  ${isScrolled && "hover:bg-[#5a93bb]"} // Darker hover for scrolled
-                  `}
-    >
-      {/* Layer gradien untuk saat tidak di-scroll */}
-      {!isScrolled && (
-        <span
-          className={`absolute inset-0 bg-gradient-to-r from-[${COLOR_NAVY}] to-[${COLOR_ACCENT}] 
-                           opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-out`}
-        ></span>
-      )}
-
-      {/* Konten tombol */}
-      <span className="relative z-10 flex items-center">
-        Masuk
-        <LogIn className="w-4 h-4 ml-2" />
-      </span>
-    </a>
-  );
+  ]
 
   return (
     <header
@@ -70,6 +34,7 @@ export default function Navbar() {
       }`}
     >
       <nav className="flex items-center justify-start px-6 md:px-12 py-4 max-w-7xl mx-auto md:pr-40 ml-1">
+
         {/* LOGO */}
         <a href="#home" className="text-2xl font-extrabold mr-0 md:mr-4">
           <span
@@ -112,7 +77,6 @@ export default function Navbar() {
               {item.name}
             </button>
           ))}
-          <div className="ml-4">{CtaButton}</div>
         </div>
 
         {/* MOBILE HAMBURGER */}
@@ -135,6 +99,7 @@ export default function Navbar() {
           bg-[#1b2a3d] shadow-lg`}
       >
         <div className="flex flex-col p-4 space-y-2">
+          
           {/* Layanan → Link */}
           <Link
             href="/layanan"
@@ -157,5 +122,5 @@ export default function Navbar() {
         </div>
       </div>
     </header>
-  );
+  )
 }
