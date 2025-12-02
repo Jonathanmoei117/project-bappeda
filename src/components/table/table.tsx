@@ -2,7 +2,6 @@
 
 import React from "react";
 import { isEmpty } from "lodash";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Pagination,
   PaginationContent,
@@ -13,8 +12,7 @@ import {
 } from "@/app/ui/pagination";
 import { cn } from "@/lib/utils";
 
-// [FIX] Gunakan Generics T secara eksplisit (Versi Abang)
-export interface Columns<T> {
+export interface Columns<T extends object> {
   fieldId: keyof T | string;
   label: string;
   render?: (
@@ -24,8 +22,8 @@ export interface Columns<T> {
     rowIndex?: number
   ) => React.ReactNode;
   renderHeader?: () => React.ReactNode;
-  className?: string;
-  cellClassName?: string;
+  className?: string; // Tambahkan ini
+  cellClassName?: string; // Dan ini untuk cell
 }
 
 interface TableProps<T extends object> {
@@ -38,7 +36,6 @@ interface TableProps<T extends object> {
   handleDelete?: (id: number) => void;
   currentPage?: number;
   totalPages?: number;
-  totalItems?: number; 
   onPageChange?: (page: number) => void;
   itemsPerPage?: number;
 }
@@ -53,19 +50,30 @@ export function Table<T extends object>({
   handleDelete,
   currentPage = 1,
   totalPages = 1,
-  totalItems = 0,
   onPageChange,
   itemsPerPage = 5,
 }: TableProps<T>): React.ReactElement {
-  
-  // Helper untuk mengambil value dari object secara aman (Versi Abang)
-  const getCellValue = (item: T, fieldId: string | keyof T): React.ReactNode => {
-    if (typeof fieldId === "string" && fieldId in (item as object)) {
-       const val = (item as Record<string, unknown>)[fieldId];
-       if (typeof val === 'string' || typeof val === 'number') return val;
-       return null;
+
+  // Type-safe property access tanpa any
+  const getPropertyValue = (
+    item: T,
+    fieldId: keyof T | string
+  ): React.ReactNode => {
+    // Jika fieldId adalah key dari T
+    if (typeof fieldId === "string" && fieldId in item) {
+      const key = fieldId as keyof T;
+      const value = item[key];
+      return value as React.ReactNode;
     }
-    return null;
+
+    // Untuk string custom, gunakan type assertion yang aman
+    if (typeof fieldId === "string") {
+      const record = item as Record<string, unknown>;
+      return record[fieldId] as React.ReactNode;
+    }
+
+    // Fallback untuk keyof T
+    return item[fieldId] as React.ReactNode;
   };
 
   return (
@@ -73,27 +81,16 @@ export function Table<T extends object>({
       <div className="overflow-x-auto">
         <div className="min-w-full align-middle">
           <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-            <motion.table
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.3 }}
-              className="min-w-full text-xs text-gray-700 border-collapse"
-            >
-              <motion.thead
-                initial={{ y: -10, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.3 }}
-                className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]"
-              >
+            <table className="min-w-full text-sm text-gray-700 border-collapse">
+              <thead className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]">
                 <tr>
                   {columns.map((column, index) => (
                     <th
                       key={index}
-                      className={`px-5 py-3 text-center text-xs font-semibold text-black uppercase tracking-wide border-r border-sky-800/30
-                      ${index === columns.length - 1 ? "border-none" : ""}
-                      ${column.fieldId === "id" ? "w-[80px]" : column.fieldId === "aksi"
-                          ? "w-[220px]" : "max-w-[240px]"}
-                      `}
+                      className={cn(
+                        "px-4 py-3 text-left font-medium text-sky-950 uppercase tracking-wide border-r border-sky-800/30", // px-4 untuk lebih pendek
+                        index === columns.length - 1 && "border-r-0"
+                      )}
                     >
                       {column.renderHeader
                         ? column.renderHeader()
@@ -101,9 +98,9 @@ export function Table<T extends object>({
                     </th>
                   ))}
                 </tr>
-              </motion.thead>
+              </thead>
 
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white">
                 {isLoading ? (
                   <tr>
                     <td
@@ -126,64 +123,68 @@ export function Table<T extends object>({
                     </td>
                   </tr>
                 ) : (
-                  <AnimatePresence mode="popLayout">
-                    {data.map((item, rowIndex) => (
-                      <motion.tr
-                        key={`row-${rowIndex}-page-${currentPage}`}
-                        layout
-                        initial={{ opacity: 0, y: 40, scale: 0.9 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        transition={{ duration: 0.5, delay: rowIndex * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
-                        className="hover:bg-cyan-50 transition-colors duration-200 cursor-pointer"
-                        onClick={() => onRowClick && onRowClick(item)}
-                      >
-                        {columns.map((column, colIndex) => (
-                          <motion.td
-                            key={colIndex}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.4, delay: (rowIndex * 0.08) + (colIndex * 0.03) }}
-                            className="px-5 py-3 text-base align-top border-l border-gray-200 first:border-l-0"
-                          >
-                            <div className="line-clamp-2 break-words">
-                              {column.render
-                                ? column.render(item, handleEdit, handleDelete, rowIndex)
-                                : getCellValue(item, column.fieldId)
-                              } 
-                            </div>
-                          </motion.td>
-                        ))}
-                      </motion.tr>
-                    ))}
-                  </AnimatePresence>
+                  data.map((item, rowIndex) => (
+                    <tr
+                      key={rowIndex}
+                      className="hover:bg-cyan-50/60 transition-colors duration-200"
+                      onClick={() => onRowClick && onRowClick(item)}
+                    >
+                      {columns.map((column, colIndex) => (
+                        <td
+                          key={colIndex}
+                          className={cn(
+                            "px-4 py-3 font-medium border-b border-r border-gray-200",
+                            colIndex === columns.length - 1 && "border-r-0",
+                            onRowClick && "cursor-pointer",
+                            column.cellClassName // Gunakan cellClassName dari props
+                          )}
+                        >
+                          <div className={cn(
+                            "break-words",
+                            column.label === "aksi"
+                              ? "line-clamp-1 flex gap-2 items-center justify-center"
+                              : "line-clamp-2"
+                          )}>
+                            {column.render
+                              ? column.render(
+                                item,
+                                handleEdit,
+                                handleDelete,
+                                rowIndex
+                              )
+                              : getPropertyValue(item, column.fieldId)}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))
                 )}
               </tbody>
-            </motion.table>
+            </table>
           </div>
         </div>
       </div>
 
-      {/* PAGINATION (Versi Jojo - Lebih Rapi) */}
+      {/* PAGINATION - Diperbaiki agar berjarak */}
       {!isLoading && !isEmpty(data) && (
-        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200 rounded-b-xl">
+        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200 rounded-b-xl"> {/* px-6 py-4 untuk lebih berjarak */}
           {/* Info Pagination */}
           <div className="text-sm text-gray-700 font-medium">
             Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
             {Math.min(
               currentPage * itemsPerPage,
-              (totalItems || data.length * totalPages) // Fallback total items logic
+              (currentPage - 1) * itemsPerPage + data.length
             )}{" "}
-            data
+            dari {data.length} data
           </div>
 
-          {/* Pagination Controls */}
+          {/* Pagination Controls - Diperbaiki jaraknya */}
           {totalPages > 1 && (
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-6"> {/* gap-6 untuk jarak lebih besar */}
               <Pagination className="w-auto">
-                <PaginationContent className="flex items-center gap-4">
+                <PaginationContent className="flex items-center gap-4"> {/* gap-4 untuk jarak antar section */}
 
-                  {/* Previous Button */}
+                  {/* Previous Button - di kiri */}
                   <PaginationItem>
                     <PaginationPrevious
                       className={cn(
@@ -200,38 +201,29 @@ export function Table<T extends object>({
                     />
                   </PaginationItem>
 
-                  {/* Page Numbers */}
-                  <div className="flex items-center gap-2">
+                  {/* Page Numbers - di tengah */}
+                  <div className="flex items-center gap-2"> {/* gap-2 untuk jarak antar angka */}
                     {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                      (page) => {
-                         // Logic ellipsis sederhana (Tampilkan semua kalau sedikit, atau logic 1 ... current ... last)
-                         if (totalPages <= 7 || page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
-                            return (
-                                <PaginationItem key={page}>
-                                  <PaginationLink
-                                    isActive={currentPage === page}
-                                    onClick={() => onPageChange && onPageChange(page)}
-                                    className={cn(
-                                      "cursor-pointer font-medium h-9 w-9 flex items-center justify-center text-sm border border-gray-300 rounded-md transition-colors",
-                                      currentPage === page
-                                        ? "bg-blue-500 text-white border-blue-500"
-                                        : "text-gray-700 hover:bg-gray-100 hover:border-gray-400"
-                                    )}
-                                  >
-                                    {page}
-                                  </PaginationLink>
-                                </PaginationItem>
-                            )
-                         }
-                         if ((page === currentPage - 2 && currentPage > 3) || (page === currentPage + 2 && currentPage < totalPages - 2)) {
-                             return <PaginationItem key={page}><span className="px-2">...</span></PaginationItem>
-                         }
-                         return null;
-                      }
+                      (page) => (
+                        <PaginationItem key={page}>
+                          <PaginationLink
+                            isActive={currentPage === page}
+                            onClick={() => onPageChange && onPageChange(page)}
+                            className={cn(
+                              "cursor-pointer font-medium h-9 w-9 flex items-center justify-center text-sm border border-gray-300 rounded-md transition-colors",
+                              currentPage === page
+                                ? "bg-blue-500 text-white border-blue-500"
+                                : "text-gray-700 hover:bg-gray-100 hover:border-gray-400"
+                            )}
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      )
                     )}
                   </div>
 
-                  {/* Next Button */}
+                  {/* Next Button - di kanan */}
                   <PaginationItem>
                     <PaginationNext
                       className={cn(
