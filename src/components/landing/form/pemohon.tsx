@@ -3,12 +3,10 @@
 import React, { useState, useEffect, DragEvent } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import Image from "next/image"; // [FIX] Import Next/Image
 
-// [FIX] Import OPD dari types agar tidak any
 import { FormPemohon, JenisPelayanan, OPD } from "@/types/layanan";
 import { OpdCombobox } from "@/components/search/combobox";
-import JenisLayananCombobox from "@/components/search/layanancombobox";
+import { JenisLayananCombobox } from "@/components/search/layanancombobox";
 import { useLayananStore } from "@/types/layananStore";
 import { Card, CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
@@ -23,9 +21,11 @@ import {
   FileText,
   Smartphone,
   CheckCircle,
-  House,
+  Home,
 } from "lucide-react";
 import { AlertNotification } from "@/app/ui/Alert";
+import Image from "next/image";
+
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -34,18 +34,16 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export default function PemohonForm() {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
-  
-  // [FIX] Berikan tipe yang benar pada destructured store values
   const {
     selectedOpd,
     selectedJenisLayanan,
     setSelectedJenisLayanan,
     setSelectedOpd,
   }: {
-    selectedOpd: OPD | null; // Ganti any dengan OPD
+    selectedOpd: OPD | null;
     selectedJenisLayanan: JenisPelayanan | null;
     setSelectedJenisLayanan: (v: JenisPelayanan | null) => void;
-    setSelectedOpd: (v: OPD | null) => void; // Ganti any dengan OPD
+    setSelectedOpd: (v: OPD | null) => void;
   } = useLayananStore();
 
   const [formData, setFormData] = useState<Partial<FormPemohon>>({
@@ -61,16 +59,29 @@ export default function PemohonForm() {
     jenis_layanan: undefined,
   });
 
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [jenisLayananItems, setJenisLayananItems] = useState<JenisPelayanan[]>(
-    []
-  );
-  const [isLayananLoading, setIsLayananLoading] = useState(false);
 
-  // ================= FILE HANDLER (Validasi 5MB) =====================
+  // ================= VALIDATION FUNCTIONS =====================
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validateNIK = (nik: string): boolean => {
+    const nikRegex = /^\d{0,16}$/;
+    return nikRegex.test(nik);
+  };
+
+  const validatePhone = (phone: string): boolean => {
+    const phoneRegex = /^\d{0,15}$/;
+    return phoneRegex.test(phone);
+  };
+
+  // ================= FILE HANDLER =====================
   const processFile = (uploadedFile: File) => {
     const allowedTypes = [
       "application/pdf",
@@ -84,11 +95,7 @@ export default function PemohonForm() {
     }
 
     if (uploadedFile.size > MAX_FILE_SIZE) {
-      AlertNotification(
-        "File Terlalu Besar",
-        "Ukuran file maksimal adalah 5MB.",
-        "error"
-      );
+      toast.error("Ukuran file terlalu besar. Maksimal 5MB.");
       return;
     }
 
@@ -162,7 +169,6 @@ export default function PemohonForm() {
   useEffect(() => {
     if (!selectedOpd) {
       setSelectedJenisLayanan(null);
-      setJenisLayananItems([]);
       setFormData((prev) => ({
         ...prev,
         id_opd: undefined,
@@ -171,31 +177,6 @@ export default function PemohonForm() {
       return;
     }
 
-    const fetchJenisLayanan = async () => {
-      setIsLayananLoading(true);
-      setSelectedJenisLayanan(null);
-      try {
-        const res = await fetch(
-          `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}`
-        );
-        if (!res.ok) {
-          throw new Error("Gagal mengambil data jenis layanan");
-        }
-        const data = await res.json();
-        const approvedLayanan = data.data.filter(
-          (layanan: JenisPelayanan) => layanan.status_validasi === "Disetujui"
-        );
-        setJenisLayananItems(approvedLayanan);
-      } catch (error) {
-        console.error(error);
-        toast.error("Gagal memuat jenis layanan untuk OPD ini.");
-        setJenisLayananItems([]);
-      } finally {
-        setIsLayananLoading(false);
-      }
-    };
-
-    fetchJenisLayanan();
     setFormData((prev) => ({ ...prev, id_opd: selectedOpd.id_opd }));
   }, [selectedOpd, setSelectedJenisLayanan]);
 
@@ -216,25 +197,86 @@ export default function PemohonForm() {
   ) => {
     const { name, value } = e.target;
 
-    if (name === "nik" || name === "nomor_hp") {
-      if (!/^\d*$/.test(value)) {
-        return; 
+    // Clear error when user starts typing
+    if (formErrors[name]) {
+      setFormErrors(prev => ({ ...prev, [name]: "" }));
+    }
+
+    // Special handling for NIK and phone number
+    if (name === "nik") {
+      if (validateNIK(value)) {
+        setFormData((prev) => ({ ...prev, [name]: value }));
       }
+      return;
+    }
+
+    if (name === "nomor_hp") {
+      if (validatePhone(value)) {
+        setFormData((prev) => ({ ...prev, [name]: value }));
+      }
+      return;
     }
 
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // ================= VALIDATE STEP 1 ==================
+  const validateStep1 = (): boolean => {
+    const errors: { [key: string]: string } = {};
+
+    if (!selectedOpd) {
+      errors.opd = "Harap pilih OPD";
+    }
+
+    if (!selectedJenisLayanan) {
+      errors.jenisLayanan = "Harap pilih Jenis Layanan";
+    }
+
+    if (!formData.nama_lengkap?.trim()) {
+      errors.nama_lengkap = "Nama lengkap harus diisi";
+    }
+
+    if (!formData.nik?.trim()) {
+      errors.nik = "NIK harus diisi";
+    } else if (formData.nik.length !== 16) {
+      errors.nik = "NIK harus 16 digit";
+    }
+
+    if (!formData.nomor_hp?.trim()) {
+      errors.nomor_hp = "Nomor HP harus diisi";
+    } else if (formData.nomor_hp.length < 10) {
+      errors.nomor_hp = "Nomor HP minimal 10 digit";
+    }
+
+    if (!formData.email?.trim()) {
+      errors.email = "Email harus diisi";
+    } else if (!validateEmail(formData.email)) {
+      errors.email = "Format email tidak valid (contoh: email@anda.com)";
+    }
+
+    if (!formData.alamat?.trim()) {
+      errors.alamat = "Alamat harus diisi";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   // ================= HANDLE SUBMIT ==================
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!selectedOpd || !formData.id_opd) {
-      toast.error("Harap pilih OPD terlebih dahulu");
+    if (!selectedOpd || !selectedJenisLayanan) {
+      toast.error("Harap pilih OPD dan Jenis Layanan");
       return;
     }
-    if (!selectedJenisLayanan || !formData.jenis_layanan) {
-      toast.error("Harap pilih Jenis Layanan");
+
+    if (!validateStep1()) {
+      AlertNotification(
+        "Data Belum Lengkap",
+        "Harap perbaiki data yang masih salah sebelum melanjutkan",
+        "warning"
+      );
       return;
     }
 
@@ -256,7 +298,7 @@ export default function PemohonForm() {
     body.append("nama_lengkap", formData.nama_lengkap || "");
     body.append("nik", formData.nik || "");
     body.append("alamat", formData.alamat || "");
-    body.append("nomor_hp", formData.nomor_hp || "");
+    body.append("nomor_hp", `+62${formData.nomor_hp}` || "");
     body.append("email", formData.email || "");
     body.append("judul", formData.judul || "");
     body.append("deskripsi", formData.deskripsi || "");
@@ -268,7 +310,7 @@ export default function PemohonForm() {
         body,
       });
 
-      await res.json();
+      if (!res.ok) throw new Error("Gagal mengirim data");
 
       AlertNotification(
         "Pengajuan Berhasil",
@@ -281,6 +323,7 @@ export default function PemohonForm() {
       setIsSubmitted(true);
       setStep(1);
 
+      // RESET FORM
       setFormData({
         nama_lengkap: "",
         nik: "",
@@ -293,10 +336,12 @@ export default function PemohonForm() {
         id_opd: undefined,
         jenis_layanan: undefined,
       });
+
       setFile(null);
       setPreviewUrl(null);
       setSelectedOpd(null);
       setSelectedJenisLayanan(null);
+      setFormErrors({});
     } catch {
       AlertNotification("Gagal", "Gagal mengirim data", "error");
     } finally {
@@ -304,10 +349,10 @@ export default function PemohonForm() {
     }
   };
 
-  const handleBackToMenu = () => {
-    router.push("/"); 
-  };
+  const handleNewSubmission = () => setIsSubmitted(false);
+  const handleBackToHome = () => router.push("/");
 
+  // ================ COMPONENT: SUCCESS MESSAGE ===================
   const SuccessMessage = () => (
     <div className="flex flex-col items-center justify-center text-center p-12 space-y-6">
       <CheckCircle className="w-20 h-20 text-[#67A1CA]" />
@@ -318,40 +363,40 @@ export default function PemohonForm() {
         Terima kasih, permohonan layanan Anda telah kami terima. Anda dapat
         memeriksa status pengajuan melalui Whatsapp atau email Anda.
       </p>
-      <Button
-        onClick={handleBackToMenu}
-        className="mt-4 bg-[#67A1CA] hover:bg-[#5a93bb] transition text-white font-bold rounded-full px-8"
-      >
-        Kembali ke Menu Utama
-      </Button>
+      <div className="flex flex-col sm:flex-row gap-4 mt-6 w-full max-w-xs">
+        <Button
+          onClick={handleBackToHome}
+          className="bg-gray-300 hover:bg-gray-400 text-[#24364B] font-bold rounded-full transition flex items-center justify-center gap-2"
+        >
+          <Home className="w-4 h-4" />
+          Kembali ke Menu Utama
+        </Button>
+        <Button
+          onClick={handleNewSubmission}
+          className="bg-[#67A1CA] hover:bg-[#5a93bb] transition text-white font-bold rounded-full"
+        >
+          Ajukan Permohonan Baru
+        </Button>
+      </div>
     </div>
   );
 
+  // ====================== RETURN ==========================
   return (
-    <div className="w-full min-h-screen flex justify-center px-6 sm:px-10 lg:px-20 py-10 relative">
-        {!isSubmitted && (
-        <div className="absolute top-6 left-6 z-20">
-          <Button
-            variant="outline"
-            onClick={handleBackToMenu}
-            className="flex items-center gap-2 rounded-full px-6 h-10 shadow-md border-transparent transition-all duration-300 ease-in-out bg-white text-[#67A1CA] hover:bg-[#67A1CA] hover:text-white hover:shadow-lg hover:-translate-y-0.5"
-            title="Kembali ke Halaman Utama"
-          >
-            <House className="w-4 h-4" />
-            <span className="font-semibold text-sm">Beranda</span>
-          </Button>
-        </div>
-        )}
-
-        <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100 relative z-10 bg-white">
-
-        <CardHeader className="rounded-t-2xl p-6 flex flex-col space-y-2 mt-8 sm:mt-0">
-          <div className="flex items-center">
-            <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
-            <CardTitle className="text-2xl font-extrabold text-black text-center">
-              Form Pengajuan Pelayanan
-            </CardTitle>
-          </div>
+    <div className="w-full flex justify-center px-6 sm:px-10 lg:px-20 py-10">
+      <button
+        onClick={() => router.push("/")}
+        className="absolute top-6 right-6 bg-gray-200 hover:bg-gray-300 text-gray-700 p-2 rounded-full shadow-md transition-all"
+        title="Tutup Form"
+      >
+        <X className="w-5 h-5" />
+      </button>
+      <Card className="w-full max-w-2xl shadow-2xl rounded-2xl border border-gray-100">
+        <CardHeader className="rounded-t-2xl p-6 flex-row items-center space-y-0">
+          <FileText className="h-6 w-6 text-[#67A1CA] mr-3" />
+          <CardTitle className="text-2xl font-extrabold text-black">
+            Form Pengajuan Pelayanan Publik
+          </CardTitle>
         </CardHeader>
 
         <CardContent className="p-8">
@@ -359,14 +404,14 @@ export default function PemohonForm() {
             <SuccessMessage />
           ) : (
             <>
+              {/* INDIKATOR STEP */}
               <div className="flex justify-center mb-8">
                 <div className="flex items-center gap-4">
                   <div
                     className={`w-10 h-10 flex justify-center items-center rounded-full text-white font-bold transition-all
-                      ${
-                        step === 1
-                          ? "bg-[#67A1CA] scale-110"
-                          : "bg-gray-300"
+                      ${step === 1
+                        ? "bg-[#67A1CA] scale-110"
+                        : "bg-gray-300"
                       }`}
                   >
                     1
@@ -374,10 +419,9 @@ export default function PemohonForm() {
                   <div className="w-16 h-[3px] bg-gray-300 rounded-full"></div>
                   <div
                     className={`w-10 h-10 flex justify-center items-center rounded-full text-white font-bold transition-all
-                      ${
-                        step === 2
-                          ? "bg-[#67A1CA] scale-110"
-                          : "bg-gray-300"
+                      ${step === 2
+                        ? "bg-[#67A1CA] scale-110"
+                        : "bg-gray-300"
                       }`}
                   >
                     2
@@ -386,8 +430,10 @@ export default function PemohonForm() {
               </div>
 
               <form onSubmit={handleSubmit}>
+                {/* ====================== STEP 1 ====================== */}
                 {step === 1 && (
                   <div className="space-y-10 animate-fadeIn">
+                    {/* ==== DETAIL LAYANAN ==== */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <FileText className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -400,6 +446,9 @@ export default function PemohonForm() {
                             Pilih OPD <span className="text-red-500">*</span>
                           </Label>
                           <OpdCombobox />
+                          {formErrors.opd && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.opd}</p>
+                          )}
                         </div>
 
                         <div>
@@ -407,18 +456,22 @@ export default function PemohonForm() {
                             Jenis Pelayanan{" "}
                             <span className="text-red-500">*</span>
                           </Label>
-                          <div className="w-full">
-                            <JenisLayananCombobox
-                              items={jenisLayananItems}
-                              isLoading={isLayananLoading}
-                            />
-                          </div>
+                          <JenisLayananCombobox />
+                          {formErrors.jenisLayanan && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.jenisLayanan}</p>
+                          )}
+                          {selectedJenisLayanan && (
+                            <p className="text-sm text-gray-600 mt-2 break-words">
+                              {selectedJenisLayanan.id_jenis_pelayanan}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="h-px bg-gray-200" />
 
+                    {/* ==== DATA PEMOHON ==== */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <User className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -426,75 +479,93 @@ export default function PemohonForm() {
                       </h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Input
-                          name="nama_lengkap"
-                          placeholder="Nama Lengkap"
-                          value={formData.nama_lengkap || ""}
-                          onChange={handleChange}
-                          required
-                        />
-                        <Input
-                          name="nik"
-                          placeholder="NIK (16 Digit - Angka)"
-                          value={formData.nik || ""}
-                          onChange={handleChange}
-                          required
-                          minLength={16}
-                          maxLength={16}
-                          inputMode="numeric"
-                        />
+                        <div>
+                          <Input
+                            name="nama_lengkap"
+                            placeholder="Nama Lengkap"
+                            value={formData.nama_lengkap || ""}
+                            onChange={handleChange}
+                            required
+                            className={formErrors.nama_lengkap ? "border-red-500" : ""}
+                          />
+                          {formErrors.nama_lengkap && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.nama_lengkap}</p>
+                          )}
+                        </div>
+                        <div>
+                          <Input
+                            name="nik"
+                            placeholder="NIK (16 Digit)"
+                            value={formData.nik || ""}
+                            onChange={handleChange}
+                            required
+                            maxLength={16}
+                            className={formErrors.nik ? "border-red-500" : ""}
+                          />
+                          {formErrors.nik && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.nik}</p>
+                          )}
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Input
-                          name="nomor_hp"
-                          placeholder="Nomor HP (Angka saja)"
-                          value={formData.nomor_hp || ""}
-                          onChange={handleChange}
-                          required
-                          inputMode="tel"
-                        />
-                        <Input
-                          type="email"
-                          name="email"
-                          placeholder="Email (cth: email@anda.com)"
-                          value={formData.email || ""}
-                          onChange={handleChange}
-                          required
-                        />
+                        <div>
+                          <div className="flex items-center">
+                            <span className="bg-gray-200 px-3 py-2 rounded-l-md border border-r-0 text-gray-600">
+                              +62
+                            </span>
+                            <Input
+                              name="nomor_hp"
+                              placeholder="81234567890"
+                              value={formData.nomor_hp || ""}
+                              onChange={handleChange}
+                              required
+                              className={`rounded-l-none ${formErrors.nomor_hp ? "border-red-500" : ""}`}
+                            />
+                          </div>
+                          {formErrors.nomor_hp && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.nomor_hp}</p>
+                          )}
+                        </div>
+                        <div>
+                          <Input
+                            type="email"
+                            name="email"
+                            placeholder="Email (cth: email@anda.com)"
+                            value={formData.email || ""}
+                            onChange={handleChange}
+                            required
+                            className={formErrors.email ? "border-red-500" : ""}
+                          />
+                          {formErrors.email && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+                          )}
+                        </div>
                       </div>
 
-                      <Textarea
-                        name="alamat"
-                        placeholder="Alamat Lengkap Sesuai KTP"
-                        rows={3}
-                        value={formData.alamat || ""}
-                        onChange={handleChange}
-                        required
-                      />
+                      <div>
+                        <Textarea
+                          name="alamat"
+                          placeholder="Alamat Lengkap Sesuai KTP"
+                          rows={3}
+                          value={formData.alamat || ""}
+                          onChange={handleChange}
+                          required
+                          className={formErrors.alamat ? "border-red-500" : ""}
+                        />
+                        {formErrors.alamat && (
+                          <p className="text-red-500 text-sm mt-1">{formErrors.alamat}</p>
+                        )}
+                      </div>
                     </div>
 
                     <Button
                       type="button"
                       className="w-full py-4 mt-4 bg-[#67A1CA] text-white font-bold rounded-xl"
                       onClick={() => {
-                        if (
-                          !selectedOpd ||
-                          !selectedJenisLayanan ||
-                          !formData.nama_lengkap ||
-                          !formData.nik ||
-                          !formData.nomor_hp ||
-                          !formData.email ||
-                          !formData.alamat
-                        ) {
-                          AlertNotification(
-                            "Belum Lengkap",
-                            "Harap isi semua data pemohon dan layanan terlebih dahulu.",
-                            "warning"
-                          );
-                          return;
+                        if (validateStep1()) {
+                          setStep(2);
                         }
-                        setStep(2);
                       }}
                     >
                       Lanjut ke Langkah 2
@@ -502,8 +573,10 @@ export default function PemohonForm() {
                   </div>
                 )}
 
+                {/* ====================== STEP 2 ====================== */}
                 {step === 2 && (
                   <div className="space-y-10 animate-fadeIn">
+                    {/* === DESKRIPSI === */}
                     <div className="space-y-6">
                       <h3 className="text-xl font-bold text-[#24364B] border-b-2 border-[#67A1CA] pb-2 flex items-center">
                         <Smartphone className="w-5 h-5 mr-2 text-[#67A1CA]" />
@@ -530,6 +603,7 @@ export default function PemohonForm() {
 
                     <div className="h-px bg-gray-200" />
 
+                    {/* === UPLOAD === */}
                     <div className="space-y-4">
                       <Label className="text-[#24364B] font-extrabold text-lg block">
                         Dokumen Pendukung{" "}
@@ -575,16 +649,21 @@ export default function PemohonForm() {
                                 width={48}
                                 height={48}
                                 className="w-12 h-12 object-cover rounded-md border flex-shrink-0"
-                                unoptimized // Penting karena previewUrl adalah blob:
                               />
+
                             ) : (
                               <div className="w-12 h-12 flex items-center justify-center bg-[#67A1CA] rounded-md text-white font-bold flex-shrink-0">
                                 PDF
                               </div>
                             )}
-                            <p className="font-semibold text-[#24364B] truncate">
-                              {file.name}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-[#24364B] truncate">
+                                {file.name}
+                              </p>
+                              <p className="text-sm text-gray-500">
+                                {(file.size / (1024 * 1024)).toFixed(2)} MB
+                              </p>
+                            </div>
                           </div>
                           <button
                             onClick={removeFile}
@@ -597,6 +676,7 @@ export default function PemohonForm() {
                       )}
                     </div>
 
+                    {/* === BUTTON === */}
                     <div className="flex flex-col sm:flex-row gap-4 mt-6">
                       <Button
                         type="button"

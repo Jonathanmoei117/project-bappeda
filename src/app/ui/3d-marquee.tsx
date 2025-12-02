@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Image from "next/image";
 import React from "react";
 
 export interface MarqueeImage {
@@ -13,84 +14,76 @@ export interface MarqueeImage {
 export interface ThreeDMarqueeProps {
   images: MarqueeImage[];
   className?: string;
-  cols?: number; // jumlah kolom (vertikal)
+  cols?: number; // jumlah kolom
   onImageClick?: (image: MarqueeImage, index: number) => void;
 }
 
 export const ThreeDMarquee: React.FC<ThreeDMarqueeProps> = ({
   images,
   className = "",
-  cols = 6, // default 6 kolom
+  cols = 5, // default 5 baris
   onImageClick,
 }) => {
-  // Gandakan gambar supaya animasi tidak kosong
-  const duplicatedImages = [...images, ...images];
-
-  const groupSize = Math.ceil(duplicatedImages.length / cols);
-  const imageGroups = Array.from({ length: cols }, (_, index) =>
-    duplicatedImages.slice(index * groupSize, (index + 1) * groupSize)
-  );
-
-  const handleImageClick = (image: MarqueeImage, globalIndex: number) => {
-    if (onImageClick) return onImageClick(image, globalIndex);
+  const handleImageClick = (image: MarqueeImage, index: number) => {
+    if (onImageClick) return onImageClick(image, index);
     if (image.href) window.open(image.href, image.target || "_self");
   };
 
-  return (
-    <section
-      className={`mx-auto block h-[600px] max-sm:h-[400px] overflow-hidden rounded-2xl dark:bg-black ${className}`}
-    >
-      <div
-        className="flex w-full h-full items-center justify-center"
-        style={{
-          transform: "rotateX(55deg) rotateY(0deg) rotateZ(45deg)",
+  // Buat beberapa baris dengan gambar yang digandakan
+  const createMarqueeRow = (rowIndex: number, direction: "left" | "right") => {
+    const duplicatedImages = [...images, ...images, ...images, ...images]; // lebih banyak gambar
+
+    return (
+      <motion.div
+        key={`marquee-${rowIndex}`}
+        className="flex gap-4 py-2" // kurangi gap dan padding
+        animate={{
+          x: direction === "left" ? ["0%", "-100%"] : ["-100%", "0%"]
+        }}
+        transition={{
+          duration: 25 + rowIndex * 3, // Durasi lebih cepat
+          repeat: Infinity,
+          ease: "linear",
         }}
       >
-        <div className="w-full overflow-hidden scale-90 sm:scale-100">
-          {/* FIX: pakai inline gridTemplateColumns */}
-          <div
-            className="relative grid h-full w-full origin-center gap-4"
-            style={{
-              gridTemplateColumns: `repeat(${cols}, 1fr)`,
-            }}
+        {duplicatedImages.map((image, index) => (
+          <motion.div
+            key={`${rowIndex}-${index}`}
+            whileHover={{ y: -4, scale: 1.02 }} // efek hover lebih subtle
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="flex-shrink-0"
           >
-            {imageGroups.map((imagesInGroup, idx) => (
-              <motion.div
-                key={`column-${idx}`}
-                animate={{ y: idx % 2 === 0 ? 100 : -100 }}
-                transition={{
-                  duration: idx % 2 === 0 ? 10 : 15,
-                  repeat: Infinity,
-                  repeatType: "reverse",
-                }}
-                className="flex flex-col items-center gap-6 relative"
-              >
-                {imagesInGroup.map((image, imgIdx) => {
-                  const globalIndex = idx * groupSize + imgIdx;
-                  const isClickable = image.href || onImageClick;
+            <Image
+              src={image.src}
+              alt={image.alt}
+              width={112} // lebar dalam pixel (112px ≈ w-28)
+              height={128} // tinggi dalam pixel (128px ≈ h-32)
+              className="w-24 h-28 sm:w-28 sm:h-32 object-cover rounded-lg shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer border border-white/10"
+              onClick={() => handleImageClick(image, index)}
+            />
 
-                  return (
-                    <motion.img
-                      key={`img-${imgIdx}`}
-                      whileHover={{ y: -10 }}
-                      transition={{ duration: 0.3, ease: "easeInOut" }}
-                      src={image.src}
-                      alt={image.alt}
-                      width={970}
-                      height={700}
-                      className={`aspect-[970/700] w-full max-w-[200px] rounded-lg object-cover 
-                        ring ring-gray-300/30 dark:ring-gray-800/50 shadow-xl 
-                        hover:shadow-2xl transition-shadow duration-300 ${
-                          isClickable ? "cursor-pointer" : ""
-                        }`}
-                      onClick={() => handleImageClick(image, globalIndex)}
-                    />
-                  );
-                })}
-              </motion.div>
-            ))}
+          </motion.div>
+        ))}
+      </motion.div>
+    );
+  };
+
+  // Buat array baris berdasarkan jumlah cols
+  const rows = Array.from({ length: cols }, (_, index) => index);
+
+  return (
+    <section
+      className={`mx-auto block h-[500px] max-sm:h-[350px] overflow-hidden rounded-2xl ${className}`} // tinggi lebih kecil
+    >
+      <div className="flex flex-col h-full justify-center gap-2"> {/* gap lebih kecil */}
+        {rows.map((rowIndex) => (
+          <div key={rowIndex} className="overflow-hidden">
+            {createMarqueeRow(
+              rowIndex,
+              rowIndex % 2 === 0 ? "left" : "right" // alternating direction
+            )}
           </div>
-        </div>
+        ))}
       </div>
     </section>
   );

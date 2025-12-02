@@ -6,7 +6,7 @@ interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
   selectedDate: Date | undefined; // [UBAH] Jadi satu variable Date
-  
+  selectedYear: number | null;
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
   
@@ -18,7 +18,7 @@ interface LayananState {
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
   setSelectedDate: (date: Date | undefined) => void; // [UBAH] Action Date
-  
+  setSelectedYear: (year: number | null) => void;
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
 
@@ -38,7 +38,7 @@ export const useLayananStore = create<LayananState>()(
       // === Initial State ===
       selectedOpd: null,
       selectedDate: new Date(), // Default hari ini
-      
+      selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
       
@@ -56,6 +56,12 @@ export const useLayananStore = create<LayananState>()(
           filteredJenisLayanan: [],
         }),
 
+
+        setSelectedYear: (year) =>
+        set({
+          selectedYear: year,
+        }),
+        
       // [UBAH] Action Set Date
       setSelectedDate: (date) =>
         set({
