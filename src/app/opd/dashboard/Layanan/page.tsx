@@ -5,35 +5,11 @@ import axios from "axios";
 import { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  X,
-  ArrowLeft,
-  ArrowRight,
-  Send,
-  UploadCloud,
-  Image as ImageIcon,
-  FileText,
-  House,
-  Eye,
-} from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/app/ui/card";
+import { X, ArrowLeft, ArrowRight, Send, UploadCloud, Image as ImageIcon, FileText, House, Eye, } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, } from "@/app/ui/card";
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification } from "@/app/ui/Alert";
-
-import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbSeparator,
-  BreadcrumbPage,
-} from "@/app/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage, } from "@/app/ui/breadcrumb";
 
 // =======================================================
 // === KOMPONEN BANTUAN STYLE (TYPE SAFE) ===
@@ -115,27 +91,11 @@ const numberInputStyle = `
   input[type=number] { -moz-appearance: textfield; }
 `;
 
-
 export default function FormPengajuanLayanan() {
   // [PERUBAHAN] Menghapus useLayananStore dan isTableVisible
 
   const [formData, setFormData] = useState<JenisPelayananFormData>({
-    id_opd: 0,
-    nama_standar: "",
-    dasar_hukum: "",
-    persyaratan: "",
-    sistem_mekanisme_prosedur_path: "",
-    waktu_pelayanan: "",
-    biaya_tarif: "",
-    produk_pelayanan: "",
-    fasilitas: "",
-    kompetensi_pelaksana: "",
-    pengawasan_internal: "",
-    jumlah_pelaksana: 0,
-    jaminan_pelayanan: "",
-    saran_dan_masukan: "",
-    jaminan_keamanan: "",
-    evaluasi_kinerja: "",
+    id_opd: 0, nama_standar: "", dasar_hukum: "",  persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
   });
 
   const [selectedPdfFiles, setSelectedPdfFiles] = useState<File[]>([]);
@@ -318,133 +278,140 @@ export default function FormPengajuanLayanan() {
   const prevStep = () => setStep((s) => Math.max(s - 1, 1));
 
 const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!formData.id_opd || formData.id_opd === 0) {
-      AlertNotification("Error", "ID OPD tidak ditemukan.", "error", 3000, false);
-      return;
-    }
+  if (!formData.id_opd || formData.id_opd === 0) {
+    AlertNotification("Error", "ID OPD tidak ditemukan.", "error", 3000, false);
+    return;
+  }
 
-    setIsSubmitting(true);
+  setIsSubmitting(true);
 
-    const requiredFields: { key: keyof JenisPelayananFormData; label: string }[] = [
-      { key: "nama_standar", label: "Nama Standar" },
-      { key: "dasar_hukum", label: "Dasar Hukum" },
-      { key: "persyaratan", label: "Persyaratan" },
-      { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
-      { key: "biaya_tarif", label: "Biaya Tarif" },
-      { key: "produk_pelayanan", label: "Produk Pelayanan" },
-      { key: "fasilitas", label: "Fasilitas" },
-      { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
-      { key: "pengawasan_internal", label: "Pengawasan Internal" },
-      { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" },
-      { key: "saran_dan_masukan", label: "Saran dan Masukan" },
-      { key: "jaminan_keamanan", label: "Jaminan Keamanan" },
-      { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
+  const requiredFields: { key: keyof JenisPelayananFormData; label: string }[] =
+    [ { key: "nama_standar", label: "Nama Standar" }, { key: "dasar_hukum", label: "Dasar Hukum" }, { key: "persyaratan", label: "Persyaratan" }, { key: "waktu_pelayanan", label: "Waktu Pelayanan" }, { key: "biaya_tarif", label: "Biaya Tarif" }, { key: "produk_pelayanan", label: "Produk Pelayanan" }, { key: "fasilitas", label: "Fasilitas" }, { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" }, { key: "pengawasan_internal", label: "Pengawasan Internal" }, { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" }, { key: "saran_dan_masukan", label: "Saran dan Masukan" }, { key: "jaminan_keamanan", label: "Jaminan Keamanan" }, { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
     ];
 
-    const newErrors: Record<string, boolean> = {};
-    let firstErrorKey = "";
-    let firstErrorLabel = "";
+  const newErrors: Record<string, boolean> = {};
+  let firstErrorKey = "";
+  let firstErrorLabel = "";
 
-    for (const field of requiredFields) {
-      const value = formData[field.key];
-      if (!value || String(value).trim() === "") {
-        newErrors[field.key] = true;
-        if (!firstErrorKey) {
-            firstErrorKey = field.key as string;
-            firstErrorLabel = field.label;
-        }
+  for (const field of requiredFields) {
+    const value = formData[field.key];
+    if (!value || String(value).trim() === "") {
+      newErrors[field.key] = true;
+      if (!firstErrorKey) {
+        firstErrorKey = field.key as string;
+        firstErrorLabel = field.label;
       }
     }
+  }
 
-    if (!formData.jumlah_pelaksana || formData.jumlah_pelaksana <= 0) {
-       newErrors["jumlah_pelaksana"] = true;
-       if (!firstErrorKey) {
-           firstErrorKey = "jumlah_pelaksana";
-           firstErrorLabel = "Jumlah Pelaksana";
-       }
+  if (!formData.jumlah_pelaksana || formData.jumlah_pelaksana <= 0) {
+    newErrors["jumlah_pelaksana"] = true;
+    if (!firstErrorKey) {
+      firstErrorKey = "jumlah_pelaksana";
+      firstErrorLabel = "Jumlah Pelaksana";
+    }
+  }
+
+  if (Object.keys(newErrors).length > 0) {
+    setErrors(newErrors);
+    const targetStep = fieldToStepMap[firstErrorKey] || 1;
+    if (step !== targetStep) {
+      setStep(targetStep);
     }
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      const targetStep = fieldToStepMap[firstErrorKey] || 1;
-      if (step !== targetStep) {
-          setStep(targetStep);
-      }
+    AlertNotification(
+      "Data Belum Lengkap",
+      `Mohon isi kolom "${firstErrorLabel}" di Langkah ${targetStep} sebelum menyimpan.`,
+      "warning",
+      4000,
+      false
+    );
 
-      AlertNotification(
-          "Data Belum Lengkap", 
-          `Mohon isi kolom "${firstErrorLabel}" di Langkah ${targetStep} sebelum menyimpan.`, 
-          "warning", 
-          4000, 
-          false
-      );
-      
-      setTimeout(() => {
-        const ref = inputRefs.current[firstErrorKey];
-        if (ref) {
-             ref.focus();
-             ref.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 300);
-      
-      setIsSubmitting(false);
-      return;
+    setTimeout(() => {
+      const ref = inputRefs.current[firstErrorKey];
+      if (ref) {
+        ref.focus();
+        ref.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 300);
+
+    setIsSubmitting(false);
+    return;
+  }
+
+  const submissionData = new FormData();
+  Object.entries(formData).forEach(([key, value]) => {
+    // Skip field file di loop ini, kita handle manual di bawah
+    if (
+      value !== undefined &&
+      value !== null &&
+      key !== "sistem_mekanisme_prosedur_path"
+    ) {
+      if (key === "biaya_tarif") {
+        submissionData.append(key, String(value).replace(/\./g, ""));
+      } else {
+        submissionData.append(key, String(value));
+      }
     }
+  });
 
-const submissionData = new FormData();
-    Object.entries(formData).forEach(([key, value]) => {
-      // Skip field file di loop ini, kita handle manual di bawah
-      if (value !== undefined && value !== null && key !== "sistem_mekanisme_prosedur_path") {
-        if (key === "biaya_tarif") {
-          submissionData.append(key, String(value).replace(/\./g, ""));
-        } else {
-          submissionData.append(key, String(value));
-        }
-      }
+  if (selectedImageFile) {
+    // OPSI A: Jika ada gambar, kirim gambar ke 'sistem_mekanisme_prosedur_path'
+    submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
+  } else if (selectedPdfFiles.length > 0) {
+    // OPSI B: Jika tidak ada gambar tapi ada PDF, kirim PDF (tapi nanti di laporan tidak muncul gambar preview)
+    submissionData.append(
+      "sistem_mekanisme_prosedur_path",
+      selectedPdfFiles[0]
+    );
+  }
+
+  try {
+    await axios.post(`${apiUrl}/standar-pelayanan`, submissionData, {
+      withCredentials: true,
     });
-    
-if (selectedImageFile) {
-       // OPSI A: Jika ada gambar, kirim gambar ke 'sistem_mekanisme_prosedur_path'
-       submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
-    } else if (selectedPdfFiles.length > 0) {
-       // OPSI B: Jika tidak ada gambar tapi ada PDF, kirim PDF (tapi nanti di laporan tidak muncul gambar preview)
-       submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
-    }
+    AlertNotification(
+      "Berhasil Disimpan",
+      "Data pelayanan telah tersimpan.",
+      "success",
+      2000,
+      false
+    );
 
-    try {
-      await axios.post(`${apiUrl}/standar-pelayanan`, submissionData, { withCredentials: true });
-      AlertNotification("Berhasil Disimpan", "Data pelayanan telah tersimpan.", "success", 2000, false);
-      
-      setFormData({
-        id_opd: formData.id_opd,
-        nama_standar: "", dasar_hukum: "", persyaratan: "", sistem_mekanisme_prosedur_path: "",
-        waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "",
-        kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0,
-        jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
-      });
-      setSelectedPdfFiles([]);
-      setSelectedImageFile(null);
-      if (imageInputRef.current) imageInputRef.current.value = "";
-      setStep(1);
+    setFormData({
+      id_opd: formData.id_opd, nama_standar: "", dasar_hukum: "", persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "", });
+    setSelectedPdfFiles([]);
+    setSelectedImageFile(null);
+    if (imageInputRef.current) imageInputRef.current.value = "";
+    setStep(1);
 
-      const userId = getUserIdFromCookie();
-      if (userId) {
-        const COOLDOWN_MENIT = 10;
-        const endTime = Date.now() + COOLDOWN_MENIT * 60 * 1000;
-        const dynamicKey = `cooldownEndTime_user_${userId}`;
-        localStorage.setItem(dynamicKey, String(endTime));
-        setCooldownEndTime(endTime);
-      }
-    } catch (err) { 
-      const error = err as ApiError;
-      const errorMessage = error.response?.data?.error || error.message || "Terjadi kesalahan koneksi server.";
-      AlertNotification("Gagal Menyimpan", `Gagal menyimpan data: ${errorMessage}`, "error", 4000, false);
-    } finally {
-      setIsSubmitting(false);
+    const userId = getUserIdFromCookie();
+    if (userId) {
+      const COOLDOWN_MENIT = 10;
+      const endTime = Date.now() + COOLDOWN_MENIT * 60 * 1000;
+      const dynamicKey = `cooldownEndTime_user_${userId}`;
+      localStorage.setItem(dynamicKey, String(endTime));
+      setCooldownEndTime(endTime);
     }
-  };
+  } catch (err) {
+    const error = err as ApiError;
+    const errorMessage =
+      error.response?.data?.error ||
+      error.message ||
+      "Terjadi kesalahan koneksi server.";
+    AlertNotification(
+      "Gagal Menyimpan",
+      `Gagal menyimpan data: ${errorMessage}`,
+      "error",
+      4000,
+      false
+    );
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <div className="px-4 py-1 w-full">
@@ -494,13 +461,7 @@ if (selectedImageFile) {
                   Langkah {step} dari 4
                 </span>
                 <span className="text-sm text-gray-500 font-medium">
-                  {step === 1
-                    ? "Informasi Dasar"
-                    : step === 2
-                    ? "Standar Internal & Pelaksana"
-                    : step === 3
-                    ? "Jaminan & Evaluasi"
-                    : "Lampiran Opsional"}
+                  {step === 1 ? "Informasi Dasar" : step === 2 ? "Standar Internal & Pelaksana" : step === 3 ? "Jaminan & Evaluasi" : "Lampiran Opsional"}
                 </span>
               </div>
               
@@ -539,79 +500,37 @@ if (selectedImageFile) {
                             error={errors.nama_standar}
                             ref={(el) => { if (el) inputRefs.current["nama_standar"] = el; }}
                           >
-                            <input
-                              type="text"
-                              name="nama_standar"
-                              value={formData.nama_standar}
-                              onChange={handleChange}
-                              className={inputStyle}
-                              placeholder="Masukkan Nama Standar"
-                            />
+                            <input type="text" name="nama_standar" value={formData.nama_standar} onChange={handleChange} className={inputStyle} placeholder="Masukkan Nama Standar"/>
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Penerbitan Surat Izin Usaha Mikro</p>
                         </div>
                         <div>
                             <FormField label="2. Dasar Hukum" error={errors.dasar_hukum} name="dasar_hukum" ref={(el) => { if (el) inputRefs.current["dasar_hukum"] = el; }}>
-                                <textarea
-                                    name="dasar_hukum"
-                                    value={formData.dasar_hukum}
-                                    onChange={handleChange}
-                                    rows={2}
-                                    className={textareaStyle}
-                                    placeholder="Masukkan Dasar Hukum"
-                                />
+                                <textarea name="dasar_hukum" value={formData.dasar_hukum} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Dasar Hukum" />
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: Peraturan Pemerintah No. 7 Tahun 2021...</p>
                         </div>
                         <div>
                             <FormField label="3. Persyaratan" error={errors.persyaratan} name="persyaratan" ref={(el) => { if (el) inputRefs.current["persyaratan"] = el; }}>
-                                <textarea
-                                    name="persyaratan"
-                                    value={formData.persyaratan}
-                                    onChange={handleChange}
-                                    rows={2}
-                                    className={textareaStyle}
-                                    placeholder="Masukkan Persyaratan"
-                                />
+                                <textarea name="persyaratan" value={formData.persyaratan} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Persyaratan" />
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: - Fotokopi KTP Pemohon - Pas Foto Berwarna 4x6...</p>
                         </div>
                         <div>
                             <FormField label="4. Waktu Pelayanan" error={errors.waktu_pelayanan} name="waktu_pelayanan" ref={(el) => { if (el) inputRefs.current["waktu_pelayanan"] = el; }}>
-                                <input
-                                    type="text"
-                                    name="waktu_pelayanan"
-                                    value={formData.waktu_pelayanan}
-                                    onChange={handleChange}
-                                    className={inputStyle}
-                                    placeholder="Masukkan Waktu Pelayanan"
-                                />
+                                <input type="text" name="waktu_pelayanan" value={formData.waktu_pelayanan} onChange={handleChange} className={inputStyle} placeholder="Masukkan Waktu Pelayanan" />
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: 3 Hari Kerja</p>
                         </div>
                         <div>
                             <FormField label="5. Biaya Tarif" error={errors.biaya_tarif} name="biaya_tarif" ref={(el) => { if (el) inputRefs.current["biaya_tarif"] = el; }}>
-                                <input
-                                    type="text"
-                                    name="biaya_tarif"
-                                    value={formData.biaya_tarif}
-                                    onChange={handleChange}
-                                    className={inputStyle}
-                                    placeholder="Masukkan Biaya Tarif"
-                                />
+                                <input type="text" name="biaya_tarif" value={formData.biaya_tarif} onChange={handleChange} className={inputStyle} placeholder="Masukkan Biaya Tarif" />
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: Ketik 0 jika gratis</p>
                         </div>
                           <div className="md:col-span-2">
                             <FormField label="6. Produk Pelayanan" error={errors.produk_pelayanan} name="produk_pelayanan" ref={(el) => { if (el) inputRefs.current["produk_pelayanan"] = el; }}>
-                                <input
-                                    type="text"
-                                    name="produk_pelayanan"
-                                    value={formData.produk_pelayanan}
-                                    onChange={handleChange}
-                                    className={inputStyle}
-                                    placeholder="Masukkan Produk Pelayanan"
-                                />
+                                <input type="text" name="produk_pelayanan" value={formData.produk_pelayanan} onChange={handleChange} className={inputStyle} placeholder="Masukkan Produk Pelayanan" />
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: Dokumen Resmi Izin Usaha</p>
                         </div>
@@ -627,53 +546,25 @@ if (selectedImageFile) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                           <FormField label="7. Fasilitas" error={errors.fasilitas} name="fasilitas" ref={(el) => { if (el) inputRefs.current["fasilitas"] = el; }}>
-                            <textarea
-                              name="fasilitas"
-                              value={formData.fasilitas}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Fasilitas"
-                            />
+                            <textarea name="fasilitas" value={formData.fasilitas} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Fasilitas"/>
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Ruang tunggu ber-AC, loket informasi...</p>
                         </div>
                         <div>
                           <FormField label="8. Kompetensi Pelaksana" error={errors.kompetensi_pelaksana} name="kompetensi_pelaksana" ref={(el) => { if (el) inputRefs.current["kompetensi_pelaksana"] = el; }}>
-                            <textarea
-                              name="kompetensi_pelaksana"
-                              value={formData.kompetensi_pelaksana}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Kompetensi Pelaksana"
-                            />
+                            <textarea name="kompetensi_pelaksana" value={formData.kompetensi_pelaksana} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Kompetensi Pelaksana" />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Mampu mengoperasikan sistem OSS...</p>
                         </div>
                         <div>
                           <FormField label="9. Pengawasan Internal" error={errors.pengawasan_internal} name="pengawasan_internal" ref={(el) => { if (el) inputRefs.current["pengawasan_internal"] = el; }}>
-                            <textarea
-                              name="pengawasan_internal"
-                              value={formData.pengawasan_internal}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Pengawasan Internal"
-                            />
+                            <textarea name="pengawasan_internal" value={formData.pengawasan_internal} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Pengawasan Internal" />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Dilakukan review bulanan oleh Kepala Bidang...</p>
                         </div>
                         <div>
                           <FormField label="10. Jumlah Pelaksana" error={errors.jumlah_pelaksana} name="jumlah_pelaksana" ref={(el) => { if (el) inputRefs.current["jumlah_pelaksana"] = el; }}>
-                            <input
-                              type="number"
-                              name="jumlah_pelaksana"
-                              value={formData.jumlah_pelaksana}
-                              onChange={handleChange}
-                              className={inputStyle}
-                              placeholder="Masukkan Jumlah Pelaksana"
-                            />
+                            <input type="number" name="jumlah_pelaksana" value={formData.jumlah_pelaksana} onChange={handleChange} className={inputStyle} placeholder="Masukkan Jumlah Pelaksana" />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: 3</p>
                         </div>
@@ -689,53 +580,27 @@ if (selectedImageFile) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                           <FormField label="11. Jaminan Pelayanan" error={errors.jaminan_pelayanan} name="jaminan_pelayanan" ref={(el) => { if (el) inputRefs.current["jaminan_pelayanan"] = el; }}>
-                            <textarea
-                              name="jaminan_pelayanan"
-                              value={formData.jaminan_pelayanan}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Jaminan Pelayanan"
+                            <textarea name="jaminan_pelayanan" value={formData.jaminan_pelayanan} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Jaminan Pelayanan"
                             />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Jaminan kepastian waktu penyelesaian...</p>
                         </div>
                         <div>
                           <FormField label="12. Saran dan Masukan" error={errors.saran_dan_masukan} name="saran_dan_masukan" ref={(el) => { if (el) inputRefs.current["saran_dan_masukan"] = el; }}>
-                            <textarea
-                              name="saran_dan_masukan"
-                              value={formData.saran_dan_masukan}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Saran dan Masukan"
+                            <textarea name="saran_dan_masukan" value={formData.saran_dan_masukan} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Saran dan Masukan"
                             />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Dapat disampaikan melalui kotak saran atau email...</p>
                         </div>
                         <div>
                           <FormField label="13. Jaminan Keamanan" error={errors.jaminan_keamanan}name="jaminan_keamanan" ref={(el) => { if (el) inputRefs.current["jaminan_keamanan"] = el; }}>
-                            <textarea
-                              name="jaminan_keamanan"
-                              value={formData.jaminan_keamanan}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Jaminan Keamanan"
-                            />
+                            <textarea name="jaminan_keamanan" value={formData.jaminan_keamanan} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Jaminan Keamanan" />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Keamanan data dijamin sesuai UU Perlindungan Data...</p>
                         </div>
                         <div>
                           <FormField label="14. Evaluasi Kinerja" error={errors.evaluasi_kinerja} name="evaluasi_kinerja" ref={(el) => { if (el) inputRefs.current["evaluasi_kinerja"] = el; }}>
-                            <textarea
-                              name="evaluasi_kinerja"
-                              value={formData.evaluasi_kinerja}
-                              onChange={handleChange}
-                              rows={2}
-                              className={textareaStyle}
-                              placeholder="Masukkan Evaluasi Kinerja"
-                            />
+                            <textarea name="evaluasi_kinerja" value={formData.evaluasi_kinerja} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Evaluasi Kinerja" />
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Melalui Survei Kepuasan Masyarakat (SKM)...</p>
                         </div>
@@ -796,20 +661,10 @@ if (selectedImageFile) {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handlePreviewFile(selectedPdfFiles[0])}
-                                  className="p-2 text-blue-600 bg-blue-50 rounded-full hover:bg-blue-100 transition-colors"
-                                  title="Lihat File"
-                                >
+                                <button type="button" onClick={() => handlePreviewFile(selectedPdfFiles[0])} className="p-2 text-blue-600 bg-blue-50 rounded-full hover:bg-blue-100 transition-colors" title="Lihat File" >
                                   <Eye className="w-5 h-5" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={removeSelectedPdf}
-                                  className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
-                                  title="Hapus"
-                                >
+                                <button type="button" onClick={removeSelectedPdf} className="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Hapus" >
                                   <X className="w-4 h-4" />
                                 </button>
                               </div>
@@ -839,14 +694,7 @@ if (selectedImageFile) {
                                 </p>
                                 <p className="text-xs text-gray-400">JPG, PNG (Maks. 10MB)</p>
                               </div>
-                              <input
-                                id="image-file-upload"
-                                type="file"
-                                accept="image/png, image/jpeg, image/gif, image/webp"
-                                className="hidden"
-                                ref={imageInputRef}
-                                onChange={(e) => e.target.files && handleImageFileSelect(e.target.files[0])}
-                              />
+                              <input id="image-file-upload" type="file" accept="image/png, image/jpeg, image/gif, image/webp" className="hidden" ref={imageInputRef} onChange={(e) => e.target.files && handleImageFileSelect(e.target.files[0])} />
                             </div>
                           ) : (
                             <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50">
@@ -892,33 +740,14 @@ if (selectedImageFile) {
               </AnimatePresence>
 
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
-                  border border-gray-400 text-gray-800 
-                  bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 
-                  shadow-[0_0_20px_rgba(192,192,192,0.6)] 
-                  hover:shadow-[0_0_35px_rgba(255,255,255,1)] 
-                  hover:scale-[1.02]
-                  ${step === 1 ? "opacity-0 invisible" : "opacity-100 visible"}`}
-                >
+                <button type="button" onClick={prevStep} className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg  border border-gray-400 text-gray-800  bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100  shadow-[0_0_20px_rgba(192,192,192,0.6)]  hover:shadow-[0_0_35px_rgba(255,255,255,1)]  hover:scale-[1.02] ${step === 1 ? "opacity-0 invisible" : "opacity-100 visible"}`} >
                   <ArrowLeft className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:-translate-x-1" />
                   Kembali
                 </button>
 
                 <div className="flex gap-3">
                   {step < 4 && (
-                    <button
-                      type="button"
-                      onClick={nextStep}
-                      className="group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
-                      border border-blue-300 text-blue-900 
-                      bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700
-                      shadow-[0_0_15px_rgba(59,130,246,0.5)] 
-                      hover:shadow-[0_0_30px_rgba(59,130,246,0.8)] 
-                      hover:scale-[1.02]"
-                    >
+                    <button type="button" onClick={nextStep} className="group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg  border border-blue-300 text-blue-900  bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700 shadow-[0_0_15px_rgba(59,130,246,0.5)]  hover:shadow-[0_0_30px_rgba(59,130,246,0.8)]  hover:scale-[1.02]" >
                       Lanjut
                       <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
                     </button>

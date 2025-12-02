@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import axios from "axios"; // Pastikan axios diimport
 import { motion } from "framer-motion";
 import { 
@@ -47,29 +47,25 @@ export default function MasterDataPage() {
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-  // --- FETCH DATA DARI API ---
-  const fetchData = async () => {
+// --- FETCH DATA DARI API ---
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Panggil GET /master-jabatan dengan Tipe Generic <ApiResponse>
       const response = await axios.get<ApiResponse>(`${apiUrl}/master-jabatan`, {
         withCredentials: true, 
       });
-
-      // Sekarang TypeScript tahu bahwa response.data punya properti .data
       setDataMaster(response.data.data || []);
-      
     } catch (error) {
       console.error("Gagal mengambil data:", error);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [apiUrl]);
 
   // Ambil data saat halaman dimuat
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   // --- HANDLER TAMBAH DATA (POST KE API) ---
   const handleSimpan = async () => {
@@ -346,7 +342,7 @@ export default function MasterDataPage() {
       {/* ======================================================= */}
       {/* === MODAL 2: KONFIRMASI HAPUS (MERAH) === */}
       {/* ======================================================= */}
-{isDeleteModalOpen && typeof document !== "undefined" && createPortal(
+        {isDeleteModalOpen && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <motion.div 
             initial={{ scale: 0.95, opacity: 0 }} 
@@ -361,11 +357,10 @@ export default function MasterDataPage() {
                     <Trash2 className="w-7 h-7 text-red-600" />
                 </div>
 
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Hapus Jabatan?</h3>
-                
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Hapus Jabatan?</h3> 
                 <p className="text-gray-500 text-sm mb-6 leading-relaxed">
                     Apakah Anda yakin ingin menghapus jabatan <br/>
-                    <span className="font-bold text-gray-800">"{dataToDelete?.nama_jabatan}"</span>? 
+                    <span className="font-bold text-gray-800">{`"${dataToDelete?.nama_jabatan}"`}</span>?
                     <br/>Tindakan ini tidak dapat dibatalkan.
                 </p>
 
