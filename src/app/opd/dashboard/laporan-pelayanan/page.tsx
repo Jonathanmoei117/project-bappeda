@@ -124,32 +124,54 @@ export default function LaporanPublikPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   // --- FETCH DATA ---
+// --- FETCH DATA (DEBUG VERSION) ---
   useEffect(() => {
     const fetchData = async () => {
-      setIsLoading(true);
+      // 1. Ambil ID
       const idOpd = getIdOpdFromCookie();
 
-      // [UBAH 2] Validasi selectedDate
-      if (!idOpd || !isTableVisible || !selectedDate) {
+      // DEBUG: Cek apa yang sebenarnya dibaca Frontend
+      console.log("--- DEBUG LAPORAN PELAYANAN ---");
+      console.log("1. ID OPD dari Cookie:", idOpd, typeof idOpd);
+      console.log("2. URL API:", apiUrl);
+
+      // 2. Validasi Ketat
+      // Pastikan idOpd ada dan bukan 0
+      if (!idOpd) {
+        console.warn("Fetch Dibatalkan: ID OPD kosong/null.");
         setDataPengajuan([]);
         setIsLoading(false);
         return;
       }
 
+      if (!isTableVisible || !selectedDate) {
+        console.warn("Fetch Dibatalkan: Table belum aktif atau Tanggal belum dipilih.");
+        setDataPengajuan([]);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+
       try {
         await new Promise(resolve => setTimeout(resolve, 500));
 
+        // 3. Log URL Final sebelum ditembak
+        const requestUrl = `${apiUrl}/form-pemohon/opd/${idOpd}`;
+        console.log("3. Mengirim Request ke:", requestUrl);
+
         const response = await axios.get<{ data: FormPemohon[] }>(
-          `${apiUrl}/form-pemohon/opd/${idOpd}`,
+          requestUrl,
           { withCredentials: true }
         );
         
-        const allData = response.data.data || [];
+        console.log("4. Response Sukses:", response.status);
 
-        // [UBAH 3] Filter Data berdasarkan Bulan dan Tahun dari selectedDate
+        // --- FILTER LOGIC (Sama seperti sebelumnya) ---
+        const allData = response.data.data || [];
         const targetDate = new Date(selectedDate);
         const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth(); // 0-11
+        const targetMonth = targetDate.getMonth();
 
         const dateFiltered = allData.filter(item => {
             const itemDate = new Date(item.created_at);
@@ -159,27 +181,39 @@ export default function LaporanPublikPage() {
             );
         });
 
-        // Sort data terbaru
         const sortedData = dateFiltered.sort((a, b) => 
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
         
         setDataPengajuan(sortedData);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        
-        const err = error as { response?: { status?: number } };
-        if (err.response?.status !== 404) {
-             AlertNotification("Gagal", "Gagal mengambil data.", "error", 3000, true);
+
+      } catch (error: any) {
+        // Log Error Lengkap
+        console.error("!!! ERROR FETCHING DATA !!!", error);
+        if (error.response) {
+            console.error("Status:", error.response.status);
+            console.error("Data Error:", error.response.data);
+            
+            // Alert Error 500
+            if (error.response.status === 500) {
+                 AlertNotification(
+                    "Server Error", 
+                    `Terjadi kesalahan di server backend saat memproses ID: ${idOpd}`, 
+                    "error", 
+                    5000, 
+                    true
+                );
+            }
         }
         setDataPengajuan([]);
       } finally {
         setIsLoading(false);
       }
     };
-    fetchData();
-  }, [apiUrl, isTableVisible, selectedDate]); // [UBAH 4] Dependency array ke selectedDate
 
+    fetchData();
+  }, [apiUrl, isTableVisible, selectedDate]);
+  
   // --- FILTER LOGIC ---
   const filteredData = useMemo(() => {
     let result = dataPengajuan;

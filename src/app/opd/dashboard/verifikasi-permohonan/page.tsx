@@ -78,22 +78,36 @@ export default function ValidasiPublikPage() {
   
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-  // --- FETCH DATA ---
+// --- FETCH DATA (PERBAIKAN ERROR 500) ---
   useEffect(() => {
     const fetchData = async () => {
-      setIsLoading(true);
-      const idOpd = getIdOpdFromCookie();
+      // 1. Ambil ID & Pastikan tipe Number
+      const rawId = getIdOpdFromCookie();
+      const idOpd = Number(rawId); // Paksa jadi number
+
+      // 2. VALIDASI KETAT
+      // Cek apakah ID valid? (Tidak null, tidak NaN, dan tidak 0)
+      const isIdValid = rawId && !isNaN(idOpd) && idOpd > 0;
       
-      // [UBAH 2] Validasi selectedDate
-      if (!idOpd || !isTableVisible || !selectedDate) {
+      // Cek syarat filter UI
+      const isFilterReady = isTableVisible && selectedDate;
+
+      if (!isIdValid || !isFilterReady) {
+        // Jangan spam log warning, cukup diam saja kalau belum siap
         setDataPengajuan([]);
         setIsLoading(false);
         return;
       }
 
+      // 3. Hanya nyalakan loading jika semua syarat sudah OK
+      setIsLoading(true);
+
       try {
         await new Promise((resolve) => setTimeout(resolve, 500));
-        
+
+        // Debug URL untuk memastikan format benar (misal: .../opd/5)
+        // console.log(`Fetching URL: ${apiUrl}/form-pemohon/opd/${idOpd}`);
+
         const response = await axios.get<{ data: FormPemohon[] }>(
           `${apiUrl}/form-pemohon/opd/${idOpd}`,
           { withCredentials: true }
@@ -101,10 +115,10 @@ export default function ValidasiPublikPage() {
         
         const allData = response.data.data || [];
 
-        // [UBAH 3] Filter Data berdasarkan Bulan dan Tahun dari selectedDate
+        // 4. Filter Data (Logic Filter Tetap Sama)
         const targetDate = new Date(selectedDate);
         const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth(); // 0-11
+        const targetMonth = targetDate.getMonth();
 
         const dateFiltered = allData.filter((item) => {
           const itemDate = new Date(item.created_at);
@@ -114,7 +128,7 @@ export default function ValidasiPublikPage() {
           );
         });
 
-        // 2. KHUSUS PAGE INI: Hanya ambil yang statusnya "Menunggu" / "Baru"
+        // Ambil status Menunggu / Baru / Menunggu Validasi
         const statusFiltered = dateFiltered.filter((item) => {
           const status = item.status_validasi || "Menunggu";
           return (
@@ -124,32 +138,37 @@ export default function ValidasiPublikPage() {
           );
         });
 
-        // Sort terbaru
         const sortedData = statusFiltered.sort(
           (a, b) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
         setDataPengajuan(sortedData);
-      } catch (err) {
-        console.error("Error:", err);
-        const errorStatus = (err as { response?: { status: number } })?.response?.status;
+
+      } catch (err: any) {
+        console.error("Error Fetching:", err);
         
-        if (errorStatus !== 404) {
-          AlertNotification(
-            "Gagal",
-            "Gagal mengambil data.",
-            "error",
-            3000,
-            true
-          );
+        // Handling Error 500 supaya tidak bikin panik user
+        if (err.response?.status === 500) {
+             AlertNotification(
+               "Server Error", 
+               "Terjadi gangguan pada server saat mengambil data.", 
+               "error"
+             );
+        } else if (err.response?.status !== 404) {
+             AlertNotification(
+               "Gagal", 
+               "Gagal mengambil data permohonan.", 
+               "error"
+             );
         }
         setDataPengajuan([]);
       } finally {
         setIsLoading(false);
       }
     };
+
     fetchData();
-  }, [apiUrl, isTableVisible, selectedDate]); // [UBAH 4] Dependency array ke selectedDate
+  }, [apiUrl, isTableVisible, selectedDate]);
 
   // --- FILTER SEARCH ---
   const filteredData = useMemo(() => {
