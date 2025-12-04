@@ -210,7 +210,7 @@ export default function ValidasiPublikPage() {
       fieldId: "no",
       label: "NO",
       render: (_, __, ___, rowIndex) => (
-        <div className="w-full text-center">
+        <div className="w-full text-left pl-2">
           <span className="font-semibold text-gray-700">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
@@ -221,24 +221,32 @@ export default function ValidasiPublikPage() {
       fieldId: "nama_lengkap",
       label: "PEMOHON",
       render: (data) => (
+        <div className="text-left">
         <span className="text-gray-800 text-sm">
           {data.nama_lengkap}
         </span>
+        </div>
       ),
     },
     {
       fieldId: "judul",
       label: "JUDUL PENGAJUAN",
-      render: (data) => <span>{data.judul}</span>,
+      render: (data) => (
+        <div className="text-left">
+          <span>{data.judul}</span>
+        </div>
+      ),
     },
     {
       fieldId: "jenis_layanan",
       label: "LAYANAN TUJUAN",
       render: (data) => (
-        <span className="text-sm text-black">
-          {data.jenis_pelayanan_detail?.nama_standar ||
-            `Layanan #${data.jenis_layanan}`}
-        </span>
+        <div className="text-left">
+          <span className="text-sm text-black">
+            {data.jenis_pelayanan_detail?.nama_standar ||
+              `Layanan #${data.jenis_layanan}`}
+          </span>
+        </div>
       ),
     },
     {
@@ -247,7 +255,7 @@ export default function ValidasiPublikPage() {
       render: () => {
         // Render status statis "Baru"
         return (
-          <div className="flex justify-center w-full">
+          <div className="flex justify-start w-full">
             <span className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-blue-100 text-blue-700 border-blue-200">
               <File className="w-3.5 h-3.5 mr-1.5" /> Baru
             </span>
@@ -259,7 +267,7 @@ export default function ValidasiPublikPage() {
       fieldId: "aksi",
       label: "AKSI",
       render: (data) => (
-        <div className="flex justify-center">
+        <div className="flex justify-start">
           <Button
             onClick={() => handleDetail(data)}
             className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"

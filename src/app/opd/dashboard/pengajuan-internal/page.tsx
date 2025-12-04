@@ -197,7 +197,7 @@ export default function PengajuanInternalPage() {
       fieldId: "no",
       label: "NO",
       render: (_, __, ___, rowIndex) => (
-        <div className="w-full text-center font-medium text-gray-700">
+        <div className="w-full text-left pl-2 font-medium text-gray-700">
           {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
         </div>
       ),
@@ -206,25 +206,29 @@ export default function PengajuanInternalPage() {
       fieldId: "judul_pengajuan",
       label: "JUDUL KEGIATAN",
       render: (data) => (
-         <span className="text-gray-800 text-sm leading-tight">
-           {data.judul_pengajuan}
-         </span>
+         <div className="text-left">
+           <span className="text-gray-800 text-sm leading-tight">
+             {data.judul_pengajuan}
+           </span>
+         </div>
       ),
     },
     {
       fieldId: "instansi_pemohon",
       label: "INSTANSI / OPD PEMOHON",
       render: (data) => (
-        <span className="text-sm text-gray-700 font-medium">
+        <div className="text-left">
+          <span className="text-sm text-gray-700 font-medium">
             {data.instansi_pemohon || data.nama_pemohon_lengkap}
-        </span>
+          </span>
+        </div>
       ),
     },
     {
       fieldId: "status_proses",
       label: "STATUS",
       render: (data) => (
-        <div className="flex justify-center items-center w-full">
+        <div className="flex justify-start items-center w-full">
           {formatStatus(data.status_proses)}
         </div>
       ),
@@ -233,7 +237,7 @@ export default function PengajuanInternalPage() {
       fieldId: "aksi",
       label: "AKSI",
       render: (data) => (
-        <div className="flex justify-center">
+        <div className="flex justify-start">
           <Button
             onClick={(e) => {
               e.stopPropagation();

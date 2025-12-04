@@ -396,7 +396,7 @@ export default function LaporanPage() {
       fieldId: "no",
       label: "NO",
       render: (_, __, ___, rowIndex) => (
-        <div className="w-full text-center">
+        <div className="w-full text-left pl-2">
           <span className="font-semibold text-gray-700">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
@@ -407,9 +407,11 @@ export default function LaporanPage() {
       fieldId: "nama_standar",
       label: "NAMA STANDAR",
       render: (item) => (
-        <span className="text-gray-800 text-sm">
-          {item.nama_standar}
-        </span>
+        <div className="text-left">
+          <span className="text-gray-800 text-sm">
+            {item.nama_standar}
+          </span>
+        </div>
       ),
     },
     {
@@ -417,31 +419,33 @@ export default function LaporanPage() {
       label: "BIAYA",
       render: (item) => {
         const b = item.biaya_tarif?.toString().trim() ?? "";
-
-        if (!b || /^gratis$/i.test(b)) {
-          return <span className="text-sm text-black">Gratis</span>;
-        }
-
-        const numeric = Number(b.replace(/[^\d.-]/g, ""));
-
-        if (numeric === 0) {
-           return <span className="text-sm text-black">Gratis</span>;
-        }
-
-        if (!isNaN(numeric)) {
-          return (
-            <span className="text-sm text-black">
-              {new Intl.NumberFormat("id-ID", {
-                style: "currency",
-                currency: "IDR",
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              }).format(numeric)}
-            </span>
-          );
-        }
-
-        return <span className="text-sm text-black">{b}</span>;
+        
+        return (
+            <div className="text-left">
+                {(() => {
+                    if (!b || /^gratis$/i.test(b)) {
+                        return <span className="text-sm text-black">Gratis</span>;
+                    }
+                    const numeric = Number(b.replace(/[^\d.-]/g, ""));
+                    if (numeric === 0) {
+                        return <span className="text-sm text-black">Gratis</span>;
+                    }
+                    if (!isNaN(numeric)) {
+                        return (
+                            <span className="text-sm text-black">
+                            {new Intl.NumberFormat("id-ID", {
+                                style: "currency",
+                                currency: "IDR",
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 0,
+                            }).format(numeric)}
+                            </span>
+                        );
+                    }
+                    return <span className="text-sm text-black">{b}</span>;
+                })()}
+            </div>
+        );
       },
     },
     {
@@ -468,7 +472,7 @@ export default function LaporanPage() {
         }
 
         return (
-          <div className="flex justify-center w-full">
+          <div className="flex justify-start w-full">
             <span
               className={`inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border ${color}`}
             >
@@ -484,7 +488,7 @@ export default function LaporanPage() {
       render: (item) => {
         // === [BYPASS] Selalu tampilkan tombol Unduh tanpa syarat status ===
         return (
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-start gap-2">
             <Button
               variant="outline"
               size="sm"
