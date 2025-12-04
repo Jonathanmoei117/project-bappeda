@@ -23,6 +23,7 @@ import { useLayananStore } from "@/types/layananStore";
 interface DashboardStats {
   totalLayanan: number;
   totalPengajuan: number;
+  totalPermohonan: number; // [DITAMBAH] Untuk badge layanan publik
   menunggu: number;
   disetujui: number;
   ditolak: number;
@@ -35,6 +36,7 @@ interface ApiResponse<T> {
 interface DataItem {
   id?: number;
   status_validasi?: string;
+  status_proses?: string; // [DITAMBAH] Untuk status pengajuan internal
   created_at?: string;
 }
 
@@ -78,6 +80,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>({
     totalLayanan: 0,
     totalPengajuan: 0,
+    totalPermohonan: 0, // [DITAMBAH]
     menunggu: 0,
     disetujui: 0,
     ditolak: 0,
@@ -115,23 +118,18 @@ export default function DashboardPage() {
             ? layananRes.data.data
             : [];
 
-          // 2. Fetch Pengajuan Masuk
+          // 2. Fetch Pengajuan Masuk (Internal)
           const pengajuanRes = await axios.get<unknown>(
-            `${apiUrl}/pengajuan?id_opd=${idOpd}`,
+            `${apiUrl}/pengajuan?tujuan_opd=${idOpd}`, // [UPDATE] Tambah param tujuan_opd biar spesifik surat masuk
             { withCredentials: true }
           );
 
-          // [FIX] Parsing data tanpa 'any'
-          // Kita anggap payload bertipe unknown dulu
+          // Logic Parsing Pengajuan (Unknown Type Handling)
           const payload = pengajuanRes.data;
           let pengajuanData: DataItem[] = [];
-
-          // Cek apakah payload adalah Array langsung
           if (Array.isArray(payload)) {
              pengajuanData = payload as DataItem[];
-          } 
-          // Atau apakah payload adalah object { data: [...] }
-          else if (
+          } else if (
              typeof payload === 'object' && 
              payload !== null && 
              'data' in payload &&
@@ -140,24 +138,32 @@ export default function DashboardPage() {
              pengajuanData = (payload as { data: DataItem[] }).data;
           }
 
-          // Filter Data (Saat ini direct assignment, bisa ditambah filter tahun/bulan di sini)
-          const filteredLayanan = layananData;
-          const filteredPengajuan = pengajuanData;
+          // 3. [DITAMBAH] Fetch Layanan Publik (Permohonan Warga)
+          // Endpoint ini mengambil data form pemohon untuk OPD terkait
+          const permohonanRes = await axios.get<ApiResponse<DataItem>>(
+            `${apiUrl}/form-pemohon/opd/${idOpd}`,
+            { withCredentials: true }
+          );
+          const permohonanData = Array.isArray(permohonanRes.data.data) 
+            ? permohonanRes.data.data 
+            : [];
 
-          // Hitung Statistik
-          const menunggu = filteredLayanan.filter(
-            (i) => i.status_validasi === "Menunggu Validasi"
-          ).length;
-          const disetujui = filteredLayanan.filter(
-            (i) => i.status_validasi === "Disetujui"
-          ).length;
-          const ditolak = filteredLayanan.filter(
-            (i) => i.status_validasi === "Ditolak"
+          const menunggu = layananData.filter((i) => i.status_validasi === "Menunggu Validasi").length;
+          const disetujui = layananData.filter((i) => i.status_validasi === "Disetujui").length;
+          const ditolak = layananData.filter((i) => i.status_validasi === "Ditolak").length;
+
+          // B. Statistik Pengajuan Internal (Hanya hitung yang statusnya 'Baru')
+          const pengajuanBaru = pengajuanData.filter(i => i.status_proses === "Baru").length;
+
+          // C. Statistik Layanan Publik (Hanya hitung yang statusnya 'Menunggu' atau 'Baru')
+          const permohonanBaru = permohonanData.filter(i => 
+            i.status_validasi === "Menunggu" || i.status_validasi === "Baru" || i.status_validasi === "Menunggu Validasi"
           ).length;
 
           setStats({
-            totalLayanan: filteredLayanan.length,
-            totalPengajuan: filteredPengajuan.length,
+            totalLayanan: layananData.length, // Total SOP
+            totalPengajuan: pengajuanBaru,    // Badge Pengajuan Masuk (Baru)
+            totalPermohonan: permohonanBaru,  // Badge Layanan Publik (Baru)
             menunggu,
             disetujui,
             ditolak,
@@ -253,6 +259,11 @@ export default function DashboardPage() {
               icon={<FileText className="w-8 h-8 text-white" />}
               link="/opd/dashboard/laporan"
               gradient="from-blue-500 to-blue-700"
+              badge={
+                stats.totalLayanan > 0
+                  ? `${stats.totalLayanan} Total`
+                  : undefined
+              }
             />
             <MenuCard
               title="Pengajuan Masuk"
@@ -272,6 +283,11 @@ export default function DashboardPage() {
               icon={<Users className="w-8 h-8 text-white" />}
               link="/opd/dashboard/verifikasi-permohonan"
               gradient="from-violet-500 to-violet-700"
+              badge={
+                stats.totalPermohonan > 0
+                ? `${stats.totalPermohonan} baru`
+                : undefined
+              }
             />
           </div>
         </motion.div>
