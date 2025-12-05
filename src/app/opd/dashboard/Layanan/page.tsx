@@ -357,15 +357,13 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     }
   });
 
-  if (selectedImageFile) {
-    // OPSI A: Jika ada gambar, kirim gambar ke 'sistem_mekanisme_prosedur_path'
+  // 1. Cek PDF DULUAN. Jika ada PDF, maka kirim PDF.
+  if (selectedPdfFiles.length > 0) {
+    submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
+  } 
+  // 2. Jika PDF kosong, baru cek Gambar.
+  else if (selectedImageFile) {
     submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
-  } else if (selectedPdfFiles.length > 0) {
-    // OPSI B: Jika tidak ada gambar tapi ada PDF, kirim PDF (tapi nanti di laporan tidak muncul gambar preview)
-    submissionData.append(
-      "sistem_mekanisme_prosedur_path",
-      selectedPdfFiles[0]
-    );
   }
 
   try {

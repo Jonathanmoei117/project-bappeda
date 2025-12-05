@@ -225,7 +225,8 @@ useEffect(() => {
 }, [id, apiUrl]);
 
   // --- LOGIC RENDER FILE MEKANISME ---
-  const renderFileContent = () => {
+const renderFileContent = () => {
+    // 1. Cek apakah ada data path
     if (!data?.sistem_mekanisme_prosedur_path)
       return (
         <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
@@ -235,23 +236,46 @@ useEffect(() => {
 
     const BASE_URL_BACKEND = "http://localhost:8080"; 
     const rawPath = data.sistem_mekanisme_prosedur_path;
-    // 1. Ganti semua backslash "\" dengan slash "/" untuk konsistensi
-    let cleanPath = rawPath.replace(/\\/g, "/");
-    // 2. Hapus awalan "./", "/", dan "uploads/" biar sisa nama filenya saja
-    cleanPath = cleanPath
-        .replace(/^(\.\/|\/)/, "")   
-        .replace(/^uploads\//, ""); 
     
-    // [UBAH] Penyusunan URL
+    // 2. Bersihkan Path (Hapus backslash dan folder uploads/ ganda)
+    let cleanPath = rawPath.replace(/\\/g, "/"); // Ganti \ jadi /
+    cleanPath = cleanPath
+        .replace(/^(\.\/|\/)/, "")   // Hapus ./ atau / di depan
+        .replace(/^uploads\//, "");  // Hapus uploads/ di depan (biar ga dobel)
+    
+    // 3. Susun URL Final
+    // Asumsi: Backend menyajikan static file di http://localhost:8080/uploads/...
     const fileUrl = rawPath.startsWith("http")
         ? rawPath
         : `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
 
-    const fileName = fileUrl.split("/").pop() || "dokumen";
-    const isPdf = fileName.toLowerCase().endsWith(".pdf");
-    const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
+    // 4. Deteksi Ekstensi File
+    const fileName = cleanPath.split("/").pop() || "dokumen";
+    const lowerName = fileName.toLowerCase();
+    
+    const isPdf = lowerName.endsWith(".pdf");
+    const isImage = /\.(jpe?g|png|gif|webp)$/i.test(lowerName);
 
-    if (isImage)
+    // --- TAMPILAN JIKA PDF ---
+    if (isPdf) {
+      return (
+        <div className="flex justify-center items-center w-full col-span-2 h-[80vh]">
+          <iframe
+            src={fileUrl}
+            className="w-full h-full rounded-2xl shadow-2xl border border-gray-200"
+            title="Dokumen PDF"
+          >
+            <p className="p-4 text-center">
+              Browser tidak mendukung preview PDF. 
+              <a href={fileUrl} className="text-blue-600 underline ml-1" target="_blank">Unduh di sini</a>
+            </p>
+          </iframe>
+        </div>
+      );
+    }
+
+    // --- TAMPILAN JIKA GAMBAR ---
+    if (isImage) {
       return (
         <div className="flex justify-center items-center w-full col-span-2">
           <div className="relative w-full h-[50vh] md:h-[80vh]">
@@ -265,25 +289,9 @@ useEffect(() => {
           </div>
         </div>
       );
+    }
 
-    if (isPdf)
-      return (
-        <div className="flex justify-center items-center w-full col-span-2">
-          <object
-            data={fileUrl}
-            type="application/pdf"
-            className="w-full h-[80vh] rounded-2xl shadow-2xl border border-gray-200"
-          >
-            <p className="p-4 text-lg text-gray-700 text-center">
-              Browser tidak bisa menampilkan PDF.{" "}
-              <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="text-[#007991] font-semibold hover:underline">
-                Klik untuk unduh file.
-              </a>
-            </p>
-          </object>
-        </div>
-      );
-
+    // --- TAMPILAN DEFAULT (TOMBOL DOWNLOAD) ---
     return (
       <div className="flex justify-center items-center w-full col-span-2">
         <a
