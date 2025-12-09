@@ -101,7 +101,7 @@ export function AppSidebar({
           items: [
             {
               title: "Master Data",
-              href: "/opd/dashboard/master-data",
+              href: "/opd/master-data",
               icon: Server, 
             },
           ],
@@ -114,12 +114,12 @@ export function AppSidebar({
           items: [
             {
               title: "Pengajuan Standar", // Form Input Standar
-              href: "/opd/dashboard/Layanan",
+              href: "/opd/Layanan",
               icon: FilePlus2,
             },
             {
               title: "Laporan Pengajuan", // Tabel Standar
-              href: "/opd/dashboard/laporan",
+              href: "/opd/laporan",
               icon: ClipboardList,
             },
           ],
@@ -132,13 +132,13 @@ export function AppSidebar({
           items: [
             {
               title: "Form Pengajuan",
-              href: "/opd/dashboard/form-pengajuan",
+              href: "/opd/form-pengajuan",
               icon: FilePlus2,
             },
             {
               // INI TABELNYA (MONITORING)
               title: "Daftar Pengajuan", 
-              href: "/opd/dashboard/pengajuan-internal",
+              href: "/opd/pengajuan-internal",
               icon: ArrowRightLeft,
             },
           ],
@@ -152,12 +152,12 @@ export function AppSidebar({
           items: [
             {
               title: "Verifikasi Permohonan", // Tabel dari Warga
-              href: "/opd/dashboard/verifikasi-permohonan",
+              href: "/opd/verifikasi-permohonan",
               icon: Globe2,
             },
             {
               title: "Laporan Pelayanan", // Tabel dari Warga
-              href: "/opd/dashboard/laporan-pelayanan",
+              href: "/opd/laporan-pelayanan",
               icon: ClipboardList,
             },
           ],

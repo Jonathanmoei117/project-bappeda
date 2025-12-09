@@ -257,7 +257,7 @@ export default function DashboardPage() {
               title="Laporan Standar Pelayanan"
               desc="Kelola data standar pelayanan OPD, lihat status validasi, dan perbaikan."
               icon={<FileText className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/laporan"
+              link="/opd/laporan"
               gradient="from-blue-500 to-blue-700"
               badge={
                 stats.totalLayanan > 0
@@ -269,7 +269,7 @@ export default function DashboardPage() {
               title="Pengajuan Masuk"
               desc="Daftar permohonan layanan yang masuk dari instansi lain atau internal."
               icon={<Inbox className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/pengajuan-internal"
+              link="/opd/pengajuan-internal"
               gradient="from-emerald-500 to-emerald-700"
               badge={
                 stats.totalPengajuan > 0
@@ -281,7 +281,7 @@ export default function DashboardPage() {
               title="Layanan Publik"
               desc="Kotak masuk aspirasi dan permohonan dari masyarakat umum."
               icon={<Users className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/verifikasi-permohonan"
+              link="/opd/verifikasi-permohonan"
               gradient="from-violet-500 to-violet-700"
               badge={
                 stats.totalPermohonan > 0

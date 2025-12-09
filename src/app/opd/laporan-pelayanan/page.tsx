@@ -259,7 +259,7 @@ export default function LaporanPublikPage() {
 
   // --- HANDLER ---
   const handleDetail = (item: FormPemohon) => {
-    router.push(`/opd/dashboard/laporan-pelayanan/detail/${item.id}`); 
+    router.push(`/opd/laporan-pelayanan/detail/${item.id}`); 
   };
 
   // --- FILTER OPTIONS ---

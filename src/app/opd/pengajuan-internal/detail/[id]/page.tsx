@@ -363,7 +363,7 @@ export default function DetailPengajuanPage({
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <Link
-                href="/opd/dashboard/pengajuan-internal"
+                href="/opd/pengajuan-internal"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                 <Send className="w-4 h-4" /> Riwayat Pengajuan

@@ -141,7 +141,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
           "success",
           2000
         );
-        setTimeout(() => { router.push("/opd/dashboard/laporan-pelayanan"); }, 2000);
+        setTimeout(() => { router.push("/opd/laporan-pelayanan"); }, 2000);
     } catch (error) { 
         console.error(error);
         AlertNotification("Gagal", "Terjadi kesalahan saat mengupdate status.", "error");
@@ -204,7 +204,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
             
             <BreadcrumbItem>
                <Link
-                href="/opd/dashboard/verifikasi-permohonan"
+                href="/opd/verifikasi-permohonan"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                  Layanan Publik
