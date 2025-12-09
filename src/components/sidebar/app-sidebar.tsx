@@ -101,7 +101,7 @@ export function AppSidebar({
           items: [
             {
               title: "Master Data",
-              href: "/opd/master-data",
+              href: "/opd/dashboard/master-data", 
               icon: Server, 
             },
           ],
@@ -114,12 +114,12 @@ export function AppSidebar({
           items: [
             {
               title: "Pengajuan Standar", // Form Input Standar
-              href: "/opd/Layanan",
+              href: "/opd/dashboard/Layanan",
               icon: FilePlus2,
             },
             {
               title: "Laporan Pengajuan", // Tabel Standar
-              href: "/opd/laporan",
+              href: "/opd/dashboard/laporan",
               icon: ClipboardList,
             },
           ],
@@ -132,13 +132,12 @@ export function AppSidebar({
           items: [
             {
               title: "Form Pengajuan",
-              href: "/opd/form-pengajuan",
+              href: "/opd/dashboard/form-pengajuan",
               icon: FilePlus2,
             },
             {
-              // INI TABELNYA (MONITORING)
               title: "Daftar Pengajuan", 
-              href: "/opd/pengajuan-internal",
+              href: "/opd/dashboard/pengajuan-internal",
               icon: ArrowRightLeft,
             },
           ],
@@ -152,12 +151,12 @@ export function AppSidebar({
           items: [
             {
               title: "Verifikasi Permohonan", // Tabel dari Warga
-              href: "/opd/verifikasi-permohonan",
+              href: "/opd/dashboard/verifikasi-permohonan",
               icon: Globe2,
             },
             {
               title: "Laporan Pelayanan", // Tabel dari Warga
-              href: "/opd/laporan-pelayanan",
+              href: "/opd/dashboard/laporan-pelayanan",
               icon: ClipboardList,
             },
           ],
@@ -165,7 +164,7 @@ export function AppSidebar({
       ];
     }
     return []
-  }, [user])
+  }, [user]);
 
   // Pengecekan Null
   if (!user) return null

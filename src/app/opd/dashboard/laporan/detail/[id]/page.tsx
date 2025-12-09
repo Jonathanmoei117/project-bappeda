@@ -334,7 +334,7 @@ const renderFileContent = () => {
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <Link
-                href="/opd/laporan"
+                href="/opd/dashboard/laporan"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                 Laporan

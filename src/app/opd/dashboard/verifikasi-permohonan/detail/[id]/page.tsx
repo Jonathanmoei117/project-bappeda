@@ -204,7 +204,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
             
             <BreadcrumbItem>
                <Link
-                href="/opd/verifikasi-permohonan"
+                href="/opd/dashboard/verifikasi-permohonan"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                  Layanan Publik

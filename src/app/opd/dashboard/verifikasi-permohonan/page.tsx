@@ -201,7 +201,7 @@ export default function ValidasiPublikPage() {
   // --- HANDLER ---
   const handleDetail = (item: FormPemohon) => {
     // Arahkan ke detail validasi
-    router.push(`/opd/verifikasi-permohonan/detail/${item.id}`);
+    router.push(`/opd/dashboard/verifikasi-permohonan/detail/${item.id}`);
   };
 
   // --- COLUMNS ---

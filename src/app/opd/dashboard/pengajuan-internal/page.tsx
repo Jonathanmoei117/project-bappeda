@@ -181,7 +181,7 @@ export default function PengajuanInternalPage() {
   useEffect(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
 
   const handleDetail = (item: FormPengajuan) => {
-    router.push(`/opd/pengajuan-internal/detail/${item.id_form_pengajuan}`);
+    router.push(`/opd/dashboard/pengajuan-internal/detail/${item.id_form_pengajuan}`);
   };
 
   const filterOptions = [

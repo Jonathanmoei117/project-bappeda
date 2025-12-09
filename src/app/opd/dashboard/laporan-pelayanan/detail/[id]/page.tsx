@@ -311,7 +311,7 @@ export default function DetailLaporanPelayananPage({
 
             <BreadcrumbItem>
               <Link
-                href="/opd/laporan-pelayanan"
+                href="/opd/dashboard/laporan-pelayanan"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                 Laporan Pelayanan
