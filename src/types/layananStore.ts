@@ -37,7 +37,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedDate: undefined, 
+      selectedDate: new Date(), // Default hari ini
       selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],

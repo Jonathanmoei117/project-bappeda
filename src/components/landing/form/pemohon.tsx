@@ -657,7 +657,7 @@ export default function PemohonForm() {
                               </div>
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-[#24364B] break-all">
+                              <p className="font-semibold text-[#24364B] truncate">
                                 {file.name}
                               </p>
                               <p className="text-sm text-gray-500">
