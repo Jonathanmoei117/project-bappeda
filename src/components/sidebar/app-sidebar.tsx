@@ -114,7 +114,7 @@ export function AppSidebar({
           items: [
             {
               title: "Pengajuan Standar", // Form Input Standar
-              href: "/opd/dashboard/Layanan",
+              href: "/opd/dashboard/layanan",
               icon: FilePlus2,
             },
             {
