@@ -278,7 +278,7 @@ export default function LaporanPublikPage() {
       label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-left pl-2">
-            <span className="font-semibold text-gray-70 text-lg">
+            <span className="font-normal text-black text-base">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
             </span>
         </div>
@@ -287,19 +287,19 @@ export default function LaporanPublikPage() {
    {
       fieldId: "nama_lengkap",
       label: "PEMOHON",
-      render: (data) => ( <div className="text-left"> <span className="text-gray-800 text-sm">{data.nama_lengkap}</span> </div> )
+      render: (data) => ( <div className="text-left"> <span className="font-normal text-black text-base">{data.nama_lengkap}</span> </div> )
     },
     {
       fieldId: "judul",
       label: "JUDUL PENGAJUAN",
-      render: (data) => ( <div className="text-left"> <span>{data.judul}</span> </div> )
+      render: (data) => ( <div className="text-left"> <span className="font-normal text-black text-base">{data.judul}</span> </div> )
     },
     {
       fieldId: "jenis_layanan", 
         label: "LAYANAN TUJUAN",
         render: (data) => (
-          <div className="text-left">
-            <span className="text-sm text-black">
+          <div className="text-left font-normal text-base">
+            <span className="text-black">
               {data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.jenis_layanan}`}
               </span>
           </div>

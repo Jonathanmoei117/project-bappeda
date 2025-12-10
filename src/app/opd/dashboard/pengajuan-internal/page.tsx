@@ -51,11 +51,11 @@ const formatStatus = (status: string | null) => {
 
   switch (label) {
     case "Selesai":
-      return <span className={baseClass + "bg-emerald-300 text-emerald-700 border-emerald-200"}><CheckCircle className="w-3.5 h-3.5" /> Disetujui</span>;
+      return <span className={baseClass + "bg-emerald-300 text-emerald-900 border-emerald-200"}><CheckCircle className="w-3.5 h-3.5" /> Disetujui</span>;
     case "Ditolak":
-      return <span className={baseClass + "bg-red-300 text-red-700 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
+      return <span className={baseClass + "bg-red-300 text-red-900 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
     default: 
-      return <span className={baseClass + "bg-amber-300 text-amber-700 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
+      return <span className={baseClass + "bg-amber-300 text-amber-900 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
   }
 };
 
@@ -197,7 +197,7 @@ export default function PengajuanInternalPage() {
       fieldId: "no",
       label: "NO",
       render: (_, __, ___, rowIndex) => (
-        <div className="w-full text-left pl-2 font-medium text-gray-700">
+        <div className="w-full text-left pl-2 text-base font-normal text-black ">
           {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
         </div>
       ),
@@ -207,7 +207,7 @@ export default function PengajuanInternalPage() {
       label: "JUDUL KEGIATAN",
       render: (data) => (
          <div className="text-left">
-           <span className="text-gray-800 text-sm font-normal leading-tight">
+           <span className="text-black text-base leading-tight font-normal">
              {data.judul_pengajuan}
            </span>
          </div>
@@ -218,7 +218,7 @@ export default function PengajuanInternalPage() {
       label: "INSTANSI / OPD PEMOHON",
       render: (data) => (
         <div className="text-left">
-          <span className="text-sm text-gray-700 font-normal">
+          <span className="text-base text-black font-normal">
             {data.instansi_pemohon || data.nama_pemohon_lengkap}
           </span>
         </div>

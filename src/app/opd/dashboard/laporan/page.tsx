@@ -398,7 +398,7 @@ export default function LaporanPage() {
       label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-left pl-2">
-          <span className="font-medium text-lg text-gray-700 ">
+          <span className="font-normal text-base text-black">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
         </div>
@@ -409,7 +409,7 @@ export default function LaporanPage() {
       label: "NAMA STANDAR",
       render: (item) => (
         <div className="text-left">
-          <span className="text-gray-800 font-normal text-lg">
+          <span className="font-normal text-base text-black">
             {item.nama_standar}
           </span>
         </div>
@@ -425,15 +425,15 @@ export default function LaporanPage() {
             <div className="text-left">
                 {(() => {
                     if (!b || /^gratis$/i.test(b)) {
-                        return <span className="text-lg text-black font-normal">Gratis</span>;
+                        return <span className="font-normal text-base text-black">Gratis</span>;
                     }
                     const numeric = Number(b.replace(/[^\d.-]/g, ""));
                     if (numeric === 0) {
-                        return <span className="text-lg text-black font-normal">Gratis</span>;
+                        return <span className="font-normal text-base text-black">Gratis</span>;
                     }
                     if (!isNaN(numeric)) {
                         return (
-                            <span className="text-lg text-black font-normal">
+                            <span className="font-normal text-base text-black">
                             {new Intl.NumberFormat("id-ID", {
                                 style: "currency",
                                 currency: "IDR",
@@ -443,7 +443,7 @@ export default function LaporanPage() {
                             </span>
                         );
                     }
-                    return <span className="text-sm text-black font-normal">{b}</span>;
+                    return <span className="font-normal text-base text-black">{b}</span>;
                 })()}
             </div>
         );
@@ -459,15 +459,15 @@ export default function LaporanPage() {
 
         switch (status) {
           case "Disetujui":
-            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-emerald-300 text-emerald-700 border-emerald-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-emerald-300 text-emerald-900 border-emerald-200";
             icon = <CheckCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
           case "Ditolak":
-            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-red-300 text-red-700 border-red-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-red-300 text-red-900 border-red-200";
             icon = <AlertCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
           default:
-            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-amber-300 text-amber-700 border-amber-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-amber-300 text-amber-900 border-amber-200";
             icon = <Clock className="w-3.5 h-3.5 mr-1.5" />;
             break;
         }
