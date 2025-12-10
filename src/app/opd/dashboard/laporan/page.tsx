@@ -45,6 +45,7 @@ import {
 
 import { Table, type Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
+import { motion } from "framer-motion";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -397,7 +398,7 @@ export default function LaporanPage() {
       label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-left pl-2">
-          <span className="font-semibold text-gray-700">
+          <span className="font-medium text-lg text-gray-700 ">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
         </div>
@@ -408,7 +409,7 @@ export default function LaporanPage() {
       label: "NAMA STANDAR",
       render: (item) => (
         <div className="text-left">
-          <span className="text-gray-800 text-sm">
+          <span className="text-gray-800 font-normal text-lg">
             {item.nama_standar}
           </span>
         </div>
@@ -424,15 +425,15 @@ export default function LaporanPage() {
             <div className="text-left">
                 {(() => {
                     if (!b || /^gratis$/i.test(b)) {
-                        return <span className="text-sm text-black">Gratis</span>;
+                        return <span className="text-lg text-black font-normal">Gratis</span>;
                     }
                     const numeric = Number(b.replace(/[^\d.-]/g, ""));
                     if (numeric === 0) {
-                        return <span className="text-sm text-black">Gratis</span>;
+                        return <span className="text-lg text-black font-normal">Gratis</span>;
                     }
                     if (!isNaN(numeric)) {
                         return (
-                            <span className="text-sm text-black">
+                            <span className="text-lg text-black font-normal">
                             {new Intl.NumberFormat("id-ID", {
                                 style: "currency",
                                 currency: "IDR",
@@ -442,7 +443,7 @@ export default function LaporanPage() {
                             </span>
                         );
                     }
-                    return <span className="text-sm text-black">{b}</span>;
+                    return <span className="text-sm text-black font-normal">{b}</span>;
                 })()}
             </div>
         );
@@ -458,15 +459,15 @@ export default function LaporanPage() {
 
         switch (status) {
           case "Disetujui":
-            color = "bg-emerald-100 text-emerald-700 border-emerald-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-emerald-300 text-emerald-700 border-emerald-200";
             icon = <CheckCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
           case "Ditolak":
-            color = "bg-red-100 text-red-700 border-red-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-red-300 text-red-700 border-red-200";
             icon = <AlertCircle className="w-3.5 h-3.5 mr-1.5" />;
             break;
           default:
-            color = "bg-amber-100 text-amber-700 border-amber-200";
+            color = "inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-amber-300 text-amber-700 border-amber-200";
             icon = <Clock className="w-3.5 h-3.5 mr-1.5" />;
             break;
         }
@@ -474,7 +475,7 @@ export default function LaporanPage() {
         return (
           <div className="flex justify-start w-full">
             <span
-              className={`inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border ${color}`}
+              className={`inline-flex items-center px-3 py-1.5 rounded-md text-xs font-normal border ${color}`}
             >
               {icon} {status}
             </span>
@@ -508,7 +509,7 @@ export default function LaporanPage() {
               variant="outline"
               size="sm"
               onClick={() => handleDownloadPDF(item)}
-              className="px-3.5 py-1.5 h-9 text-[13px] font-bold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
+              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
               title="Download PDF Laporan"
             >
               <Download className="w-3.5 h-3.5" />
@@ -567,6 +568,7 @@ export default function LaporanPage() {
         </p>
       </div>
 
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
@@ -648,6 +650,7 @@ export default function LaporanPage() {
           </div>
         </CardContent>
       </Card>
+    </motion.div>
     </div>
   );
 }

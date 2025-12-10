@@ -17,7 +17,7 @@ import Search from "@/components/search/search";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 export default function LayananPage() {
-  const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
+  const { isTableVisible, selectedOpd, selectedDate } = useLayananStore(); 
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,7 +26,9 @@ export default function LayananPage() {
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
-  const year = selectedYear ?? null;
+  const year = selectedDate 
+    ? new Date(selectedDate).getFullYear() 
+    : new Date().getFullYear();
 
   // Filter data berdasarkan search query
   const filteredLayananData = layananData.filter(layanan =>

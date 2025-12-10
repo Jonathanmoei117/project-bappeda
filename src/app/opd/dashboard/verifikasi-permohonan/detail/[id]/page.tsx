@@ -180,7 +180,13 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     return <div className="flex justify-center w-full col-span-2"><a href={fileUrl} target="_blank" className="px-8 py-5 text-xl text-white bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl flex gap-3"><Download /> Unduh {fileName}</a></div>;
   };
 
-  if (isLoading || !minTimeElapsed || !data) return <div className="flex flex-col items-center justify-center h-screen text-[#004e5d]"><div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin mb-4"></div>Memuat detail...</div>;
+    if (!data || !minTimeElapsed)
+    return (
+      <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
+        <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-blue-400 text-lg font-medium">Memuat data...</p>
+      </div>
+    );
   
   const isPending = ["Menunggu", "Menunggu Validasi", "Baru"].includes(data.status_validasi) || !data.status_validasi;
 

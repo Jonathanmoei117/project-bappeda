@@ -28,6 +28,7 @@ import {
 } from "@/app/ui/breadcrumb";
 import { Table, type Columns } from "@/components/table/table";
 import { AlertNotification } from "@/app/ui/Alert";
+import { motion } from "framer-motion";
 
 // --- INTERFACE ---
 interface FormPemohon {
@@ -211,7 +212,7 @@ export default function ValidasiPublikPage() {
       label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-left pl-2">
-          <span className="font-semibold text-gray-700">
+          <span className="font-semibold text-gray-700 text-lg">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
           </span>
         </div>
@@ -328,6 +329,7 @@ export default function ValidasiPublikPage() {
       </div>
 
       {/* CARD UTAMA */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
         <CardContent className="p-6">
           {/* TOOLBAR: SEARCH (Filter Dropdown Dihapus) */}
@@ -361,6 +363,7 @@ export default function ValidasiPublikPage() {
           </div>
         </CardContent>
       </Card>
+    </motion.div>
     </div>
   );
 }

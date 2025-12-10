@@ -60,11 +60,13 @@ export default function LaporanPage() {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
-  const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
+  const { isTableVisible, selectedOpd, selectedDate } = useLayananStore();
   const router = useRouter();
   const pathname = usePathname();
   const idOpd = selectedOpd?.id_opd ?? null;
-  const year = selectedYear ?? null;
+  const year = selectedDate 
+    ? new Date(selectedDate).getFullYear() 
+    : new Date().getFullYear();
 
 
 

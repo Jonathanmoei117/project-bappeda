@@ -40,6 +40,7 @@ import {
 } from "@/app/ui/breadcrumb";
 import { Table, type Columns } from '@/components/table/table';
 import { AlertNotification } from '@/app/ui/Alert';
+import { motion } from 'framer-motion';
 
 // --- INTERFACE ---
 interface FormPemohon {
@@ -277,7 +278,7 @@ export default function LaporanPublikPage() {
       label: "NO",
       render: (_, __, ___, rowIndex) => (
         <div className="w-full text-left pl-2">
-            <span className="font-semibold text-gray-700">
+            <span className="font-semibold text-gray-70 text-lg">
             {(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}
             </span>
         </div>
@@ -313,7 +314,7 @@ export default function LaporanPublikPage() {
         if (status === "Disetujui") {
             return (
                 <div className="flex justify-start w-full">
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-emerald-100 text-emerald-700 border-emerald-200">
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-semibold border bg-emerald-300 text-emerald-700 border-emerald-200">
                         <CheckCircle className="w-3.5 h-3.5 mr-1.5" /> Disetujui
                     </span>
                 </div>
@@ -406,6 +407,7 @@ export default function LaporanPublikPage() {
       </div>
 
       {/* CARD UTAMA */}
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Card className="rounded-xl shadow-sm border border-gray-200 overflow-hidden bg-white">
         <CardContent className="p-6">
           
@@ -486,6 +488,7 @@ export default function LaporanPublikPage() {
           </div>
         </CardContent>
       </Card>
+    </motion.div>
     </div>
   );
 }

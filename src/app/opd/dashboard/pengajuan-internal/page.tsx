@@ -51,11 +51,11 @@ const formatStatus = (status: string | null) => {
 
   switch (label) {
     case "Selesai":
-      return <span className={baseClass + "bg-emerald-100 text-emerald-700 border-emerald-200"}><CheckCircle className="w-3.5 h-3.5" /> Disetujui</span>;
+      return <span className={baseClass + "bg-emerald-300 text-emerald-700 border-emerald-200"}><CheckCircle className="w-3.5 h-3.5" /> Disetujui</span>;
     case "Ditolak":
-      return <span className={baseClass + "bg-red-100 text-red-700 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
+      return <span className={baseClass + "bg-red-300 text-red-700 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
     default: 
-      return <span className={baseClass + "bg-amber-100 text-amber-700 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
+      return <span className={baseClass + "bg-amber-300 text-amber-700 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
   }
 };
 
@@ -207,7 +207,7 @@ export default function PengajuanInternalPage() {
       label: "JUDUL KEGIATAN",
       render: (data) => (
          <div className="text-left">
-           <span className="text-gray-800 text-sm leading-tight">
+           <span className="text-gray-800 text-sm font-normal leading-tight">
              {data.judul_pengajuan}
            </span>
          </div>
@@ -218,7 +218,7 @@ export default function PengajuanInternalPage() {
       label: "INSTANSI / OPD PEMOHON",
       render: (data) => (
         <div className="text-left">
-          <span className="text-sm text-gray-700 font-medium">
+          <span className="text-sm text-gray-700 font-normal">
             {data.instansi_pemohon || data.nama_pemohon_lengkap}
           </span>
         </div>

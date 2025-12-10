@@ -329,16 +329,13 @@ export default function DetailPengajuanPage({
     }
   };
 
-  if (isLoading || !minTimeElapsed || !data) {
+  if (!data || !minTimeElapsed)
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-white">
-        <div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[#004e5d] text-lg font-medium">
-          {isLoading ? "Memuat detail pengajuan..." : "Data pengajuan tidak ditemukan"}
-        </p>
+      <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
+        <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-blue-400 text-lg font-medium">Memuat data...</p>
       </div>
     );
-  }
 
   const isStatusPending = data.status_proses === "Baru";
   const isSender = Number(loginUserId) === Number(data.id_user_opd);
