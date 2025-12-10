@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useState, use } from "react";
-import axios from "axios";
-import Cookies from "js-cookie";
+import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Toaster } from "react-hot-toast";
 import {
@@ -20,11 +19,9 @@ import {
   House,
   XCircle,
   Download,
-  // [FIX] FileInput dihapus karena tidak dipakai
 } from "lucide-react";
 
-// [FIX] StatusValidasi dihapus karena tidak dipakai
-import { JenisPelayanan } from "@/types/layanan"; 
+import { JenisPelayanan } from "@/types/layanan";
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import {
@@ -35,13 +32,10 @@ import {
   BreadcrumbSeparator,
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
-import { AlertNotification } from "@/app/ui/Alert";
 
 // =======================================================
 // --- TIPE DATA ---
 // =======================================================
-
-// [FIX] UserCookie dihapus karena tidak dipakai di logic useEffect
 
 type LaporanData = JenisPelayanan & {
   validator_nama: string | null;
@@ -147,10 +141,12 @@ const getStatusColor = (status: string | null) => {
       return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
     case "Ditolak":
       return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
-    default: 
+    default:
       return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
   }
 };
+
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 // =======================================================
 // --- MAIN COMPONENT ---
@@ -164,69 +160,45 @@ export default function DetailLaporanPage({
   const router = useRouter();
   
   const [data, setData] = useState<LaporanData | null>(null);
+  
+  // State Loading & Timer agar tidak flickering
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isLoading, setIsLoading] = useState(true);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-useEffect(() => {
-  const timer = setTimeout(() => setMinTimeElapsed(true), 600);
-  const fetchData = async () => {
-    setIsLoading(true);
-    const userInfoCookie = Cookies.get("user_info");
-    if (!userInfoCookie) {
-      setIsLoading(false);
-      return;
-    }
+  useEffect(() => {
+    // Set timer minimal 600ms agar loading terlihat halus
+    const timer = setTimeout(() => setMinTimeElapsed(true), 600);
 
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const response = await axios.get<any>(
-        `${apiUrl}/standar-pelayanan/${id}`,
-        { withCredentials: true }
-      );
-
-      const rawData = response.data;
-      let realData: JenisPelayanan | null = null;
-
-      if (rawData && typeof rawData === "object") {
-        if ("data" in rawData && typeof rawData.data === "object") {
-          realData = rawData.data as JenisPelayanan;
-        } else {
-          realData = rawData as JenisPelayanan;
-        }
-      }
-
-      if (realData && realData.id_jenis_pelayanan) {
-        const processedData: LaporanData = {
-          ...realData,
-          validator_nama: realData.validator_pemda?.nama || null,
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await axios.get<{ data: JenisPelayanan }>(
+          `${apiUrl}/standar-pelayanan/${id}`,
+          { withCredentials: true }
+        );
+        
+        const detail: LaporanData = {
+          ...response.data.data,
+          validator_nama: response.data.data.validator_pemda?.nama || null,
         };
-        setData(processedData);
-      } else {
-        console.warn("Struktur data tidak dikenali", rawData);
-        AlertNotification("Gagal", "Struktur data tidak valid.", "error");
+        
+        setData(detail);
+      } catch (error) {
+        console.error("Gagal mengambil detail:", error);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Gagal mengambil detail:", error);
+    };
 
-      // [PERBAIKAN 2] HAPUS komentar eslint-disable yang ada di sini sebelumnya
-      const err = error as { response?: { status?: number } };
-
-      if (err.response?.status !== 404) {
-        AlertNotification("Gagal", "Gagal mengambil data detail.", "error");
-      }
-    } finally {
-      setIsLoading(false);
+    if (id) {
+      fetchData();
     }
-  };
-
-  fetchData();
-  return () => clearTimeout(timer);
-}, [id, apiUrl]);
+    return () => clearTimeout(timer);
+  }, [id]);
 
   // --- LOGIC RENDER FILE MEKANISME ---
-const renderFileContent = () => {
-    // 1. Cek apakah ada data path
+  const renderFileContent = () => {
     if (!data?.sistem_mekanisme_prosedur_path)
       return (
         <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
@@ -234,29 +206,24 @@ const renderFileContent = () => {
         </p>
       );
 
-    const BASE_URL_BACKEND = "http://localhost:8080"; 
+    const BASE_URL_BACKEND = "http://localhost:8080";
     const rawPath = data.sistem_mekanisme_prosedur_path;
-    
-    // 2. Bersihkan Path (Hapus backslash dan folder uploads/ ganda)
-    let cleanPath = rawPath.replace(/\\/g, "/"); // Ganti \ jadi /
-    cleanPath = cleanPath
-        .replace(/^(\.\/|\/)/, "")   // Hapus ./ atau / di depan
-        .replace(/^uploads\//, "");  // Hapus uploads/ di depan (biar ga dobel)
-    
-    // 3. Susun URL Final
-    // Asumsi: Backend menyajikan static file di http://localhost:8080/uploads/...
-    const fileUrl = rawPath.startsWith("http")
-        ? rawPath
-        : `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
 
-    // 4. Deteksi Ekstensi File
+    let cleanPath = rawPath.replace(/\\/g, "/");
+    cleanPath = cleanPath
+      .replace(/^(\.\/|\/)/, "")
+      .replace(/^uploads\//, "");
+
+    const fileUrl = rawPath.startsWith("http")
+      ? rawPath
+      : `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
+
     const fileName = cleanPath.split("/").pop() || "dokumen";
     const lowerName = fileName.toLowerCase();
-    
+
     const isPdf = lowerName.endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(lowerName);
 
-    // --- TAMPILAN JIKA PDF ---
     if (isPdf) {
       return (
         <div className="flex justify-center items-center w-full col-span-2 h-[80vh]">
@@ -266,32 +233,36 @@ const renderFileContent = () => {
             title="Dokumen PDF"
           >
             <p className="p-4 text-center">
-              Browser tidak mendukung preview PDF. 
-              <a href={fileUrl} className="text-blue-600 underline ml-1" target="_blank">Unduh di sini</a>
+              Browser tidak mendukung preview PDF.{" "}
+              <a
+                href={fileUrl}
+                className="text-blue-600 underline ml-1"
+                target="_blank"
+              >
+                Unduh di sini
+              </a>
             </p>
           </iframe>
         </div>
       );
     }
 
-    // --- TAMPILAN JIKA GAMBAR ---
     if (isImage) {
       return (
         <div className="flex justify-center items-center w-full col-span-2">
           <div className="relative w-full h-[50vh] md:h-[80vh]">
             <Image
-                src={fileUrl}
-                alt={fileName}
-                fill
-                className="object-contain rounded-2xl shadow-2xl border border-gray-200"
-                unoptimized
+              src={fileUrl}
+              alt={fileName}
+              fill
+              className="object-contain rounded-2xl shadow-2xl border border-gray-200"
+              unoptimized
             />
           </div>
         </div>
       );
     }
 
-    // --- TAMPILAN DEFAULT (TOMBOL DOWNLOAD) ---
     return (
       <div className="flex justify-center items-center w-full col-span-2">
         <a
@@ -307,14 +278,17 @@ const renderFileContent = () => {
     );
   };
 
-  if (!data || !minTimeElapsed)
+  // [PERBAIKAN] Menggunakan style loading yang diminta
+  if (!data || !minTimeElapsed) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
         <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
         <p className="text-blue-400 text-lg font-medium">Memuat data...</p>
       </div>
     );
+  }
 
+  // [Render Utama]
   return (
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
@@ -324,7 +298,10 @@ const renderFileContent = () => {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
+              <BreadcrumbLink
+                href="/opd/dashboard"
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
+              >
                 <House className="w-5 h-5" /> Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -360,7 +337,7 @@ const renderFileContent = () => {
             {data.nama_standar}
           </h1>
           <p className="text-lg text-gray-500">
-             Layanan Organisasi Perangkat Daerah
+            Layanan Organisasi Perangkat Daerah
           </p>
         </div>
 
@@ -397,12 +374,14 @@ const renderFileContent = () => {
                 </span>
               </div>
               {data.tanggal_validasi && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-500">Tanggal Validasi</span>
-                    <span className="font-medium text-gray-800">
-                      {formatDate(data.tanggal_validasi)}
-                    </span>
-                  </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-500">
+                    Tanggal Validasi
+                  </span>
+                  <span className="font-medium text-gray-800">
+                    {formatDate(data.tanggal_validasi)}
+                  </span>
+                </div>
               )}
             </div>
           </div>
@@ -425,40 +404,101 @@ const renderFileContent = () => {
 
         {/* Accordion Sections */}
         <div className="space-y-6">
-          <AccordionSection title="Dasar & Persyaratan" icon={<FileText />} defaultOpen>
-            <DetailItem number={1} label="Nama Standar" value={data.nama_standar} />
-            <DetailItem number={2} label="Dasar Hukum" value={data.dasar_hukum} />
-            <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
-            <DetailItem number={4} label="Produk Pelayanan" value={data.produk_pelayanan} />
-            <DetailItem number={5} label="Waktu Pelayanan" value={data.waktu_pelayanan} />
-            <DetailItem 
-               number={6} 
-               label="Biaya / Tarif" 
-               value={
-                  data.biaya_tarif === "0" || Number(data.biaya_tarif) === 0 || !data.biaya_tarif 
-                  ? "Gratis" 
-                  : `Rp ${new Intl.NumberFormat("id-ID").format(Number(data.biaya_tarif))}`
-               } 
+          <AccordionSection
+            title="Dasar & Persyaratan"
+            icon={<FileText />}
+            defaultOpen
+          >
+            <DetailItem
+              number={1}
+              label="Nama Standar"
+              value={data.nama_standar}
+            />
+            <DetailItem
+              number={2}
+              label="Dasar Hukum"
+              value={data.dasar_hukum}
+            />
+            <DetailItem
+              number={3}
+              label="Persyaratan"
+              value={data.persyaratan}
+            />
+            <DetailItem
+              number={4}
+              label="Produk Pelayanan"
+              value={data.produk_pelayanan}
+            />
+            <DetailItem
+              number={5}
+              label="Waktu Pelayanan"
+              value={data.waktu_pelayanan}
+            />
+            <DetailItem
+              number={6}
+              label="Biaya / Tarif"
+              value={
+                data.biaya_tarif === "0" ||
+                Number(data.biaya_tarif) === 0 ||
+                !data.biaya_tarif
+                  ? "Gratis"
+                  : `Rp ${new Intl.NumberFormat("id-ID").format(
+                      Number(data.biaya_tarif)
+                    )}`
+              }
             />
           </AccordionSection>
 
           <AccordionSection title="Fasilitas & Pelaksana" icon={<Users />}>
             <DetailItem number={7} label="Fasilitas" value={data.fasilitas} />
-            <DetailItem number={8} label="Kompetensi Pelaksana" value={data.kompetensi_pelaksana} />
-            <DetailItem number={9} label="Pengawasan Internal" value={data.pengawasan_internal} />
-            <DetailItem number={10} label="Jumlah Pelaksana" value={`${data.jumlah_pelaksana} Orang`} />
+            <DetailItem
+              number={8}
+              label="Kompetensi Pelaksana"
+              value={data.kompetensi_pelaksana}
+            />
+            <DetailItem
+              number={9}
+              label="Pengawasan Internal"
+              value={data.pengawasan_internal}
+            />
+            <DetailItem
+              number={10}
+              label="Jumlah Pelaksana"
+              value={`${data.jumlah_pelaksana} Orang`}
+            />
           </AccordionSection>
 
           <AccordionSection title="Jaminan & Evaluasi" icon={<ShieldCheck />}>
-            <DetailItem number={11} label="Jaminan Pelayanan" value={data.jaminan_pelayanan} />
-            <DetailItem number={12} label="Saran & Masukan" value={data.saran_dan_masukan} />
-            <DetailItem number={13} label="Jaminan Keamanan" value={data.jaminan_keamanan} />
-            <DetailItem number={14} label="Evaluasi Kinerja" value={data.evaluasi_kinerja} />
+            <DetailItem
+              number={11}
+              label="Jaminan Pelayanan"
+              value={data.jaminan_pelayanan}
+            />
+            <DetailItem
+              number={12}
+              label="Saran & Masukan"
+              value={data.saran_dan_masukan}
+            />
+            <DetailItem
+              number={13}
+              label="Jaminan Keamanan"
+              value={data.jaminan_keamanan}
+            />
+            <DetailItem
+              number={14}
+              label="Evaluasi Kinerja"
+              value={data.evaluasi_kinerja}
+            />
           </AccordionSection>
 
-          <AccordionSection title="Sistem, Mekanisme & Prosedur" icon={<BarChart2 />}>
+          <AccordionSection
+            title="Sistem, Mekanisme & Prosedur"
+            icon={<BarChart2 />}
+          >
             <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
-              <h3 className="font-semibold text-lg text-gray-700 text-center">File Mekanisme / Alur</h3>
+              <h3 className="font-semibold text-lg text-gray-700 text-center">
+                File Mekanisme / Alur
+              </h3>
               {renderFileContent()}
             </div>
           </AccordionSection>
@@ -473,7 +513,6 @@ const renderFileContent = () => {
             <ArrowLeft className="w-5 h-5" /> Kembali
           </Button>
         </div>
-
       </motion.div>
     </div>
   );

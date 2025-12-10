@@ -188,15 +188,18 @@ export default function LaporanPublikPage() {
         
         setDataPengajuan(sortedData);
 
-      } catch (error: any) {
+      } catch (error) {
+        const err = error as { response?: { status: number; data: unknown } };
+
         // Log Error Lengkap
-        console.error("!!! ERROR FETCHING DATA !!!", error);
-        if (error.response) {
-            console.error("Status:", error.response.status);
-            console.error("Data Error:", error.response.data);
+        console.error("!!! ERROR FETCHING DATA !!!", err);
+        
+        if (err.response) {
+            console.error("Status:", err.response.status);
+            console.error("Data Error:", err.response.data);
             
             // Alert Error 500
-            if (error.response.status === 500) {
+            if (err.response.status === 500) {
                  AlertNotification(
                     "Server Error", 
                     `Terjadi kesalahan di server backend saat memproses ID: ${idOpd}`, 

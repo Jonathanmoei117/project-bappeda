@@ -1,4 +1,5 @@
 "use client";
+
 import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
@@ -141,7 +142,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
           "success",
           2000
         );
-        setTimeout(() => { router.push("/opd/laporan-pelayanan"); }, 2000);
+        setTimeout(() => { router.push("/opd/dashboard/verifikasi-permohonan"); }, 2000);
     } catch (error) { 
         console.error(error);
         AlertNotification("Gagal", "Terjadi kesalahan saat mengupdate status.", "error");
@@ -180,7 +181,8 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     return <div className="flex justify-center w-full col-span-2"><a href={fileUrl} target="_blank" className="px-8 py-5 text-xl text-white bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl flex gap-3"><Download /> Unduh {fileName}</a></div>;
   };
 
-    if (!data || !minTimeElapsed)
+  // [UPDATED] Menggunakan Loading style sesuai permintaan
+  if (isLoading || !minTimeElapsed || !data)
     return (
       <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
         <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
@@ -194,7 +196,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
       
-      {/* === [FIX] BREADCRUMB YANG RAPI === */}
+      {/* === BREADCRUMB === */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -226,7 +228,6 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      {/* ===================================== */}
 
       <motion.div className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100" initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }}>
         <div className="text-center pb-6 border-b border-gray-100">

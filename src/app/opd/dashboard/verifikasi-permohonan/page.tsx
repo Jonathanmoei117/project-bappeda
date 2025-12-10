@@ -145,7 +145,9 @@ export default function ValidasiPublikPage() {
         );
         setDataPengajuan(sortedData);
 
-      } catch (err: any) {
+      } catch (error) {
+        const err = error as { response?: { status: number } };
+
         console.error("Error Fetching:", err);
         
         // Handling Error 500 supaya tidak bikin panik user

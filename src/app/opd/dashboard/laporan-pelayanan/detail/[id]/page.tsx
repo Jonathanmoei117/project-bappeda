@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster } from "react-hot-toast"; // Toast hanya untuk error fetch
+import { Toaster } from "react-hot-toast"; 
 import {
   CheckCircle,
   Clock,
@@ -56,6 +56,15 @@ interface FormPemohon {
   jenis_pelayanan_detail?: {
     nama_standar: string;
   };
+}
+
+// Interface Error Handling
+interface ApiError {
+  response?: {
+    status?: number;
+    data?: unknown;
+  };
+  message?: string;
 }
 
 // =======================================================
@@ -173,18 +182,20 @@ export default function DetailLaporanPelayananPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  
   const [data, setData] = useState<FormPemohon | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+  
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
+    
     const fetchData = async () => {
       setIsLoading(true);
       const userInfoCookie = Cookies.get("user_info");
       if (!userInfoCookie) {
-        // Redirect ke login kalau tidak ada sesi (opsional)
         setIsLoading(false);
         return;
       }
@@ -198,8 +209,10 @@ export default function DetailLaporanPelayananPage({
 
       } catch (error) {
         console.error("Gagal mengambil detail:", error);
-        // Casting error aman
-        const err = error as { response?: { status?: number } };
+        
+        // Type Casting aman
+        const err = error as ApiError;
+        
         if (err.response?.status !== 404) {
              AlertNotification("Gagal", "Gagal mengambil data detail.", "error");
         }
@@ -282,7 +295,8 @@ export default function DetailLaporanPelayananPage({
     );
   };
 
-  if (!data || !minTimeElapsed)
+  // [PERBAIKAN] isLoading dimasukkan ke kondisi check agar tidak unused
+  if (isLoading || !minTimeElapsed || !data)
     return (
       <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
         <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>

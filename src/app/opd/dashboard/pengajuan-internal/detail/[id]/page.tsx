@@ -4,7 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import Link from "next/link";
-import Image from "next/image"; 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
@@ -150,6 +150,8 @@ export default function DetailPengajuanPage({
   const { id } = use(params);
   const router = useRouter();
   const [data, setData] = useState<FormPengajuan | null>(null);
+  
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
@@ -199,7 +201,7 @@ export default function DetailPengajuanPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- [FIX] RENDER FILE SEBAGAI PREVIEW (GAMBAR/PDF) ---
+  // --- RENDER FILE SEBAGAI PREVIEW (GAMBAR/PDF) ---
   const renderFileContent = () => {
     if (!data?.dokumen_pengajuan_path) 
       return (
@@ -329,6 +331,7 @@ export default function DetailPengajuanPage({
     }
   };
 
+  // [UPDATED] Menggunakan Loading style sesuai permintaan
   if (!data || !minTimeElapsed)
     return (
       <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
@@ -441,7 +444,6 @@ export default function DetailPengajuanPage({
           </AccordionSection>
 
           <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
-             {/* [PERUBAHAN] Menampilkan File Content sebagai Preview (Gambar/PDF) */}
              {renderFileContent()}
           </AccordionSection>
         </div>
