@@ -218,11 +218,58 @@ export default function LaporanPage() {
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 14;
 
-      // --- 1. Header PDF ---
+      // ============================================
+      // 1. HEADER (HANYA LOGO + GARIS)
+      // ============================================
+      const startY_Logo = 10;
+      const logoWidth = 25; // Kita tentukan lebarnya 25mm
+      let logoHeight = 25; // Default tinggi, nanti akan diupdate agar proporsional
+
+      // --- A. LOGO ---
+      try {
+          const logoUrl = '/bpd/madiun.png'; 
+          
+          const response = await fetch(logoUrl);
+          if (response.ok) {
+              const logoBlob = await response.blob();
+              const logoBase64 = await new Promise<string>((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onloadend = () => resolve(reader.result as string);
+                  reader.onerror = reject;
+                  reader.readAsDataURL(logoBlob);
+              });
+
+              // [FIX PENTING] Ambil properti asli gambar untuk hitung rasio
+              const imgProps = doc.getImageProperties(logoBase64);
+              
+              // Hitung tinggi proporsional berdasarkan lebar yang kita mau (25mm)
+              logoHeight = (imgProps.height * logoWidth) / imgProps.width;
+
+              // Gambar logo dengan tinggi yang sudah proporsional
+              doc.addImage(logoBase64, "PNG", margin, startY_Logo, logoWidth, logoHeight); 
+          }
+      } catch (err) {
+          console.error("Gagal memuat logo:", err);
+      }
+
+      // --- B. GARIS HITAM DI BAWAH LOGO ---
+      // Posisi garis menyesuaikan tinggi logo yang sudah proporsional
+      const lineY = startY_Logo + logoHeight + 5; 
+
+      doc.setLineWidth(0.5);
+      doc.setDrawColor(0, 0, 0); 
+      doc.line(margin, lineY, pageWidth - margin, lineY);
+      
+      // ============================================
+      // 2. ISI SURAT (Tabel Laporan)
+      // ============================================
+      const contentStartY = lineY + 10; // Mulai tulis isi setelah garis
+
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
-      doc.text("Laporan Detail Standar Pelayanan", 14, 15);
+      doc.text("Laporan Detail Standar Pelayanan", margin, contentStartY);
 
       const periodeStr = selectedDate
         ? format(new Date(selectedDate), "MMMM yyyy", { locale: id })
@@ -230,8 +277,8 @@ export default function LaporanPage() {
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, 14, 22);
-      doc.text(`Periode: ${periodeStr}`, 14, 27);
+      doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, margin, contentStartY + 7);
+      doc.text(`Periode: ${periodeStr}`, margin, contentStartY + 12);
 
       const formattedBiaya =
         item.biaya_tarif && item.biaya_tarif !== "Gratis"
@@ -240,82 +287,80 @@ export default function LaporanPage() {
             ).toLocaleString("id-ID")}`
           : item.biaya_tarif || "Gratis";
 
-      // --- 2. Generate Table ---
+      // --- GENERATE TABLE ---
       autoTable(doc, {
-        startY: 35,
+        startY: contentStartY + 20,
         head: [["No", "Komponen", "Keterangan"]],
         body: [
           ["1", "Nama Standar", item.nama_standar],
           ["2", "Dasar Hukum", item.dasar_hukum],
           ["3", "Persyaratan", item.persyaratan],
-          ["4", "Gambar Alur", "Terlampir"],
-          ["5", "Waktu Pelayanan", item.waktu_pelayanan],
-          ["6", "Biaya / Tarif", formattedBiaya],
-          ["7", "Produk Pelayanan", item.produk_pelayanan],
-          ["8", "Fasilitas", item.fasilitas],
-          ["9", "Kompetensi Pelaksana", item.kompetensi_pelaksana],
-          ["10", "Pengawasan Internal", item.pengawasan_internal],
-          ["11", "Jumlah Pelaksana", `${item.jumlah_pelaksana || 0} orang`],
-          ["12", "Jaminan Pelayanan", item.jaminan_pelayanan],
-          ["13", "Saran & Masukan", item.saran_dan_masukan],
-          ["14", "Jaminan Keamanan", item.jaminan_keamanan],
-          ["15", "Evaluasi Kinerja", item.evaluasi_kinerja],
+          ["4", "Waktu Pelayanan", item.waktu_pelayanan],
+          ["5", "Biaya / Tarif", formattedBiaya],
+          ["6", "Produk Pelayanan", item.produk_pelayanan],
+          ["7", "Fasilitas", item.fasilitas],
+          ["8", "Kompetensi Pelaksana", item.kompetensi_pelaksana],
+          ["9", "Pengawasan Internal", item.pengawasan_internal],
+          ["10", "Jumlah Pelaksana", `${item.jumlah_pelaksana || 0} orang`],
+          ["11", "Jaminan Pelayanan", item.jaminan_pelayanan],
+          ["12", "Saran & Masukan", item.saran_dan_masukan],
+          ["13", "Jaminan Keamanan", item.jaminan_keamanan],
+          ["14", "Evaluasi Kinerja", item.evaluasi_kinerja],
+          ["15", "Lampiran", item.sistem_mekanisme_prosedur_path ? "Lihat Halaman Berikutnya" : "Tidak ada lampiran"],
         ],
         theme: "grid",
-        headStyles: { fillColor: [0, 78, 93], textColor: 255 },
+        headStyles: {
+          fillColor: [255, 255, 255],
+          textColor: 0,
+          fontStyle: "bold",
+          halign: "center",
+          valign: "middle",
+          lineWidth: 0.1,
+          lineColor: [0, 0, 0]
+        },
         styles: {
+          textColor: 0,
           fontSize: 10,
           cellPadding: 3,
           lineWidth: 0.1,
-          lineColor: [200, 200, 200],
+          lineColor: [0, 0, 0],
           valign: "top",
+          fontStyle: "normal"
         },
         columnStyles: {
           0: { halign: "center", cellWidth: 15 },
-          1: { fontStyle: "bold", cellWidth: 50 },
+          1: { cellWidth: 50 },
         },
       });
 
-      // --- 3. Logika Gambar ---
+      // ============================================
+      // 3. LOGIKA GAMBAR LAMPIRAN (Halaman Baru & Full Size)
+      // ============================================
       const imagePath = item.sistem_mekanisme_prosedur_path;
 
       if (imagePath) {
+        doc.addPage(); 
+        
+        let currentY = 20;
+        
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(12);
+        doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
+        currentY += 10;
+
         try {
-          // A. Konstruksi URL
           let imgUrl = imagePath;
           if (!imgUrl.startsWith("http")) {
-            const baseUrl = apiUrl.replace(/\/api\/?$/, "");
-            const fileName = imgUrl.split(/[/\\]/).pop();
+            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); 
+            const fileName = imgUrl.split(/[/\\]/).pop(); 
             imgUrl = `${baseUrl}/uploads/${fileName}`;
           }
 
-          console.log("Mencoba download gambar dari:", imgUrl);
-
-          // B. Fetch File
-          const response = await fetch(imgUrl);
-          if (!response.ok) throw new Error("Gagal mengunduh file lampiran.");
+          const response = await fetch(imgUrl, { mode: 'cors' });
+          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
           const blob = await response.blob();
 
-          // C. Hitung Posisi Y (Di bawah tabel)
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const finalY = (doc as any).lastAutoTable.finalY || 200;
-          let currentY = finalY + 15;
-
-          // Cek Halaman Baru
-          if (currentY + 50 > pageHeight) {
-            doc.addPage();
-            currentY = 20;
-          }
-
-          // Judul Lampiran
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(11);
-          doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
-          currentY += 10;
-
-          // D. Cek Tipe File
           if (blob.type.startsWith("image/")) {
-            // === JIKA GAMBAR (JPG/PNG) ===
             const base64Img = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
               reader.onloadend = () => resolve(reader.result as string);
@@ -324,42 +369,41 @@ export default function LaporanPage() {
             });
 
             const imgProps = doc.getImageProperties(base64Img);
-            const margin = 20;
-            const availableWidth = pageWidth - margin * 2;
-            const imgHeight = (imgProps.height * availableWidth) / imgProps.width;
+            
+            const maxW = pageWidth - (margin * 2);
+            const maxH = pageHeight - currentY - margin;
+            const imgRatio = imgProps.width / imgProps.height;
+            const pageRatio = maxW / maxH;
 
-            // Cek lagi muat nggak gambarnya
-            if (currentY + imgHeight > pageHeight) {
-              doc.addPage();
-              currentY = 20;
+            let finalImgWidth, finalImgHeight;
+
+            if (imgRatio > pageRatio) {
+                finalImgWidth = maxW;
+                finalImgHeight = finalImgWidth / imgRatio;
+            } else {
+                finalImgHeight = maxH;
+                finalImgWidth = finalImgHeight * imgRatio;
             }
 
+            const xPos = (pageWidth - finalImgWidth) / 2;
             const imgFormat = blob.type.includes("png") ? "PNG" : "JPEG";
-            doc.addImage(base64Img, imgFormat, margin, currentY, availableWidth, imgHeight);
-          
+            doc.addImage(base64Img, imgFormat, xPos, currentY, finalImgWidth, finalImgHeight);
+
           } else {
-            // === JIKA BUKAN GAMBAR (PDF/DOC) ===
-            doc.setFont("helvetica", "italic");
-            doc.setFontSize(10);
-            doc.setTextColor(100); // Abu-abu
-            
-            doc.text(
-              "(File lampiran berupa Dokumen PDF. Tidak dapat ditampilkan sebagai gambar di sini.)",
-              pageWidth / 2,
-              currentY + 10,
-              { align: "center" }
-            );
-            
-            doc.setTextColor(0); // Reset warna hitam
+             doc.setFont("helvetica", "italic");
+             doc.setFontSize(10);
+             doc.setTextColor(100);
+             doc.text("(Lampiran berupa file PDF/Dokumen. Tidak dapat dipreview.)", pageWidth / 2, currentY + 50, { align: "center" });
           }
 
-        } catch (imgError) {
-          console.error("Error loading image:", imgError);
-          // Tetap lanjut download PDF walau gambar gagal
+        } catch (err) {
+          console.error("Gagal memuat gambar lampiran:", err);
+          doc.setTextColor(255, 0, 0);
+          doc.setFontSize(9);
+          doc.text("Gagal memuat gambar lampiran.", margin, currentY + 10);
         }
       }
 
-      // --- 4. Simpan PDF ---
       const cleanName = item.nama_standar.replace(/[^a-zA-Z0-9]/g, "_");
       doc.save(`Laporan_${cleanName}.pdf`);
 

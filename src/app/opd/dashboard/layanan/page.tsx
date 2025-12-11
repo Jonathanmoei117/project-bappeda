@@ -357,13 +357,15 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     }
   });
 
-  // 1. Cek PDF DULUAN. Jika ada PDF, maka kirim PDF.
-  if (selectedPdfFiles.length > 0) {
-    submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
-  } 
-  // 2. Jika PDF kosong, baru cek Gambar.
-  else if (selectedImageFile) {
+  // === PERBAIKAN LOGIKA PENGIRIMAN FILE (SESUAI TEMUAN ANDA) ===
+  // Prioritaskan Gambar agar bisa tampil di PDF Laporan
+  // ini fungsi yang paling penting jika hilang wajib di perbaiki
+  if (selectedImageFile) {
     submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
+  } 
+  // Jika tidak ada gambar, baru cek PDF
+  else if (selectedPdfFiles.length > 0) {
+    submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
   }
 
   try {
@@ -385,14 +387,14 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     if (imageInputRef.current) imageInputRef.current.value = "";
     setStep(1);
 
-    const userId = getUserIdFromCookie();
-    if (userId) {
-      const COOLDOWN_MENIT = 10;
-      const endTime = Date.now() + COOLDOWN_MENIT * 60 * 1000;
-      const dynamicKey = `cooldownEndTime_user_${userId}`;
-      localStorage.setItem(dynamicKey, String(endTime));
-      setCooldownEndTime(endTime);
-    }
+    // const userId = getUserIdFromCookie();
+    // if (userId) {
+    //   const COOLDOWN_MENIT = 10;
+    //   const endTime = Date.now() + COOLDOWN_MENIT * 60 * 1000;
+    //   const dynamicKey = `cooldownEndTime_user_${userId}`;
+    //   localStorage.setItem(dynamicKey, String(endTime));
+    //   setCooldownEndTime(endTime);
+    // }
   } catch (err) {
     const error = err as ApiError;
     const errorMessage =
