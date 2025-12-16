@@ -182,9 +182,40 @@ export default function LaporanPublikPage() {
             );
         });
 
-        const sortedData = dateFiltered.sort((a, b) => 
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
+        // URUTAN KERJA: Prioritaskan Data Menunggu (Antrian Bank)
+        const sortedData = dateFiltered.sort((a, b) => {
+          // 1. CEK STATUS: Apakah data ini Masih Antri atau Sudah Selesai?
+          // Anggap "Disetujui" dan "Ditolak" sebagai data Selesai (Done)
+          const isDoneA = ["Disetujui", "Ditolak"].includes(a.status_validasi);
+          const isDoneB = ["Disetujui", "Ditolak"].includes(b.status_validasi);
+
+          // 2. PISAHKAN ZONA (Grouping)
+          // Jika A masih Antri, dan B sudah Selesai -> A WAJIB DI ATAS (-1)
+          if (!isDoneA && isDoneB) return -1;
+          // Jika A sudah Selesai, dan B masih Antri -> B WAJIB DI ATAS (1) -> A turun
+          if (isDoneA && !isDoneB) return 1;
+
+          // 3. ATUR URUTAN DI DALAM MASING-MASING ZONA
+
+          if (!isDoneA && !isDoneB) {
+            // === ZONA ANTRIAN (Keduanya Status "Menunggu/Baru") ===
+            // GUNAKAN LOGIKA BANK (FIFO):
+            // Tanggal LAMA (a) dikurangi BARU (b) -> Hasil negatif -> A naik ke atas
+            return (
+              new Date(a.created_at).getTime() -
+              new Date(b.created_at).getTime()
+            );
+          } else {
+            // === ZONA RIWAYAT (Keduanya Status "Disetujui/Ditolak") ===
+            // GUNAKAN LOGIKA ARSIP (LIFO):
+            // Biasanya kita ingin melihat apa yang TERBARU kita kerjakan ada di tumpukan atas arsip.
+            // Tanggal BARU (b) dikurangi LAMA (a) -> Hasil positif -> B naik ke atas
+            return (
+              new Date(b.created_at).getTime() -
+              new Date(a.created_at).getTime()
+            );
+          }
+        });
         
         setDataPengajuan(sortedData);
 

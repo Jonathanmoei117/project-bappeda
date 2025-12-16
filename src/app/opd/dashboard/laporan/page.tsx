@@ -155,10 +155,30 @@ export default function LaporanPage() {
             );
           });
 
+          // LOGIKA ANTRIAN BANK (HYBRID SORTING) Tujuan: Data "Menunggu" prioritas paling atas (FIFO), Data "Selesai" masuk arsip di bawah (LIFO).
           const sortedData = dateFiltered.sort((a, b) => {
-            const dateA = new Date(a.created_at).getTime();
-            const dateB = new Date(b.created_at).getTime();
-            return dateB - dateA;
+            // 1. CEK STATUS: Apakah nasabah masih antri atau sudah selesai?
+            // (Kita anggap "Menunggu Validasi" atau null itu sedang antri)
+            const isDoneA = ["Disetujui", "Ditolak"].includes(a.status_validasi || "");
+            const isDoneB = ["Disetujui", "Ditolak"].includes(b.status_validasi || "");
+
+            // 2. PISAHKAN ZONA (Grouping)
+            // Jika A masih Antri, dan B sudah Selesai -> A WAJIB DI ATAS (Naik ke Zona Antrian)
+            if (!isDoneA && isDoneB) return -1;
+            
+            // Jika A sudah Selesai, dan B masih Antri -> B WAJIB DI ATAS (A Turun ke Zona Arsip)
+            if (isDoneA && !isDoneB) return 1;
+
+            // 3. ATUR URUTAN DI DALAM MASING-MASING ZONA
+            if (!isDoneA && !isDoneB) {
+              // [ZONA ANTRIAN] -> PAKAI LOGIKA FIFO (First In, First Out)
+              // "Siapa datang duluan (Tanggal Lama), duduk di kursi paling depan."
+              return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            } else {
+              // [ZONA ARSIP] -> PAKAI LOGIKA LIFO (Last In, First Out)
+              // "Berkas yang baru saja selesai diproses, taruh di tumpukan paling atas arsip."
+              return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+            }
           });
           setData(sortedData);
         } else {

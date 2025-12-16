@@ -287,15 +287,33 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
   setIsSubmitting(true);
 
-  const requiredFields: { key: keyof JenisPelayananFormData; label: string }[] =
-    [ { key: "nama_standar", label: "Nama Standar" }, { key: "dasar_hukum", label: "Dasar Hukum" }, { key: "persyaratan", label: "Persyaratan" }, { key: "waktu_pelayanan", label: "Waktu Pelayanan" }, { key: "biaya_tarif", label: "Biaya Tarif" }, { key: "produk_pelayanan", label: "Produk Pelayanan" }, { key: "fasilitas", label: "Fasilitas" }, { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" }, { key: "pengawasan_internal", label: "Pengawasan Internal" }, { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" }, { key: "saran_dan_masukan", label: "Saran dan Masukan" }, { key: "jaminan_keamanan", label: "Jaminan Keamanan" }, { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
-    ];
+  // --- [BAGIAN 1: Field 1 sampai 9 (String)] ---
+  const fieldsBeforeNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
+    { key: "nama_standar", label: "Nama Standar" },
+    { key: "dasar_hukum", label: "Dasar Hukum" },
+    { key: "persyaratan", label: "Persyaratan" },
+    { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
+    { key: "biaya_tarif", label: "Biaya Tarif" },
+    { key: "produk_pelayanan", label: "Produk Pelayanan" },
+    { key: "fasilitas", label: "Fasilitas" },
+    { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
+    { key: "pengawasan_internal", label: "Pengawasan Internal" },
+  ];
+
+  // --- [BAGIAN 2: Field 11 sampai 14 (String)] ---
+  const fieldsAfterNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
+    { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" },
+    { key: "saran_dan_masukan", label: "Saran dan Masukan" },
+    { key: "jaminan_keamanan", label: "Jaminan Keamanan" },
+    { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
+  ];
 
   const newErrors: Record<string, boolean> = {};
   let firstErrorKey = "";
   let firstErrorLabel = "";
 
-  for (const field of requiredFields) {
+  // 1. Cek Field 1-9
+  for (const field of fieldsBeforeNumber) {
     const value = formData[field.key];
     if (!value || String(value).trim() === "") {
       newErrors[field.key] = true;
@@ -306,17 +324,38 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     }
   }
 
+  // 2. Cek Field 10 (Jumlah Pelaksana - Number)
+  // Dicek SETELAH no 9, tapi SEBELUM no 11
   if (!formData.jumlah_pelaksana || formData.jumlah_pelaksana <= 0) {
     newErrors["jumlah_pelaksana"] = true;
+    // Hanya set sebagai error pertama jika field 1-9 aman (firstErrorKey masih kosong)
     if (!firstErrorKey) {
       firstErrorKey = "jumlah_pelaksana";
       firstErrorLabel = "Jumlah Pelaksana";
     }
   }
 
+  // 3. Cek Field 11-14
+  // Dicek terakhir
+  for (const field of fieldsAfterNumber) {
+    const value = formData[field.key];
+    if (!value || String(value).trim() === "") {
+      newErrors[field.key] = true;
+      // Hanya set error pertama jika 1-10 aman
+      if (!firstErrorKey) {
+        firstErrorKey = field.key as string;
+        firstErrorLabel = field.label;
+      }
+    }
+  }
+
+  // --- LOGIKA HANDLING ERROR (Scroll & Pindah Step) ---
   if (Object.keys(newErrors).length > 0) {
     setErrors(newErrors);
+    
+    // Pastikan mapping step benar
     const targetStep = fieldToStepMap[firstErrorKey] || 1;
+    
     if (step !== targetStep) {
       setStep(targetStep);
     }
@@ -329,6 +368,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       false
     );
 
+    // Scroll ke elemen error
     setTimeout(() => {
       const ref = inputRefs.current[firstErrorKey];
       if (ref) {
@@ -341,9 +381,9 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     return;
   }
 
+  // --- PROSES SUBMIT JIKA SEMUA AMAN ---
   const submissionData = new FormData();
   Object.entries(formData).forEach(([key, value]) => {
-    // Skip field file di loop ini, kita handle manual di bawah
     if (
       value !== undefined &&
       value !== null &&
@@ -357,14 +397,9 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     }
   });
 
-  // === PERBAIKAN LOGIKA PENGIRIMAN FILE (SESUAI TEMUAN ANDA) ===
-  // Prioritaskan Gambar agar bisa tampil di PDF Laporan
-  // ini fungsi yang paling penting jika hilang wajib di perbaiki
   if (selectedImageFile) {
     submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
-  } 
-  // Jika tidak ada gambar, baru cek PDF
-  else if (selectedPdfFiles.length > 0) {
+  } else if (selectedPdfFiles.length > 0) {
     submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
   }
 
@@ -381,12 +416,31 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     );
 
     setFormData({
-      id_opd: formData.id_opd, nama_standar: "", dasar_hukum: "", persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "", });
+      id_opd: formData.id_opd,
+      nama_standar: "",
+      dasar_hukum: "",
+      persyaratan: "",
+      sistem_mekanisme_prosedur_path: "",
+      waktu_pelayanan: "",
+      biaya_tarif: "",
+      produk_pelayanan: "",
+      fasilitas: "",
+      kompetensi_pelaksana: "",
+      pengawasan_internal: "",
+      jumlah_pelaksana: 0,
+      jaminan_pelayanan: "",
+      saran_dan_masukan: "",
+      jaminan_keamanan: "",
+      evaluasi_kinerja: "",
+    });
     setSelectedPdfFiles([]);
     setSelectedImageFile(null);
     if (imageInputRef.current) imageInputRef.current.value = "";
     setStep(1);
 
+    // ==========================================
+    // 👇 COOLDOWN DI SINI (jika mau matikan dan hidupkan)
+    // ==========================================
     // const userId = getUserIdFromCookie();
     // if (userId) {
     //   const COOLDOWN_MENIT = 10;
@@ -395,6 +449,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     //   localStorage.setItem(dynamicKey, String(endTime));
     //   setCooldownEndTime(endTime);
     // }
+
   } catch (err) {
     const error = err as ApiError;
     const errorMessage =

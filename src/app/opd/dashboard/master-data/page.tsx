@@ -363,14 +363,6 @@ export default function MasterDataPage() {
                     <br/>Tindakan ini tidak dapat dibatalkan.
                 </p>
 
-              <p className="text-gray-500 text-sm mb-6 leading-relaxed">
-                Apakah Anda yakin ingin menghapus jabatan <br/>
-                <span className="font-bold text-gray-800">
-                  {`"${dataToDelete?.nama_jabatan}"`}
-                </span>
-                <br />Tindakan ini tidak dapat dibatalkan.
-              </p>
-
               {/* [FIX 2] Gunakan GRID agar tombol terbagi rata 50:50 */}
               <div className="grid grid-cols-2 gap-3">
                 <Button

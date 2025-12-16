@@ -138,10 +138,10 @@ export default function ValidasiPublikPage() {
             status === "Baru"
           );
         });
-
+        // URUTAN KERJA: Prioritaskan Data Menunggu (Antrian Bank)
         const sortedData = statusFiltered.sort(
           (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
         setDataPengajuan(sortedData);
 

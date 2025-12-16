@@ -19,9 +19,8 @@ import {
   X,
   House,
   Calendar as CalendarIcon,
-  ChevronDown,
   Check,
-  ChevronsUpDown,
+  ChevronUp,
   Search,
   Eye,
 } from "lucide-react";
@@ -171,6 +170,8 @@ export default function FormPengajuanLayanan() {
 
   const nextStep = () => setStep((prev) => Math.min(prev + 1, totalSteps));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
+
+  const currentYear = new Date().getFullYear();
 
   useEffect(() => {
     const userInfoCookie = Cookies.get("user_info");
@@ -476,7 +477,7 @@ export default function FormPengajuanLayanan() {
                             <PopoverTrigger asChild>
                               <Button variant="outline" role="combobox" aria-expanded={openCombobox} className={cn("w-full justify-between bg-gray-50 border-gray-300 text-left font-normal h-[46px] hover:bg-white", (errors.id_jenis_pelayanan || errors.id_opd_tujuan) && "border-red-500 ring-1 ring-red-500 bg-red-50 text-red-900")}>
                                 {form.id_jenis_pelayanan ? layananList.find((l) => l.id_jenis_pelayanan === form.id_jenis_pelayanan)?.nama_standar : "Cari atau pilih layanan..."}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                <ChevronUp className={`ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 ${openCombobox ? "rotate-180" : ""}`} />
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-[400px] md:w-[600px] p-0" align="start">
@@ -536,7 +537,6 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
-                  {/* === LANGKAH 2 === */}
                   {step === 2 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-[#24364B] mb-5 border-b pb-4">Identitas Pemohon & Waktu</h3>
@@ -551,8 +551,8 @@ export default function FormPengajuanLayanan() {
                               <Popover open={isCalendarMulaiOpen} onOpenChange={setIsCalendarMulaiOpen}>
                               <PopoverTrigger asChild>
                                 <Button variant={"outline"} className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group", errors.periode_mulai && "border-red-500 bg-red-50 ring-1 ring-red-500", !form.periode_mulai && "text-muted-foreground")}>
-                                  <div className="flex items-center"><CalendarIcon className="mr-2 h-4 w-4 text-gray-500 group-hover:text-blue-600 transition-colors" /> {form.periode_mulai ? format(new Date(form.periode_mulai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
-                                  <ChevronDown className="h-4 w-4 opacity-50" />
+                                  <div className="flex items-center"><CalendarIcon className={`mr-2 h-4 w-4 transition-colors group-hover:text-blue-600 ${ isCalendarMulaiOpen ? "text-blue-600" : "text-gray-500" }`} /> {form.periode_mulai ? format(new Date(form.periode_mulai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
+                                  <ChevronUp className={`h-4 w-4 opacity-50 transition-transform duration-200 ${ isCalendarMulaiOpen ? "rotate-180" : ""}`} />
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0" align="start">
@@ -564,7 +564,7 @@ export default function FormPengajuanLayanan() {
                                   locale={id} 
                                   captionLayout="dropdown" 
                                   fromYear={2000} 
-                                  toYear={2050}
+                                  toYear={currentYear + 5}
                                 />
                               </PopoverContent>
                             </Popover>
@@ -581,8 +581,8 @@ export default function FormPengajuanLayanan() {
                             <Popover open={isCalendarSelesaiOpen} onOpenChange={setIsCalendarSelesaiOpen}>
                               <PopoverTrigger asChild>
                                 <Button variant={"outline"} className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group", errors.periode_selesai && "border-red-500 bg-red-50 ring-1 ring-red-500", !form.periode_selesai && "text-muted-foreground")}>
-                                  <div className="flex items-center"><CalendarIcon className="mr-2 h-4 w-4 text-gray-500 group-hover:text-blue-600 transition-colors" /> {form.periode_selesai ? format(new Date(form.periode_selesai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
-                                  <ChevronDown className="h-4 w-4 opacity-50" />
+                                  <div className="flex items-center"><CalendarIcon className={`mr-2 h-4 w-4 transition-colors group-hover:text-blue-600 ${ isCalendarSelesaiOpen ? "text-blue-600" : "text-gray-500" }`} /> {form.periode_selesai ? format(new Date(form.periode_selesai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
+                                  <ChevronUp className={`h-4 w-4 opacity-50 transition-transform duration-200 ${ isCalendarSelesaiOpen ? "rotate-180" : "" }`} />
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0" align="start">
@@ -594,7 +594,7 @@ export default function FormPengajuanLayanan() {
                                   locale={id}
                                   captionLayout="dropdown"
                                   fromYear={2000} 
-                                  toYear={2050}
+                                  toYear={currentYear + 5}
                                 />
                               </PopoverContent>
                             </Popover>
