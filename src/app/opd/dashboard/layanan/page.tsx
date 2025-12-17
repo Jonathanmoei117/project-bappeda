@@ -95,7 +95,10 @@ export default function FormPengajuanLayanan() {
   // [PERUBAHAN] Menghapus useLayananStore dan isTableVisible
 
   const [formData, setFormData] = useState<JenisPelayananFormData>({
-    id_opd: 0, nama_standar: "", dasar_hukum: "",  persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
+    id_opd: 0, nama_standar: "", dasar_hukum: "",  persyaratan: "", 
+    sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", 
+    produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", 
+    jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
   });
 
   const [selectedPdfFiles, setSelectedPdfFiles] = useState<File[]>([]);
@@ -289,23 +292,17 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
   // --- [BAGIAN 1: Field 1 sampai 9 (String)] ---
   const fieldsBeforeNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
-    { key: "nama_standar", label: "Nama Standar" },
-    { key: "dasar_hukum", label: "Dasar Hukum" },
-    { key: "persyaratan", label: "Persyaratan" },
-    { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
-    { key: "biaya_tarif", label: "Biaya Tarif" },
-    { key: "produk_pelayanan", label: "Produk Pelayanan" },
-    { key: "fasilitas", label: "Fasilitas" },
-    { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
+    { key: "nama_standar", label: "Nama Standar" }, { key: "dasar_hukum", label: "Dasar Hukum" },
+    { key: "persyaratan", label: "Persyaratan" }, { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
+    { key: "biaya_tarif", label: "Biaya Tarif" }, { key: "produk_pelayanan", label: "Produk Pelayanan" },
+    { key: "fasilitas", label: "Fasilitas" }, { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
     { key: "pengawasan_internal", label: "Pengawasan Internal" },
   ];
 
   // --- [BAGIAN 2: Field 11 sampai 14 (String)] ---
   const fieldsAfterNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
-    { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" },
-    { key: "saran_dan_masukan", label: "Saran dan Masukan" },
-    { key: "jaminan_keamanan", label: "Jaminan Keamanan" },
-    { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
+    { key: "jaminan_pelayanan", label: "Jaminan Pelayanan" }, { key: "saran_dan_masukan", label: "Saran dan Masukan" },
+    { key: "jaminan_keamanan", label: "Jaminan Keamanan" }, { key: "evaluasi_kinerja", label: "Evaluasi Kinerja" },
   ];
 
   const newErrors: Record<string, boolean> = {};
@@ -415,24 +412,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       false
     );
 
-    setFormData({
-      id_opd: formData.id_opd,
-      nama_standar: "",
-      dasar_hukum: "",
-      persyaratan: "",
-      sistem_mekanisme_prosedur_path: "",
-      waktu_pelayanan: "",
-      biaya_tarif: "",
-      produk_pelayanan: "",
-      fasilitas: "",
-      kompetensi_pelaksana: "",
-      pengawasan_internal: "",
-      jumlah_pelaksana: 0,
-      jaminan_pelayanan: "",
-      saran_dan_masukan: "",
-      jaminan_keamanan: "",
-      evaluasi_kinerja: "",
-    });
+    setFormData({ id_opd: formData.id_opd, nama_standar: "", dasar_hukum: "", persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "", });
     setSelectedPdfFiles([]);
     setSelectedImageFile(null);
     if (imageInputRef.current) imageInputRef.current.value = "";
