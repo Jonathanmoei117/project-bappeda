@@ -22,6 +22,7 @@ interface DateFilterProps {
 export function DateFilter({ selectedDate, onDateChange }: DateFilterProps) {
   // Parsing date string kembali ke object Date jika dari localStorage (karena persist menyimpan string)
   const dateValue = selectedDate ? new Date(selectedDate) : undefined;
+  const currentYear = new Date().getFullYear();
 
   return (
     <Popover>
@@ -53,7 +54,7 @@ export function DateFilter({ selectedDate, onDateChange }: DateFilterProps) {
           // Tambahkan navigasi tahun (dropdown) jika calendar.tsx mendukungnya
           captionLayout="dropdown" 
           fromYear={2020}
-          toYear={2050}
+          toYear={currentYear + 5}
         />
       </PopoverContent>
     </Popover>
