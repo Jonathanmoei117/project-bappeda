@@ -95,7 +95,7 @@ export default function FormPengajuanLayanan() {
   // [PERUBAHAN] Menghapus useLayananStore dan isTableVisible
 
   const [formData, setFormData] = useState<JenisPelayananFormData>({
-    id_opd: 0, nama_standar: "", dasar_hukum: "",  persyaratan: "", 
+    id_opd: 0, nama_standar: "", identifikasi_layanan: "", dasar_hukum: "",  persyaratan: "", 
     sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", 
     produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", 
     jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
@@ -257,7 +257,7 @@ export default function FormPengajuanLayanan() {
     if (imageInputRef.current) imageInputRef.current.value = "";
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: false }));
@@ -292,7 +292,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
   // --- [BAGIAN 1: Field 1 sampai 9 (String)] ---
   const fieldsBeforeNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
-    { key: "nama_standar", label: "Nama Standar" }, { key: "dasar_hukum", label: "Dasar Hukum" },
+    { key: "nama_standar", label: "Nama Standar" }, { key: "identifikasi_layanan", label: "Identifikasi Layanan" }, { key: "dasar_hukum", label: "Dasar Hukum" },
     { key: "persyaratan", label: "Persyaratan" }, { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
     { key: "biaya_tarif", label: "Biaya Tarif" }, { key: "produk_pelayanan", label: "Produk Pelayanan" },
     { key: "fasilitas", label: "Fasilitas" }, { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
@@ -539,6 +539,27 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Penerbitan Surat Izin Usaha Mikro</p>
                         </div>
+                        {/* 🔥 TAMBAHKAN NOMOR 17 DI SINI 🔥 */}
+      <div className="md:col-span-2">
+        <FormField
+          label="17. Identifikasi Layanan"
+          name="identifikasi_layanan"
+          error={errors.identifikasi_layanan}
+          ref={(el) => { if (el) inputRefs.current["identifikasi_layanan"] = el; }}
+        >
+          <select 
+            name="identifikasi_layanan" 
+            value={formData.identifikasi_layanan} 
+            onChange={handleChange} 
+            className={inputStyle}
+          >
+            <option value="">-- Pilih Identifikasi --</option>
+            <option value="Eksternal">Eksternal (Masyarakat Umum)</option>
+            <option value="Internal">Internal (Khusus Pegawai / Pakai NIP)</option>
+          </select>
+        </FormField>
+        <p className="text-xs text-gray-500 mt-1.5">Pilih Internal jika layanan ini hanya untuk ASN/Pegawai.</p>
+      </div>
                         <div>
                             <FormField label="2. Dasar Hukum" error={errors.dasar_hukum} name="dasar_hukum" ref={(el) => { if (el) inputRefs.current["dasar_hukum"] = el; }}>
                                 <textarea name="dasar_hukum" value={formData.dasar_hukum} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Dasar Hukum" />

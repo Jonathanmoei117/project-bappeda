@@ -449,7 +449,7 @@ export default function DetailPengajuanPage({
         </div>
 
         {/* Footer: Tombol Kembali */}
-        <div className="flex justify-end pt-8 border-t border-gray-100">
+        <div className="flex justify-between items-center pt-8 border-t border-gray-100">
           <Button
             onClick={() => router.back()}
             className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-blue-600 hover:to-blue-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
@@ -459,7 +459,7 @@ export default function DetailPengajuanPage({
 
           {showActionButtons && (
             <div className="flex gap-3 w-full sm:w-auto">
-                <Button onClick={() => handleProcess("Ditolak")} disabled={isProcessing} className="flex-1 sm:flex-none bg-red-100 hover:bg-red-200 text-red-700 px-6 h-12 rounded-xl font-bold flex items-center gap-2">
+                <Button onClick={() => handleProcess("Ditolak")} disabled={isProcessing} className="flex-1 sm:flex-none bg-red-100 hover:bg-red-200 text-red-700 px-6 h-12 rounded-xl font-bold flex items-center gap-2 shadow-lg hover:-translate-y-0.5 transition-all">
                     <X className="w-5 h-5" /> Tolak
                 </Button>
                 <Button onClick={() => handleProcess("Selesai")} disabled={isProcessing} className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-8 h-12 rounded-xl shadow-lg hover:-translate-y-0.5 transition-all font-bold flex items-center gap-2">

@@ -43,8 +43,19 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
   const pathname = usePathname();
   const Icon = item.icon;
   
+  // Cek apakah salah satu anak menu sedang aktif
   const isChildActive = item.items?.some((subItem) => pathname === subItem.href) ?? false;
+  
   const [open, setOpen] = React.useState(isChildActive);
+
+  // 🔥 (TAMBAHKAN INI) 🔥
+  // Setiap kali pathname berubah, cek apakah menu ini harus kebuka
+  React.useEffect(() => {
+    if (isChildActive) {
+      setOpen(true);
+    }
+  }, [pathname, isChildActive]); 
+  // ------------------------------------
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
@@ -61,11 +72,9 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
           >
             <div className="flex items-center space-x-2">
               {Icon && <Icon className="w-4 h-4" />}
-              {/* [UBAH DI SINI] Tambahkan class agar teks hilang saat collapse */}
               <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
             </div>
             
-            {/* [UBAH DI SINI] Sembunyikan panah chevron saat collapse */}
             <motion.div
               animate={{ rotate: open ? 90 : 0 }}
               transition={{ duration: 0.2 }}

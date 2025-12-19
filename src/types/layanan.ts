@@ -55,6 +55,7 @@ export interface JenisPelayanan {
 
   // --- ATRIBUT STANDAR PELAYANAN ---
   nama_standar: string;
+  identifikasi_layanan: string; // <--- TAMBAHKAN INI
   dasar_hukum: string;
   persyaratan: string;
   sistem_mekanisme_prosedur_path: string;
