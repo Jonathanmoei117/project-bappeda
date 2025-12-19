@@ -275,7 +275,7 @@ export default function DetailLayananPage() {
     if (isImage)
       return (
         <div className="flex justify-center items-center w-full">
-          <img
+          <Image
             src={fileUrl}
             alt={fileName}
             width={1200}
