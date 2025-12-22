@@ -43,24 +43,18 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
   const pathname = usePathname();
   const Icon = item.icon;
   
-  // Cek apakah salah satu anak menu sedang aktif
   const isChildActive = item.items?.some((subItem) => pathname === subItem.href) ?? false;
-  
   const [open, setOpen] = React.useState(isChildActive);
 
-  // 🔥 (TAMBAHKAN INI) 🔥
-  // Setiap kali pathname berubah, cek apakah menu ini harus kebuka
   React.useEffect(() => {
     if (isChildActive) {
       setOpen(true);
     }
   }, [pathname, isChildActive]); 
-  // ------------------------------------
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <SidebarMenuItem>
-        {/* Parent Menu */}
         <CollapsibleTrigger asChild>
           <SidebarMenuButton
             className={`flex w-full items-center justify-between rounded-md transition-all duration-300 p-2
@@ -85,7 +79,6 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
           </SidebarMenuButton>
         </CollapsibleTrigger>
 
-        {/* Submenu */}
         <AnimatePresence initial={false}>
           {open && (
             <CollapsibleContent asChild forceMount>
@@ -94,7 +87,7 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="overflow-hidden ml-6 mt-1 space-y-1 border-l-2 border-white pl-2 group-data-[collapsible=icon]:hidden"
+                className="overflow-hidden ml-4 mt-1 space-y-1 pl-9 group-data-[collapsible=icon]:hidden"
               >
                 {item.items?.map((subItem, idx) => {
                   const isActive = pathname === subItem.href;
@@ -103,18 +96,19 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                       key={idx}
                       asChild
                       isActive={isActive}
-                      className={`flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200
+                      className={`relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible
+                      before:content-[''] before:absolute before:-left-[24px] before:top-[-36px] before:w-[20px] before:h-[64px]
+                      before:border-l-2 before:border-b-2 before:rounded-bl-lg before:transition-all before:duration-300
                       ${
                         isActive
-                          ? "bg-white text-black font-medium shadow-sm"
-                          : "text-white/80 hover:bg-white/10 hover:text-white"
+                          ? "bg-white text-black font-medium shadow-sm before:border-white"
+                          : "bg-gray-200/30 backdrop-blur-sm text-white/80 before:border-white/20"
                       }`}
                     >
                       <Link href={subItem.href}>
                         {subItem.icon && (
                           <subItem.icon className="w-4 h-4 mr-2" />
                         )}
-                        {/* [UBAH DI SINI] Sembunyikan teks submenu */}
                         <span className="group-data-[collapsible=icon]:hidden">{subItem.title}</span>
                       </Link>
                     </SidebarMenuButton>

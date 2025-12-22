@@ -76,6 +76,23 @@ export function Table<T extends object>({
     return item[fieldId] as React.ReactNode;
   };
 
+  // Tentukan berapa banyak angka yang mau tampil (misal 5)
+  const maxVisiblePages = 5;
+
+  // Hitung group/kelompok halaman saat ini
+  // Misal: hal 1-5 masuk group 0, hal 6-10 masuk group 1
+  const currentGroup = Math.floor((currentPage - 1) / maxVisiblePages);
+
+  // Tentukan angka awal dan akhir yang akan di-render
+  const startPage = currentGroup * maxVisiblePages + 1;
+  const endPage = Math.min(startPage + maxVisiblePages - 1, totalPages);
+
+  // Buat array berdasarkan range tersebut
+  const visiblePages = Array.from(
+    { length: endPage - startPage + 1 },
+    (_, i) => startPage + i
+  );
+
   return (
     <div className="flex flex-col w-full relative">
       <div className="overflow-x-auto">
@@ -202,25 +219,23 @@ export function Table<T extends object>({
                   </PaginationItem>
 
                   {/* Page Numbers - di tengah */}
-                  <div className="flex items-center gap-2"> {/* gap-2 untuk jarak antar angka */}
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                      (page) => (
-                        <PaginationItem key={page}>
-                          <PaginationLink
-                            isActive={currentPage === page}
-                            onClick={() => onPageChange && onPageChange(page)}
-                            className={cn(
-                              "cursor-pointer font-medium h-9 w-9 flex items-center justify-center text-sm border border-gray-300 rounded-md transition-colors",
-                              currentPage === page
-                                ? "bg-blue-500 text-white border-blue-500"
-                                : "text-gray-700 hover:bg-gray-100 hover:border-gray-400"
-                            )}
-                          >
-                            {page}
-                          </PaginationLink>
-                        </PaginationItem>
-                      )
-                    )}
+                  <div className="flex items-center gap-2">
+                    {visiblePages.map((page) => (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          isActive={currentPage === page}
+                          onClick={() => onPageChange && onPageChange(page)}
+                          className={cn(
+                            "cursor-pointer font-medium h-9 w-9 flex items-center justify-center text-sm border border-gray-300 rounded-md transition-colors",
+                            currentPage === page
+                              ? "bg-blue-500 text-white border-blue-500"
+                              : "text-gray-700 hover:bg-gray-100 hover:border-gray-400"
+                          )}
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ))}
                   </div>
 
                   {/* Next Button - di kanan */}
