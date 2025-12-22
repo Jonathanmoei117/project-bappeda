@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,7 +17,6 @@ import {
   BarChart2,
   House,
   XCircle,
-  Download,
 } from "lucide-react";
 
 import { JenisPelayanan } from "@/types/layanan";
@@ -199,81 +197,38 @@ export default function DetailLaporanPage({
 
   // --- LOGIC RENDER FILE MEKANISME ---
   const renderFileContent = () => {
-    if (!data?.sistem_mekanisme_prosedur_path)
+    if (!data?.sistem_mekanisme_prosedur_path) {
       return (
         <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
           Tidak ada file mekanisme yang diunggah.
         </p>
       );
+    }
 
-    const BASE_URL_BACKEND = "http://localhost:8080";
+    const baseUrl = apiUrl.replace(/\/api\/?$/, "");
     const rawPath = data.sistem_mekanisme_prosedur_path;
-
-    let cleanPath = rawPath.replace(/\\/g, "/");
-    cleanPath = cleanPath
-      .replace(/^(\.\/|\/)/, "")
-      .replace(/^uploads\//, "");
+    const fileName = rawPath.split(/[/\\]/).pop() || "dokumen.pdf";
 
     const fileUrl = rawPath.startsWith("http")
       ? rawPath
-      : `${BASE_URL_BACKEND}/uploads/${cleanPath}`;
-
-    const fileName = cleanPath.split("/").pop() || "dokumen";
-    const lowerName = fileName.toLowerCase();
-
-    const isPdf = lowerName.endsWith(".pdf");
-    const isImage = /\.(jpe?g|png|gif|webp)$/i.test(lowerName);
-
-    if (isPdf) {
-      return (
-        <div className="flex justify-center items-center w-full col-span-2 h-[80vh]">
-          <iframe
-            src={fileUrl}
-            className="w-full h-full rounded-2xl shadow-2xl border border-gray-200"
-            title="Dokumen PDF"
-          >
-            <p className="p-4 text-center">
-              Browser tidak mendukung preview PDF.{" "}
-              <a
-                href={fileUrl}
-                className="text-blue-600 underline ml-1"
-                target="_blank"
-              >
-                Unduh di sini
-              </a>
-            </p>
-          </iframe>
-        </div>
-      );
-    }
-
-    if (isImage) {
-      return (
-        <div className="flex justify-center items-center w-full col-span-2">
-          <div className="relative w-full h-[50vh] md:h-[80vh]">
-            <Image
-              src={fileUrl}
-              alt={fileName}
-              fill
-              className="object-contain rounded-2xl shadow-2xl border border-gray-200"
-              unoptimized
-            />
-          </div>
-        </div>
-      );
-    }
+      : rawPath.startsWith("uploads/")
+      ? `${baseUrl}/${rawPath}`
+      : `${baseUrl}/uploads/${fileName}`;
 
     return (
-      <div className="flex justify-center items-center w-full col-span-2">
-        <a
-          href={fileUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
+      <div className="flex justify-center items-center w-full col-span-2 h-[80vh]">
+        <iframe
+          src={fileUrl}
+          className="w-full h-full rounded-2xl shadow-2xl border border-gray-200"
+          title="Dokumen PDF"
         >
-          <Download className="w-6 h-6" />
-          Unduh File {fileName}
-        </a>
+          <p className="p-4 text-center">
+            Browser tidak mendukung preview PDF.{" "}
+            <a href={fileUrl} className="text-blue-600 underline" target="_blank">
+              Unduh di sini
+            </a>
+          </p>
+        </iframe>
       </div>
     );
   };
@@ -375,14 +330,27 @@ export default function DetailLaporanPage({
               </div>
               {data.tanggal_validasi && (
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-500">
-                    Tanggal Validasi
-                  </span>
+                  <span className="text-sm text-gray-500">Tanggal Validasi</span>
                   <span className="font-medium text-gray-800">
                     {formatDate(data.tanggal_validasi)}
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* --- BOX TIPE LAYANAN --- */}
+            <div className={`p-4 rounded-xl border flex justify-between items-center shadow-sm ${
+              data.identifikasi_layanan === "Internal" 
+                ? "bg-blue-50 border-blue-200 text-blue-800" 
+                : "bg-emerald-50 border-emerald-200 text-emerald-800"
+            }`}>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4" />
+                <span className="text-xs font-bold uppercase tracking-wider">Tipe Layanan</span>
+              </div>
+              <span className="font-bold text-sm">
+                {data.identifikasi_layanan || "Eksternal"}
+              </span>
             </div>
           </div>
 
@@ -497,7 +465,7 @@ export default function DetailLaporanPage({
           >
             <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
               <h3 className="font-semibold text-lg text-gray-700 text-center">
-                File Mekanisme / Alur
+                File Prosedur (PDF)
               </h3>
               {renderFileContent()}
             </div>

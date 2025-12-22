@@ -384,7 +384,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     if (
       value !== undefined &&
       value !== null &&
-      key !== "sistem_mekanisme_prosedur_path"
+      key !== "sistem_mekanisme_prosedur_path" &&
+      key !== "gambar_alur_path" // TAMBAHKAN INI agar tidak dobel
     ) {
       if (key === "biaya_tarif") {
         submissionData.append(key, String(value).replace(/\./g, ""));
@@ -394,10 +395,11 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     }
   });
 
-  if (selectedImageFile) {
-    submissionData.append("sistem_mekanisme_prosedur_path", selectedImageFile);
-  } else if (selectedPdfFiles.length > 0) {
+  if (selectedPdfFiles.length > 0) {
     submissionData.append("sistem_mekanisme_prosedur_path", selectedPdfFiles[0]);
+  }
+  if (selectedImageFile) {
+    submissionData.append("gambar_alur_path", selectedImageFile);
   }
 
   try {
@@ -524,9 +526,24 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   {/* ... (KONTEN STEP 1 SAMPAI 4 SAMA PERSIS SEPERTI KODE LAMA ANDA) ... */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                      <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
-                        Informasi Dasar
-                      </h3>
+                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 border-b border-gray-200 pb-4 gap-4">
+                        <h3 className="text-xl font-bold text-gray-800">
+                          Informasi Dasar
+                        </h3>
+
+                        <div className="w-full md:w-72">
+                          <select 
+                            name="identifikasi_layanan" 
+                            value={formData.identifikasi_layanan} 
+                            onChange={handleChange} 
+                            className={`${inputStyle} !bg-blue-50 border-blue-200`}
+                          >
+                            <option value="">-- Pilih Identifikasi Layanan --</option>
+                            <option value="Eksternal">Eksternal (Masyarakat Umum)</option>
+                            <option value="Internal">Internal (Khusus Pegawai / NIP)</option>
+                          </select>
+                        </div>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="md:col-span-2">
                           <FormField
@@ -539,27 +556,6 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Penerbitan Surat Izin Usaha Mikro</p>
                         </div>
-                        {/* 🔥 TAMBAHKAN NOMOR 17 DI SINI 🔥 */}
-      <div className="md:col-span-2">
-        <FormField
-          label="17. Identifikasi Layanan"
-          name="identifikasi_layanan"
-          error={errors.identifikasi_layanan}
-          ref={(el) => { if (el) inputRefs.current["identifikasi_layanan"] = el; }}
-        >
-          <select 
-            name="identifikasi_layanan" 
-            value={formData.identifikasi_layanan} 
-            onChange={handleChange} 
-            className={inputStyle}
-          >
-            <option value="">-- Pilih Identifikasi --</option>
-            <option value="Eksternal">Eksternal (Masyarakat Umum)</option>
-            <option value="Internal">Internal (Khusus Pegawai / Pakai NIP)</option>
-          </select>
-        </FormField>
-        <p className="text-xs text-gray-500 mt-1.5">Pilih Internal jika layanan ini hanya untuk ASN/Pegawai.</p>
-      </div>
                         <div>
                             <FormField label="2. Dasar Hukum" error={errors.dasar_hukum} name="dasar_hukum" ref={(el) => { if (el) inputRefs.current["dasar_hukum"] = el; }}>
                                 <textarea name="dasar_hukum" value={formData.dasar_hukum} onChange={handleChange} rows={2} className={textareaStyle} placeholder="Masukkan Dasar Hukum" />

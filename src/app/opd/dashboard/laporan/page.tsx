@@ -59,6 +59,7 @@ type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
   // Field ini yang menyimpan path gambar di database
   sistem_mekanisme_prosedur_path?: string | null; 
+  gambar_alur_path?: string | null; 
 };
 
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
@@ -300,6 +301,10 @@ export default function LaporanPage() {
       doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, margin, contentStartY + 7);
       doc.text(`Periode: ${periodeStr}`, margin, contentStartY + 12);
 
+      doc.setFont("helvetica", "bold"); // Buat bold agar menonjol
+      doc.text(`Tipe Layanan: ${item.identifikasi_layanan || "Eksternal"}`, margin, contentStartY + 17);
+      doc.setFont("helvetica", "normal");
+
       const formattedBiaya =
         item.biaya_tarif && item.biaya_tarif !== "Gratis"
           ? `Rp ${Number(
@@ -356,30 +361,39 @@ export default function LaporanPage() {
       // ============================================
       // 3. LOGIKA GAMBAR LAMPIRAN (Halaman Baru & Full Size)
       // ============================================
-      const imagePath = item.sistem_mekanisme_prosedur_path;
+      const imagePath = item.gambar_alur_path || item.sistem_mekanisme_prosedur_path;
 
       if (imagePath) {
-        doc.addPage(); 
-        
+        doc.addPage();
         let currentY = 20;
-        
         doc.setFont("helvetica", "bold");
         doc.setFontSize(12);
+        
+        // Judul Lampiran
         doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
-        currentY += 10;
+        currentY += 15;
 
         try {
           let imgUrl = imagePath;
+          
+          // Fix URL jika masih path relatif database
           if (!imgUrl.startsWith("http")) {
-            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); 
-            const fileName = imgUrl.split(/[/\\]/).pop(); 
+            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); // Hapus /api di ujung
+            const fileName = imagePath.split(/[/\\]/).pop(); // Ambil nama file saja
             imgUrl = `${baseUrl}/uploads/${fileName}`;
           }
 
-          const response = await fetch(imgUrl, { mode: 'cors' });
-          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+          // Fetch gambar
+          const response = await fetch(imgUrl, { 
+            mode: 'cors',
+            headers: { "Bypass-Tunnel-Reminder": "true" } 
+          });
+
+          if (!response.ok) throw new Error("Gagal fetch file");
           const blob = await response.blob();
 
+          // CEK TIPE FILE DARI BLOB
+          // Jika gambar (JPG/PNG), tampilkan. Jika PDF, beri pesan teks.
           if (blob.type.startsWith("image/")) {
             const base64Img = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
@@ -389,38 +403,33 @@ export default function LaporanPage() {
             });
 
             const imgProps = doc.getImageProperties(base64Img);
-            
             const maxW = pageWidth - (margin * 2);
             const maxH = pageHeight - currentY - margin;
             const imgRatio = imgProps.width / imgProps.height;
             const pageRatio = maxW / maxH;
 
-            let finalImgWidth, finalImgHeight;
-
+            let finalW, finalH;
             if (imgRatio > pageRatio) {
-                finalImgWidth = maxW;
-                finalImgHeight = finalImgWidth / imgRatio;
+              finalW = maxW;
+              finalH = finalW / imgRatio;
             } else {
-                finalImgHeight = maxH;
-                finalImgWidth = finalImgHeight * imgRatio;
+              finalH = maxH;
+              finalW = finalH * imgRatio;
             }
 
-            const xPos = (pageWidth - finalImgWidth) / 2;
-            const imgFormat = blob.type.includes("png") ? "PNG" : "JPEG";
-            doc.addImage(base64Img, imgFormat, xPos, currentY, finalImgWidth, finalImgHeight);
-
-          } else {
-             doc.setFont("helvetica", "italic");
-             doc.setFontSize(10);
-             doc.setTextColor(100);
-             doc.text("(Lampiran berupa file PDF/Dokumen. Tidak dapat dipreview.)", pageWidth / 2, currentY + 50, { align: "center" });
+            const xPos = (pageWidth - finalW) / 2;
+            doc.addImage(base64Img, blob.type.includes("png") ? "PNG" : "JPEG", xPos, currentY, finalW, finalH);
+            
+          } else if (blob.type === "application/pdf") {
+            // JIKA FILE ADALAH PDF
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(11);
+            doc.setTextColor(60, 60, 60);
+            doc.text("Lampiran tersedia dalam format PDF.", pageWidth / 2, currentY + 15, { align: "center" });
+            doc.text("Silakan unduh lampiran melalui tombol Detail di aplikasi.", pageWidth / 2, currentY + 23, { align: "center" });
           }
-
         } catch (err) {
-          console.error("Gagal memuat gambar lampiran:", err);
-          doc.setTextColor(255, 0, 0);
-          doc.setFontSize(9);
-          doc.text("Gagal memuat gambar lampiran.", margin, currentY + 10);
+          console.error("Gagal muat lampiran:", err);
         }
       }
 
