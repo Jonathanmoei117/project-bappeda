@@ -28,6 +28,7 @@ export interface Columns<T extends object> {
 
 interface TableProps<T extends object> {
   data: T[];
+  totalDataCount?: number;
   columns: Columns<T>[];
   emptyMessage?: string;
   isLoading?: boolean;
@@ -42,6 +43,7 @@ interface TableProps<T extends object> {
 
 export function Table<T extends object>({
   data,
+  totalDataCount,
   columns,
   emptyMessage,
   isLoading = false,
@@ -190,9 +192,9 @@ export function Table<T extends object>({
             Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
             {Math.min(
               currentPage * itemsPerPage,
-              (currentPage - 1) * itemsPerPage + data.length
+              totalDataCount || data.length
             )}{" "}
-            dari {data.length} data
+            dari {totalDataCount || data.length} data
           </div>
 
           {/* Pagination Controls - Diperbaiki jaraknya */}

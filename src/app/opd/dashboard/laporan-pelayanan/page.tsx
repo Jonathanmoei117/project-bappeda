@@ -110,6 +110,8 @@ const getFilterLabel = (status: StatusFilter) => {
 
 export default function LaporanPublikPage() {
   const router = useRouter();
+
+  const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   
   // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
   const { isTableVisible, selectedDate } = useLayananStore(); 
@@ -123,6 +125,29 @@ export default function LaporanPublikPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
+  // Handler Pencarian dengan Loading
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    setIsLoading(true);
+
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+    searchTimeoutRef.current = setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
+  };
+
+  // Handler Filter Status dengan Loading
+  const handleFilterChange = (status: StatusFilter) => {
+    setIsLoading(true);
+    setFilterStatus(status);
+
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 600);
+  };
 
   // --- FETCH DATA ---
 // --- FETCH DATA (DEBUG VERSION) ---
@@ -456,7 +481,7 @@ export default function LaporanPublikPage() {
                   placeholder="Cari Riwayat..."
                   className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={handleSearchChange}
                   disabled={!isTableVisible}
                 />
               </div>
@@ -484,7 +509,7 @@ export default function LaporanPublikPage() {
                     {filterOptions.map((filter) => (
                         <DropdownMenuItem 
                             key={filter.label}
-                            onClick={() => setFilterStatus(filter.key)}
+                            onClick={() => handleFilterChange(filter.key)}
                             className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${
                                 filterStatus === filter.key 
                                 ? "bg-gray-100 border-l-4 border-l-gray-400" 
@@ -511,6 +536,7 @@ export default function LaporanPublikPage() {
           <div className="rounded-lg border border-gray-100 overflow-hidden">
               <Table<FormPemohon>
                 data={currentItems}
+                totalDataCount={filteredData.length}
                 columns={columns}
                 isLoading={isLoading}
                 emptyMessage={emptyMessage}

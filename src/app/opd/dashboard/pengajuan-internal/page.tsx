@@ -87,6 +87,31 @@ export default function PengajuanInternalPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   const currentIdOpd = getIdOpdFromCookie();
+  
+  const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const value = e.target.value;
+  setSearchQuery(value);
+  setIsLoading(true);
+  if (searchTimeoutRef.current) {
+    clearTimeout(searchTimeoutRef.current);
+  }
+  // 4. Set timer baru untuk matikan loading setelah 500ms
+  searchTimeoutRef.current = setTimeout(() => {
+    setIsLoading(false);
+  }, 500); 
+};
+
+const handleFilterChange = (status: StatusFilter) => {
+  setIsLoading(true);
+  setFilterStatus(status);
+  
+  // Beri jeda agar loading terasa
+  setTimeout(() => {
+    setIsLoading(false);
+  }, 600);
+};
 
   // --- FETCH DATA (GABUNGAN) ---
   useEffect(() => {
@@ -203,7 +228,19 @@ export default function PengajuanInternalPage() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const handlePageChange = (page: number) => setCurrentPage(page);
+  const handlePageChange = (page: number) => {
+  // 1. Nyalakan loading spinner di tabel
+  setIsLoading(true);
+  
+  // 2. Ubah state halaman saat ini
+  setCurrentPage(page);
+
+  // 3. Beri jeda sedikit (misal 600ms) agar animasi "Memuat data..." terlihat
+  // Setelah itu baru matikan loading-nya
+  setTimeout(() => {
+    setIsLoading(false);
+  }, 600);
+};
   
   useEffect(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
 
@@ -319,7 +356,9 @@ export default function PengajuanInternalPage() {
                 <Input
                   type="text" placeholder="Cari pengajuan..."
                   className="pl-10 h-10 w-full"
-                  value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} disabled={!isTableVisible}
+                  value={searchQuery} 
+                  onChange={handleSearchChange}  
+                  disabled={!isTableVisible}
                 />
               </div>
 
@@ -336,7 +375,7 @@ export default function PengajuanInternalPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-64" align="end">
                     {filterOptions.map((filter) => (
-                      <DropdownMenuItem key={filter.label} onClick={() => setFilterStatus(filter.key)} className="flex justify-between py-3">
+                      <DropdownMenuItem key={filter.label} onClick={() => handleFilterChange(filter.key)} className="flex justify-between py-3">
                         <span className={getStatusColor(filter.key)}>{filter.label}</span>
                         <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2">{filter.count}</span>
                       </DropdownMenuItem>
@@ -349,6 +388,7 @@ export default function PengajuanInternalPage() {
             <div className="rounded-lg border border-gray-100 overflow-hidden">
               <Table<FormPengajuan>
                 data={currentItems}
+                totalDataCount={filteredData.length}
                 columns={columns}
                 isLoading={isLoading}
                 // [UBAH 5] Pesan kosong disesuaikan

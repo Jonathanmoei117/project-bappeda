@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { useEffect } from "react"
+import { usePathname } from "next/navigation"
 import { SidebarProvider } from "@/app/ui/sidebar"
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import Topbar from "@/components/topbar/topbar"       
@@ -22,8 +24,40 @@ export default function LayoutClient({
   defaultOpen: boolean
   user: User
 }) {
-  
-  // Logic switch Topbar sudah ada di JSX bawah, jadi tidak butuh variabel tambahan.
+  const pathname = usePathname(); // Ambil URL saat ini
+
+  useEffect(() => {
+    // 1. Map URL Menu Utama ke Judul
+    const routeTitles: Record<string, string> = {
+      "/opd/dashboard": "Dashboard",
+      "/opd/dashboard/laporan": "Laporan Pelayanan",
+      "/opd/dashboard/laporan-pelayanan": "Riwayat Pelayanan",
+      "/opd/dashboard/pengajuan-internal": "Pengajuan Internal",
+      "/opd/dashboard/verifikasi-permohonan": "Verifikasi Pemohon",
+      "/opd/dashboard/layanan": "Manajemen Layanan",
+    };
+
+    // 2. Logika Penentuan Judul Dinamis
+    let pageTitle = "SISPP";
+
+    // Cek apakah sedang di halaman detail berdasarkan folder
+    if (pathname.includes("/laporan/detail")) {
+      pageTitle = "Detail Standar Pelayanan";
+    } else if (pathname.includes("/pengajuan-internal/detail")) {
+      pageTitle = "Detail Pengajuan";
+    } else if (pathname.includes("/verifikasi-permohonan/detail")) {
+      pageTitle = "Detail Permohonan";
+    } else if (pathname.includes("/laporan-pelayanan/detail")) {
+      pageTitle = "Detail Riwayat";
+    } else {
+      // Jika bukan halaman detail, ambil dari mapping menu utama
+      pageTitle = routeTitles[pathname] || "SISPP";
+    }
+
+    // 3. Eksekusi perubahan judul tab
+    document.title = `${pageTitle} | SISPP`;
+
+  }, [pathname]);
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
@@ -33,7 +67,6 @@ export default function LayoutClient({
         </aside>
         <div className="relative flex flex-col flex-1 bg-gradient-to-b from-white via-sky-100 to-sky-300">
           <header className="sticky top-0 z-40 text-black shadow">
-            {/* Logic Penentuan Topbar */}
             {user?.role === 'opd' ? <TopbarOpd /> : <Topbar />}
           </header>
           <main className="relative flex-1 overflow-y-auto bg-transparent">

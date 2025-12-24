@@ -96,13 +96,61 @@ export default function LaporanPage() {
   const { isTableVisible, selectedDate, selectedOpd } = useLayananStore();
 
   const [data, setData] = useState<LaporanData[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
+
+  //fungsi state loading manual untuk filter
+  const [isManualLoading, setIsManualLoading] = useState<boolean>(false);
+
+  //fungsi loading debounce search
+  const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const value = e.target.value;
+  
+  // 1. Update input text segera agar tidak terasa lag
+  setSearchQuery(value);
+  
+  // 2. Aktifkan loading di tabel
+  setIsLoading(true);
+
+  // 3. Bersihkan timer sebelumnya (biar gak bentrok kalau ngetik cepet)
+  if (searchTimeoutRef.current) {
+    clearTimeout(searchTimeoutRef.current);
+  }
+
+  // 4. Set timer baru: loading akan berhenti 500ms setelah abang berhenti ngetik
+  searchTimeoutRef.current = setTimeout(() => {
+      setIsLoading(false);
+    }, 500); 
+  };
+
+  const handleStatusChange = (status: StatusFilter) => {
+    setIsManualLoading(true);
+    
+    // Update status filter
+    setFilterStatus(status);
+
+    // Simulasi loading selama 800ms (atau sesuaikan keinginan)
+    setTimeout(() => {
+      setIsManualLoading(false);
+    }, 800);
+  };
+
+  // Helper untuk warna garis samping (border-left) sesuai status
+  const getStatusBorderColor = (status: StatusFilter) => {
+    switch (status) {
+      case "Disetujui": return "border-l-emerald-500";
+      case "Ditolak": return "border-l-red-500";
+      case "Menunggu Validasi": return "border-l-amber-500";
+      default: return "border-l-gray-400";
+    }
+  };
 
   // [FETCH DATA]
   useEffect(() => {
@@ -221,9 +269,19 @@ export default function LaporanPage() {
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
+const handlePageChange = (page: number) => {
+  // 1. Nyalakan loading spinner di tabel
+  setIsLoading(true);
+  
+  // 2. Ubah state halaman saat ini
+  setCurrentPage(page);
+
+  // 3. Beri jeda sedikit (misal 600ms) agar animasi "Memuat data..." terlihat
+  // Setelah itu baru matikan loading-nya
+  setTimeout(() => {
+    setIsLoading(false);
+  }, 600);
+};
 
   useEffect(() => {
     setCurrentPage(1);
@@ -652,7 +710,7 @@ export default function LaporanPage() {
                 placeholder="Cari laporan..."
                 className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={handleSearchChange}
                 disabled={!isTableVisible}
               />
             </div>
@@ -678,10 +736,10 @@ export default function LaporanPage() {
                   {filterOptions.map((filter) => (
                     <DropdownMenuItem
                       key={filter.label}
-                      onClick={() => setFilterStatus(filter.key)}
+                      onClick={() => handleStatusChange(filter.key)}
                       className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${
                         filterStatus === filter.key
-                          ? "bg-gray-100 border-l-4 border-l-gray-400"
+                          ? `bg-gray-50 border-l-4 ${getStatusBorderColor(filter.key)}`
                           : "hover:bg-gray-50"
                       }`}
                     >
@@ -710,16 +768,25 @@ export default function LaporanPage() {
           </div>
 
           <div className="rounded-lg border border-gray-100 overflow-hidden">
-            <Table<LaporanData>
-              data={currentItems}
-              columns={columns}
-              isLoading={isLoading}
-              emptyMessage={emptyMessage}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={handlePageChange}
-              itemsPerPage={itemsPerPage}
-            />
+            {isManualLoading ? (
+              // Spinner yang Anda minta
+              <div className="flex flex-col items-center justify-center py-20 space-y-3">
+                <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin blur-[0.5px]"></div>
+                <p className="text-gray-500 font-medium">Memuat data...</p>
+              </div>
+            ) : (
+              <Table<LaporanData>
+                data={currentItems}
+                totalDataCount={filteredData.length}
+                columns={columns}
+                isLoading={isLoading}
+                emptyMessage={emptyMessage}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                itemsPerPage={itemsPerPage}
+              />
+            )}
           </div>
         </CardContent>
       </Card>

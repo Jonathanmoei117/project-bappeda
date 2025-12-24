@@ -63,6 +63,8 @@ const getIdOpdFromCookie = (): number | null => {
 
 export default function ValidasiPublikPage() {
   const router = useRouter();
+
+  const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   
   // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
   const { isTableVisible, selectedDate } = useLayananStore();
@@ -78,6 +80,21 @@ export default function ValidasiPublikPage() {
   const [itemsPerPage] = useState(5);
   
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    setIsLoading(true); // Nyalakan loading saat mengetik
+
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // Berhenti loading setelah 500ms berhenti mengetik
+    searchTimeoutRef.current = setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
+  };
 
 // --- FETCH DATA (PERBAIKAN ERROR 500) ---
   useEffect(() => {
@@ -194,9 +211,15 @@ export default function ValidasiPublikPage() {
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
   
   const handlePageChange = (page: number) => {
+    setIsLoading(true);
     setCurrentPage(page);
+
+    // Simulasi loading 500ms agar user tahu data sedang berganti
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
   };
-  
+    
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
@@ -344,7 +367,7 @@ export default function ValidasiPublikPage() {
                 placeholder="Cari Pemohon / Judul..."
                 className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={handleSearchChange}
                 disabled={!isTableVisible}
               />
             </div>
@@ -354,6 +377,7 @@ export default function ValidasiPublikPage() {
           <div className="rounded-lg border border-gray-100 overflow-hidden">
             <Table<FormPemohon>
               data={currentItems}
+              totalDataCount={filteredData.length}
               columns={columns}
               isLoading={isLoading}
               emptyMessage={emptyMessage}
