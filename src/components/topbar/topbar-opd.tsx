@@ -41,7 +41,7 @@ export default function TopbarOpd() {
         false
       );
     } else {
-      AlertNotification("Dinonaktifkan", "Tampilan data disembunyikan.", "info", 2000, false);
+      AlertNotification("Dinonaktifkan", "Tampilan data OPD dinonaktifkan.", "info", 2000, false);
     }
   };
 

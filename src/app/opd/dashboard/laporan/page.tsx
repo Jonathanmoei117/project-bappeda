@@ -21,6 +21,8 @@ import {
   House,
   ChevronDown,
   Download,
+  Building2,
+  Globe,
 } from "lucide-react";
 
 // UI Components
@@ -46,6 +48,7 @@ import {
 import { Table, type Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { motion } from "framer-motion";
+import LayoutEffect from "@/app/LayoutEffect"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -63,30 +66,23 @@ type LaporanData = JenisPelayanan & {
 };
 
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
+type TipeFilter = "Internal" | "Eksternal" | null; 
 
 const getStatusColor = (status: StatusFilter) => {
   switch (status) {
-    case "Menunggu Validasi":
-      return "text-yellow-600";
-    case "Ditolak":
-      return "text-red-600";
-    case "Disetujui":
-      return "text-green-600";
-    default:
-      return "text-gray-600";
+    case "Menunggu Validasi": return "text-yellow-600";
+    case "Ditolak": return "text-red-600";
+    case "Disetujui": return "text-green-600";
+    default: return "text-gray-600";
   }
 };
 
 const getStatusDotColor = (status: StatusFilter) => {
   switch (status) {
-    case "Menunggu Validasi":
-      return "bg-yellow-500";
-    case "Ditolak":
-      return "bg-red-500";
-    case "Disetujui":
-      return "bg-green-500";
-    default:
-      return "bg-gray-400";
+    case "Menunggu Validasi": return "bg-yellow-500";
+    case "Ditolak": return "bg-red-500";
+    case "Disetujui": return "bg-green-500";
+    default: return "bg-gray-400";
   }
 };
 
@@ -99,50 +95,46 @@ export default function LaporanPage() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
+  const [filterTipe, setFilterTipe] = useState<TipeFilter>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
 
-  //fungsi state loading manual untuk filter
   const [isManualLoading, setIsManualLoading] = useState<boolean>(false);
 
-  //fungsi loading debounce search
   const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const value = e.target.value;
-  
-  // 1. Update input text segera agar tidak terasa lag
-  setSearchQuery(value);
-  
-  // 2. Aktifkan loading di tabel
-  setIsLoading(true);
+    const value = e.target.value;
+    setSearchQuery(value);
+    setIsLoading(true);
 
-  // 3. Bersihkan timer sebelumnya (biar gak bentrok kalau ngetik cepet)
-  if (searchTimeoutRef.current) {
-    clearTimeout(searchTimeoutRef.current);
-  }
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
 
-  // 4. Set timer baru: loading akan berhenti 500ms setelah abang berhenti ngetik
-  searchTimeoutRef.current = setTimeout(() => {
-      setIsLoading(false);
-    }, 500); 
+    searchTimeoutRef.current = setTimeout(() => {
+        setIsLoading(false);
+      }, 500); 
   };
 
   const handleStatusChange = (status: StatusFilter) => {
     setIsManualLoading(true);
-    
-    // Update status filter
     setFilterStatus(status);
-
-    // Simulasi loading selama 800ms (atau sesuaikan keinginan)
     setTimeout(() => {
       setIsManualLoading(false);
     }, 800);
   };
 
-  // Helper untuk warna garis samping (border-left) sesuai status
+  const handleTipeChange = (tipe: TipeFilter) => {
+    setIsManualLoading(true);
+    setFilterTipe(tipe);
+    setTimeout(() => {
+      setIsManualLoading(false);
+    }, 800);
+  };
+
   const getStatusBorderColor = (status: StatusFilter) => {
     switch (status) {
       case "Disetujui": return "border-l-emerald-500";
@@ -204,28 +196,17 @@ export default function LaporanPage() {
             );
           });
 
-          // LOGIKA ANTRIAN BANK (HYBRID SORTING) Tujuan: Data "Menunggu" prioritas paling atas (FIFO), Data "Selesai" masuk arsip di bawah (LIFO).
+          // LOGIKA SORTING
           const sortedData = dateFiltered.sort((a, b) => {
-            // 1. CEK STATUS: Apakah nasabah masih antri atau sudah selesai?
-            // (Kita anggap "Menunggu Validasi" atau null itu sedang antri)
             const isDoneA = ["Disetujui", "Ditolak"].includes(a.status_validasi || "");
             const isDoneB = ["Disetujui", "Ditolak"].includes(b.status_validasi || "");
 
-            // 2. PISAHKAN ZONA (Grouping)
-            // Jika A masih Antri, dan B sudah Selesai -> A WAJIB DI ATAS (Naik ke Zona Antrian)
             if (!isDoneA && isDoneB) return -1;
-            
-            // Jika A sudah Selesai, dan B masih Antri -> B WAJIB DI ATAS (A Turun ke Zona Arsip)
             if (isDoneA && !isDoneB) return 1;
 
-            // 3. ATUR URUTAN DI DALAM MASING-MASING ZONA
             if (!isDoneA && !isDoneB) {
-              // [ZONA ANTRIAN] -> PAKAI LOGIKA FIFO (First In, First Out)
-              // "Siapa datang duluan (Tanggal Lama), duduk di kursi paling depan."
               return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
             } else {
-              // [ZONA ARSIP] -> PAKAI LOGIKA LIFO (Last In, First Out)
-              // "Berkas yang baru saja selesai diproses, taruh di tumpukan paling atas arsip."
               return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
             }
           });
@@ -254,6 +235,13 @@ export default function LaporanPage() {
       });
     }
 
+    if (filterTipe) {
+      result = result.filter((item) => {
+        const tipe = item.identifikasi_layanan || "Eksternal"; 
+        return tipe === filterTipe;
+      });
+    }
+
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter((item) =>
@@ -262,34 +250,26 @@ export default function LaporanPage() {
     }
 
     return result;
-  }, [data, filterStatus, searchQuery]);
+  }, [data, filterStatus, filterTipe, searchQuery]);
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-const handlePageChange = (page: number) => {
-  // 1. Nyalakan loading spinner di tabel
-  setIsLoading(true);
-  
-  // 2. Ubah state halaman saat ini
-  setCurrentPage(page);
-
-  // 3. Beri jeda sedikit (misal 600ms) agar animasi "Memuat data..." terlihat
-  // Setelah itu baru matikan loading-nya
-  setTimeout(() => {
-    setIsLoading(false);
-  }, 600);
-};
+  const handlePageChange = (page: number) => {
+    setIsLoading(true);
+    setCurrentPage(page);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 600);
+  };
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterStatus]);
+  }, [searchQuery, filterStatus, filterTipe]);
 
-  // =========================================================================
-  // --- [UPDATE FIX] LOGIKA DOWNLOAD PDF ---
-  // =========================================================================
+  // [PDF DOWNLOAD LOGIC]
   const handleDownloadPDF = async (item: LaporanData) => {
     const toastId = toast.loading("Sedang memproses PDF...");
 
@@ -299,14 +279,10 @@ const handlePageChange = (page: number) => {
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 14;
 
-      // ============================================
-      // 1. HEADER (HANYA LOGO + GARIS)
-      // ============================================
       const startY_Logo = 10;
-      const logoWidth = 25; // Kita tentukan lebarnya 25mm
-      let logoHeight = 25; // Default tinggi, nanti akan diupdate agar proporsional
+      const logoWidth = 25; 
+      let logoHeight = 25; 
 
-      // --- A. LOGO ---
       try {
           const logoUrl = '/bpd/madiun.png'; 
           
@@ -320,31 +296,21 @@ const handlePageChange = (page: number) => {
                   reader.readAsDataURL(logoBlob);
               });
 
-              // [FIX PENTING] Ambil properti asli gambar untuk hitung rasio
               const imgProps = doc.getImageProperties(logoBase64);
-              
-              // Hitung tinggi proporsional berdasarkan lebar yang kita mau (25mm)
               logoHeight = (imgProps.height * logoWidth) / imgProps.width;
-
-              // Gambar logo dengan tinggi yang sudah proporsional
               doc.addImage(logoBase64, "PNG", margin, startY_Logo, logoWidth, logoHeight); 
           }
       } catch (err) {
           console.error("Gagal memuat logo:", err);
       }
 
-      // --- B. GARIS HITAM DI BAWAH LOGO ---
-      // Posisi garis menyesuaikan tinggi logo yang sudah proporsional
       const lineY = startY_Logo + logoHeight + 5; 
 
       doc.setLineWidth(0.5);
       doc.setDrawColor(0, 0, 0); 
       doc.line(margin, lineY, pageWidth - margin, lineY);
       
-      // ============================================
-      // 2. ISI SURAT (Tabel Laporan)
-      // ============================================
-      const contentStartY = lineY + 10; // Mulai tulis isi setelah garis
+      const contentStartY = lineY + 10; 
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
@@ -359,7 +325,7 @@ const handlePageChange = (page: number) => {
       doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, margin, contentStartY + 7);
       doc.text(`Periode: ${periodeStr}`, margin, contentStartY + 12);
 
-      doc.setFont("helvetica", "bold"); // Buat bold agar menonjol
+      doc.setFont("helvetica", "bold"); 
       doc.text(`Tipe Layanan: ${item.identifikasi_layanan || "Eksternal"}`, margin, contentStartY + 17);
       doc.setFont("helvetica", "normal");
 
@@ -416,9 +382,6 @@ const handlePageChange = (page: number) => {
         },
       });
 
-      // ============================================
-      // 3. LOGIKA GAMBAR LAMPIRAN (Halaman Baru & Full Size)
-      // ============================================
       const imagePath = item.gambar_alur_path || item.sistem_mekanisme_prosedur_path;
 
       if (imagePath) {
@@ -427,21 +390,18 @@ const handlePageChange = (page: number) => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(12);
         
-        // Judul Lampiran
         doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
         currentY += 15;
 
         try {
           let imgUrl = imagePath;
           
-          // Fix URL jika masih path relatif database
           if (!imgUrl.startsWith("http")) {
-            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); // Hapus /api di ujung
-            const fileName = imagePath.split(/[/\\]/).pop(); // Ambil nama file saja
+            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); 
+            const fileName = imagePath.split(/[/\\]/).pop(); 
             imgUrl = `${baseUrl}/uploads/${fileName}`;
           }
 
-          // Fetch gambar
           const response = await fetch(imgUrl, { 
             mode: 'cors',
             headers: { "Bypass-Tunnel-Reminder": "true" } 
@@ -450,8 +410,6 @@ const handlePageChange = (page: number) => {
           if (!response.ok) throw new Error("Gagal fetch file");
           const blob = await response.blob();
 
-          // CEK TIPE FILE DARI BLOB
-          // Jika gambar (JPG/PNG), tampilkan. Jika PDF, beri pesan teks.
           if (blob.type.startsWith("image/")) {
             const base64Img = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
@@ -479,7 +437,6 @@ const handlePageChange = (page: number) => {
             doc.addImage(base64Img, blob.type.includes("png") ? "PNG" : "JPEG", xPos, currentY, finalW, finalH);
             
           } else if (blob.type === "application/pdf") {
-            // JIKA FILE ADALAH PDF
             doc.setFont("helvetica", "normal");
             doc.setFontSize(11);
             doc.setTextColor(60, 60, 60);
@@ -501,7 +458,7 @@ const handlePageChange = (page: number) => {
     }
   };
 
-  const filterOptions = [
+  const statusOptions = [
     { key: null as StatusFilter, label: "Semua Status", count: data.length },
     {
       key: "Menunggu Validasi" as StatusFilter,
@@ -521,6 +478,12 @@ const handlePageChange = (page: number) => {
       label: "Ditolak",
       count: data.filter((item) => item.status_validasi === "Ditolak").length,
     },
+  ];
+
+  const tipeOptions = [
+    { key: null as TipeFilter, label: "Semua Tipe", count: data.length },
+    { key: "Internal" as TipeFilter, label: "Internal", count: data.filter((item) => item.identifikasi_layanan === "Internal").length, },
+    { key: "Eksternal" as TipeFilter, label: "Eksternal", count: data.filter((item) => (item.identifikasi_layanan || "Eksternal") === "Eksternal").length, },
   ];
 
   const columns: Columns<LaporanData>[] = [
@@ -551,7 +514,6 @@ const handlePageChange = (page: number) => {
       label: "BIAYA",
       render: (item) => {
         const b = item.biaya_tarif?.toString().trim() ?? "";
-        
         return (
             <div className="text-left">
                 {(() => {
@@ -583,6 +545,8 @@ const handlePageChange = (page: number) => {
     {
       fieldId: "status_validasi",
       label: "STATUS VALIDASI",
+      // [FIX] Fit content (mentok ke isi)
+      className: "w-[1%] whitespace-nowrap",
       render: (item) => {
         let color = "",
           icon = null;
@@ -615,12 +579,43 @@ const handlePageChange = (page: number) => {
       },
     },
     {
+      fieldId: "identifikasi_layanan",
+      label: "TIPE LAYANAN",
+      // [FIX] Fit content (mentok ke isi)
+      className: "w-[1%] whitespace-nowrap",
+      render: (item) => {
+        const tipe = item.identifikasi_layanan || "Eksternal";
+        const isInternal = tipe === "Internal";
+        
+        return (
+          <div className="flex justify-start w-full">
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border
+              ${isInternal 
+                ? "bg-purple-100 text-purple-700 border-purple-200" 
+                : "bg-blue-100 text-blue-700 border-blue-200"
+              }`}
+            >
+              {isInternal 
+                ? <Building2 className="w-3 h-3 mr-1.5" /> 
+                : <Globe className="w-3 h-3 mr-1.5" />
+              }
+              {tipe}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
       fieldId: "aksi",
       label: "AKSI",
+      className: "w-[1%] whitespace-nowrap",
       render: (item) => {
-        // === [BYPASS] Selalu tampilkan tombol Unduh tanpa syarat status ===
+        // 1. Cek statusnya dulu
+        const isApproved = item.status_validasi === "Disetujui";
+
         return (
           <div className="flex items-center justify-start gap-2">
+            {/* Tombol Detail (Biarkan tetap bisa diakses) */}
             <Button
               variant="outline"
               size="sm"
@@ -635,13 +630,20 @@ const handlePageChange = (page: number) => {
               Detail
             </Button>
 
-            {/* Tombol Unduh selalu muncul */}
+            {/* 2. Tombol Unduh dengan Kondisi */}
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleDownloadPDF(item)}
-              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
-              title="Download PDF Laporan"
+              // Disable jika belum disetujui
+              disabled={!isApproved} 
+              onClick={() => isApproved && handleDownloadPDF(item)}
+              // Ubah style: Kalau approved pakai gradient biru, kalau belum pakai abu-abu
+              className={`px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md border-none shadow-md transition-all flex items-center gap-1.5
+                ${isApproved 
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 text-white cursor-pointer" 
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none"
+                }`}
+              title={isApproved ? "Download PDF Laporan" : "Menunggu Validasi Pemda"}
             >
               <Download className="w-3.5 h-3.5" />
               Unduh
@@ -659,10 +661,13 @@ const handlePageChange = (page: number) => {
     if (!isTableVisible) {
       return "Pilih Tanggal pada menu atas, dan klik tombol Aktifkan untuk melihat laporan.";
     }
-    return filterStatus
-      ? `Tidak ada data dengan status "${filterStatus}".`
-      : "Tidak ada data standar pelayanan untuk periode ini.";
-  }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
+    
+    if (filterStatus || filterTipe) {
+      return "Tidak ada data yang cocok dengan filter yang dipilih.";
+    }
+
+    return "Tidak ada data standar pelayanan untuk periode ini.";
+  }, [filterStatus, filterTipe, searchQuery, filteredData.length, isTableVisible]);
 
   return (
     <div className="p-2 min-h-screen w-full">
@@ -715,13 +720,45 @@ const handlePageChange = (page: number) => {
               />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
                     disabled={!isTableVisible}
-                    className="flex items-center gap-2 px-6 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[180px] justify-between"
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[150px] justify-between"
+                  >
+                    <span className="font-medium">
+                      {filterTipe || "Semua Tipe"}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-gray-500" />
+                  </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent className="w-56" align="end">
+                  {tipeOptions.map((option) => (
+                    <DropdownMenuItem
+                      key={option.label}
+                      onClick={() => handleTipeChange(option.key)}
+                      className={`flex items-center justify-between py-2 px-3 cursor-pointer transition-colors ${
+                        filterTipe === option.key ? "bg-blue-50 text-blue-700" : "hover:bg-gray-50"
+                      }`}
+                    >
+                      <span className="font-medium">{option.label}</span>
+                      <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-700 rounded-full font-medium">
+                        {option.count}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={!isTableVisible}
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[160px] justify-between"
                   >
                     <span
                       className={`font-medium ${getStatusColor(filterStatus)}`}
@@ -733,7 +770,7 @@ const handlePageChange = (page: number) => {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="w-64" align="end">
-                  {filterOptions.map((filter) => (
+                  {statusOptions.map((filter) => (
                     <DropdownMenuItem
                       key={filter.label}
                       onClick={() => handleStatusChange(filter.key)}
@@ -767,9 +804,14 @@ const handlePageChange = (page: number) => {
             </div>
           </div>
 
-          <div className="rounded-lg border border-gray-100 overflow-hidden">
+          <LayoutEffect 
+            className="rounded-lg border border-gray-100 overflow-hidden"
+            isInviewState={{
+              trueState: "opacity-100 scale-100 translate-y-0",
+              falseState: "opacity-0 scale-95 translate-y-5" // Sedikit custom agar tidak terlalu 'lompat'
+            }}
+          >
             {isManualLoading ? (
-              // Spinner yang Anda minta
               <div className="flex flex-col items-center justify-center py-20 space-y-3">
                 <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin blur-[0.5px]"></div>
                 <p className="text-gray-500 font-medium">Memuat data...</p>
@@ -787,7 +829,7 @@ const handlePageChange = (page: number) => {
                 itemsPerPage={itemsPerPage}
               />
             )}
-          </div>
+          </LayoutEffect>
         </CardContent>
       </Card>
     </motion.div>
