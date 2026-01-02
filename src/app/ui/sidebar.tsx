@@ -2,14 +2,21 @@
 
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
-import { cva, VariantProps } from "class-variance-authority"
-import { PanelLeftClose, PanelRightClose } from "lucide-react"
-import Image from "next/image";
-import { useMobile } from "@/hooks/use-mobile"
+import { cva, type VariantProps } from "class-variance-authority"
+import { PanelLeftIcon } from "lucide-react"
+import Image from "next/image"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/ui/button"
 import { Input } from "@/app/ui/input"
 import { Separator } from "@/app/ui/separator"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/app/ui/sheet"
 import { Skeleton } from "@/app/ui/skeleton"
 import {
   Tooltip,
@@ -21,9 +28,9 @@ import {
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
+const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
-
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -59,7 +66,7 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useMobile();
+  const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
@@ -152,27 +159,69 @@ function Sidebar({
   children,
   ...props
 }: React.ComponentProps<"div"> & {
-  side?: "left" | "right";
-  variant?: "sidebar" | "floating" | "inset";
-  collapsible?: "offcanvas" | "icon" | "none";
+  side?: "left" | "right"
+  variant?: "sidebar" | "floating" | "inset"
+  collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const {  state } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
+  // --- 1. VERSI TANPA COLLAPSIBLE ---
   if (collapsible === "none") {
     return (
       <div
         data-slot="sidebar"
         className={cn(
-          "bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col",
+          "text-sidebar-foreground flex h-full w-[var(--sidebar-width)] flex-col relative overflow-hidden",
           className
         )}
         {...props}
       >
-        {children}
+        <Image
+          src="/bpd/IMG1.png"
+          alt="Sidebar Background"
+          fill
+          className="object-cover object-left absolute inset-0 z-0"
+          priority
+        />
+        <div className="relative z-10 flex h-full flex-col">{children}</div>
       </div>
-    );
+    )
   }
 
+  // --- 2. VERSI MOBILE (SHEET) ---
+  if (isMobile) {
+    return (
+      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+        <SheetContent
+          data-sidebar="sidebar"
+          data-slot="sidebar"
+          data-mobile="true"
+          className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"
+          style={
+            {
+              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
+            } as React.CSSProperties
+          }
+          side={side}
+        >
+          <Image
+            src="/bpd/IMG1.png"
+            alt="Sidebar Background"
+            fill
+            className="object-cover absolute inset-0 z-0 border-gray-200"
+            priority
+          />
+          <SheetHeader className="sr-only">
+            <SheetTitle>Sidebar</SheetTitle>
+            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+          </SheetHeader>
+          <div className="flex h-full w-full flex-col">{children}</div>
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
+  // --- 3. VERSI DESKTOP ---
   return (
     <div
       className="group peer text-sidebar-foreground hidden md:block"
@@ -182,47 +231,38 @@ function Sidebar({
       data-side={side}
       data-slot="sidebar"
     >
-      {/* Sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-[var(--sidebar-width)] bg-transparent transition-[width] duration-200 ease-linear",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+            : "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]"
         )}
       />
-
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-[var(--sidebar-width)] transition-[left,right,width] duration-200 ease-linear md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
+            : "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)] group-data-[side=left]:border-r group-data-[side=right]:border-l",
           className
         )}
         {...props}
       >
-        {/* 🎨 Background Sidebar dengan gambar */}
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className={cn(
-            "bg-gradient-to-br from-blue-800 to-sky-400 text-white",
-            "group-data-[variant=floating]:border-sidebar-border",
-            "flex h-full w-full flex-col",
-            "group-data-[variant=floating]:rounded-lg",
-            "group-data-[variant=floating]:border",
-            "group-data-[variant=floating]:shadow-sm"
-          )}
+          // Tambahkan relative & overflow-hidden
+          className="relative flex h-full w-full flex-col overflow-hidden group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm"
         >
-          {/* Gambar latar belakang */}
+          {/* IMAGE BACKGROUND DESKTOP */}
           <Image
             src="/bpd/IMG1.png"
             alt="Sidebar Background"
@@ -230,18 +270,14 @@ function Sidebar({
             className="object-cover object-left md:object-[20%_center] absolute inset-0 z-0"
             priority
           />
-
-          {/* Lapisan transparan agar teks tetap terbaca */}
-          <div className="absolute inset-0 bg-black/40 z-10" />
-
-          {/* Konten Sidebar */}
-          <div className="relative z-20 text-white flex flex-col h-full">
+          {/* CONTENT DESKTOP */}
+          <div className="relative z-10 flex h-full w-full flex-col">
             {children}
           </div>
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 function SidebarTrigger({
@@ -249,7 +285,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, open  } = useSidebar(); // pastikan hook ini punya isOpen state
+  const { toggleSidebar } = useSidebar()
 
   return (
     <Button
@@ -259,19 +295,15 @@ function SidebarTrigger({
       size="icon"
       className={cn("size-7", className)}
       onClick={(event) => {
-        onClick?.(event);
-        toggleSidebar();
+        onClick?.(event)
+        toggleSidebar()
       }}
       {...props}
     >
-      {open ? (
-        <PanelLeftClose className="w-12 h-12" />
-      ) : (
-        <PanelRightClose className="w-12 h-12" />
-      )}
+      <PanelLeftIcon />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
-  );
+  )
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
@@ -400,7 +432,7 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        " text-white ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
         className
       )}
@@ -432,10 +464,6 @@ function SidebarGroupAction({
   )
 }
 
-// -- Di bawah ini adalah bagian yang dimodifikasi --
-
-// (Komponen dari SidebarProvider hingga SidebarGroupAction tidak perlu diubah karena tidak menampilkan teks utama)
-
 function SidebarGroupContent({
   className,
   ...props
@@ -444,7 +472,7 @@ function SidebarGroupContent({
     <div
       data-slot="sidebar-group-content"
       data-sidebar="group-content"
-      className={cn("text-white w-full text-sm hover:text-black", className)} // Sudah benar
+      className={cn("w-full text-sm", className)}
       {...props}
     />
   )
@@ -455,7 +483,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("text-white flex w-full min-w-0 flex-col gap-1 hover:text-black ", className)} // Sudah benar
+      className={cn("flex w-full min-w-0 flex-col gap-1", className)}
       {...props}
     />
   )
@@ -466,29 +494,20 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
-      className={cn("text-white group/menu-item relative hover:text-black ", className)} // Sudah benar
+      className={cn("group/menu-item relative", className)}
       {...props}
     />
   )
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-colors duration-150 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: [
-          // 🌫️ 1. Background dasar: abu-abu transparan + efek blur
-          "bg-gray-200/30 backdrop-blur-sm rounded-md p-1 text-white",
-          // 🎨 2. Efek hover: putih bersih + teks hitam
-          "hover:bg-white hover:text-black",
-          // 📍 3. Tombol aktif atau dropdown terbuka = gaya sama dengan hover
-          "data-[active=true]:bg-white data-[active=true]:text-black data-[active=true]:font-medium",
-          "data-[state=open]:bg-white data-[state=open]:text-black",
-        ],
-
+        default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
-          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-white hover:text-black hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
+          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
         default: "h-8 text-sm",
@@ -502,7 +521,6 @@ const sidebarMenuButtonVariants = cva(
     },
   }
 )
-
 
 function SidebarMenuButton({
   asChild = false,
@@ -522,24 +540,24 @@ function SidebarMenuButton({
 
   const button = (
     <Comp
-      {...props}
-      // pastikan props di-spread terakhir biar tidak override
-      type="button"
       data-slot="sidebar-menu-button"
       data-sidebar="menu-button"
       data-size={size}
       data-active={isActive}
       className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
-      suppressHydrationWarning
+      {...props}
     />
   )
 
-  if (!tooltip) return button
+  if (!tooltip) {
+    return button
+  }
 
-  const tooltipProps =
-    typeof tooltip === "string"
-      ? { children: tooltip }
-      : tooltip
+  if (typeof tooltip === "string") {
+    tooltip = {
+      children: tooltip,
+    }
+  }
 
   return (
     <Tooltip>
@@ -548,7 +566,7 @@ function SidebarMenuButton({
         side="right"
         align="center"
         hidden={state !== "collapsed" || isMobile}
-        {...tooltipProps}
+        {...tooltip}
       />
     </Tooltip>
   )
@@ -570,14 +588,15 @@ function SidebarMenuAction({
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        "text-white/80 ring-sidebar-ring hover:bg-white/10 hover:text-black peer-hover/menu-button:text-white absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground peer-hover/menu-button:text-sidebar-accent-foreground absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        // Increases the hit area of the button on mobile.
         "after:absolute after:-inset-2 md:after:hidden",
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-1.5",
         "peer-data-[size=lg]/menu-button:top-2.5",
         "group-data-[collapsible=icon]:hidden",
         showOnHover &&
-          "peer-data-[active=true]/menu-button:text-white group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 md:opacity-0",
+        "peer-data-[active=true]/menu-button:text-sidebar-accent-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 md:opacity-0",
         className
       )}
       {...props}
@@ -594,8 +613,8 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "text-white pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none",
-        "peer-hover/menu-button:text-white peer-data-[active=true]/menu-button:text-white",
+        "text-sidebar-foreground pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none",
+        "peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-sidebar-accent-foreground",
         "peer-data-[size=sm]/menu-button:top-1",
         "peer-data-[size=default]/menu-button:top-1.5",
         "peer-data-[size=lg]/menu-button:top-2.5",
@@ -645,25 +664,21 @@ function SidebarMenuSkeleton({
   )
 }
 
-
-// 1. Komponen <ul> untuk sub-menu
 function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        // Border dibuat sedikit transparan agar tidak terlalu mencolok
-        "mx-3.5 flex min-w-0 flex-col gap-1  px-2.5 py-0.5",
+        "border-sidebar-border mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l px-2.5 py-0.5",
         "group-data-[collapsible=icon]:hidden",
         className
       )}
       {...props}
     />
-  );
+  )
 }
 
-// 2. Komponen <li> untuk item sub-menu
 function SidebarMenuSubItem({
   className,
   ...props
@@ -672,14 +687,12 @@ function SidebarMenuSubItem({
     <li
       data-slot="sidebar-menu-sub-item"
       data-sidebar="menu-sub-item"
-      // hover state dihapus dari <li> karena akan dikontrol oleh <button> di dalamnya
-      className={cn("group/menu-sub-item text-white relative", className)}
+      className={cn("group/menu-sub-item relative", className)}
       {...props}
     />
-  );
+  )
 }
 
-// 3. Komponen <a> atau <button> untuk tombol sub-menu (Paling Penting)
 function SidebarMenuSubButton({
   asChild = false,
   size = "md",
@@ -687,11 +700,11 @@ function SidebarMenuSubButton({
   className,
   ...props
 }: React.ComponentProps<"a"> & {
-  asChild?: boolean;
-  size?: "sm" | "md";
-  isActive?: boolean;
+  asChild?: boolean
+  size?: "sm" | "md"
+  isActive?: boolean
 }) {
-  const Comp = asChild ? Slot : "a";
+  const Comp = asChild ? Slot : "a"
 
   return (
     <Comp
@@ -700,19 +713,8 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        // Base classes
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 outline-hidden ring-sidebar-ring transition-colors duration-150 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
-        
-        // 1. Warna Dasar (Default)
-        "text-white [&>svg]:text-white/80",
-
-        // 2. Efek Hover
-        "hover:bg-white hover:text-black hover:[&>svg]:text-black",
-        
-        // 3. Tombol Aktif (Styling sama dengan hover)
-        "data-[active=true]:bg-white data-[active=true]:text-black data-[active=true]:[&>svg]:text-black",
-
-        // Kelas lain-lain
+        "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+        "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
         size === "sm" && "text-xs",
         size === "md" && "text-sm",
         "group-data-[collapsible=icon]:hidden",
@@ -720,7 +722,7 @@ function SidebarMenuSubButton({
       )}
       {...props}
     />
-  );
+  )
 }
 
 export {

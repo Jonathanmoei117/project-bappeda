@@ -5,11 +5,12 @@ import { SidebarProvider } from "@/app/ui/sidebar"
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import Topbar from "@/components/topbar/topbar"       
 import TopbarOpd from "@/components/topbar/topbar-opd" 
+import { UserRole } from "@/types/layanan"
 
 type User = {
   nama: string
   jabatan: string
-  role: "pemda" | "opd"
+  role: UserRole
   opd: string
 }
 

@@ -64,7 +64,7 @@ export function LoginForm({
       <FieldGroup>
         {/* Header */}
         <div className="flex flex-col items-center gap-1 text-center">
-          <Image src="/bpd/login.png" alt="Logo" width={70} height={70} />
+          <Image src="/bpd/Happy.png" alt="Logo" width={70} height={70} />
           <h1 className="text-2xl font-bold">Selamat Datang</h1>
           <p className="text-muted-foreground text-sm text-balance">
             Silakan login untuk melanjutkan
@@ -130,26 +130,9 @@ export function LoginForm({
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Memproses...
               </>
             ) : (
-              "Login"
+              "Masuk"
             )}
           </Button>
-        </Field>
-
-        {/* Separator dan Opsi Lainnya */}
-        <FieldSeparator> Belum punya akun?</FieldSeparator>
-
-        <Field>
-          <Link href="/register">
-            <Button
-              variant="outline"
-              type="button"
-              className="w-full bg-gray-200 text-gray-600 hover:bg-gray-300 flex items-center justify-center gap-2"
-            >
-              Daftar di sini
-              <CircleUserRound className="w-5 h-5" />
-            </Button>
-
-          </Link>
         </Field>
       </FieldGroup>
     </form>

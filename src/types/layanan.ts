@@ -2,14 +2,12 @@
  * Role Pengguna sesuai dengan konstanta di Backend Golang
  */
 export type UserRole = 
-  | "SUPER_ADMIN_PEMDA" 
-  | "STAFF_PEMDA" 
-  | "SUPER_ADMIN_OPD" 
-  | "STAFF_OPD";
+  | "superadminpemda" 
+  | "pemda"           
+  | "superadminopd" 
+  | "opd";
 
-/**
- * Tipe untuk Status Validasi Standar Pelayanan
- */
+
 export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 
 // ==============================================================================
