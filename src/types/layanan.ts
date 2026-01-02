@@ -1,59 +1,61 @@
-// File: src/types/layanan.ts
-// Deskripsi: Definisi tipe data yang disinkronkan dengan struktur backend Go terbaru.
-// Mencakup master data (OPD, User) dan transaksi (FormPengajuan & FormPemohon).
+/**
+ * Role Pengguna sesuai dengan konstanta di Backend Golang
+ */
+export type UserRole = 
+  | "SUPER_ADMIN_PEMDA" 
+  | "STAFF_PEMDA" 
+  | "SUPER_ADMIN_OPD" 
+  | "STAFF_OPD";
 
 /**
- * Tipe untuk data master Organisasi Perangkat Daerah (OPD).
+ * Tipe untuk Status Validasi Standar Pelayanan
  */
+export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
+
+// ==============================================================================
+// 1. MASTER DATA
+// ==============================================================================
+
 export interface OPD {
   id_opd: number;
+  kode_opd: string;
   nama_opd: string;
+  singkatan: string;
   alamat_opd: string;
+  email: string;
+  telepon: string;
+  stempel_url: string;
+  kop_surat_url: string;
   created_at: string;
-  updated_at?: string; // Optional jika tidak selalu dikirim
 }
 
-/**
- * Tipe untuk pengguna dari Pemerintah Daerah (Pemda) yang melakukan validasi.
- */
 export interface UserPemda {
   id_user_pemda: number;
   nama: string;
   nip: string;
+  role: UserRole;
   jabatan: string;
   created_at: string;
 }
 
-/**
- * Tipe untuk pengguna dari OPD yang menginput data layanan.
- */
 export interface UserOPD {
   id_user_opd: number;
   id_opd: number;
   nama: string;
   nip: string;
+  role: UserRole;
   jabatan: string;
   created_at: string;
   
   // Relasi
-  opd: OPD;
+  opd?: OPD;
 }
 
-/**
- * Tipe spesifik untuk status validasi agar lebih aman (type-safe).
- */
-export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
-
-/**
- * Tipe untuk Standar Pelayanan (Master Atribut Standar).
- */
 export interface JenisPelayanan {
-  // ATRIBUT PRIMER & FK
   id_jenis_pelayanan: number;
   id_opd: number;
   id_validator_pemda?: number;
 
-  // --- ATRIBUT STANDAR PELAYANAN ---
   nama_standar: string;
   dasar_hukum: string;
   persyaratan: string;
@@ -70,96 +72,72 @@ export interface JenisPelayanan {
   jaminan_keamanan: string;
   evaluasi_kinerja: string;
 
-  // --- KOLOM STATUS & WAKTU VALIDASI STANDAR ---
   status_validasi: StatusValidasi;
   keterangan_validasi?: string;
   tanggal_validasi?: string;
   created_at: string;
 
   // Relasi
-  opd: OPD;
+  opd?: OPD;
   validator_pemda?: UserPemda;
 }
 
 // ==============================================================================
-// TIPE TRANSAKSI (FORM & PENGAJUAN)
+// 2. TRANSAKSI & FORM
 // ==============================================================================
 
 /**
- * Interface untuk Data Pemohon (Formulir Awal/Identitas Pemohon).
- * Digunakan biasanya untuk data pemohon dari masyarakat umum (Publik).
+ * Master Data Pemohon (NIK dihapus sesuai model Go)
  */
 export interface FormPemohon {
-  id_form_pemohon?: number; // Optional karena saat submit (POST) belum ada ID
-  id_user_opd_input?: number;
+  id_form_pemohon: number;
+  id_user_opd_input: number;
   id_opd: number;
-  jenis_layanan?: number; // Seringkali dikirim sebagai ID saat submit
-
-  // --- Data Pemohon ---
-  nama_lengkap: string;
-  nik: string;
-  alamat: string | null;
-  nomor_hp: string | null;
-  email: string | null;
   
-  // --- Detail Tambahan (Sering dipakai di form publik) ---
+  nama_lengkap: string;
+  nomor_hp: string;
+  email: string;
+  alamat: string;
   judul: string;
   deskripsi: string;
-  dokumen: File | null; // Untuk handling file upload di frontend (bukan dari API response)
+  dokumen_path: string; // Di Backend menggunakan 'dokumen_path'
+  
+  created_at: string;
 
-  created_at?: string;
-
-  // Relasi (Optional karena tidak selalu di-load)
+  // Relasi
   user_opd_input?: UserOPD;
   opd?: OPD;
 }
 
 /**
- * FormPengajuan merepresentasikan tabel transaksi utama untuk pengajuan layanan (Internal/Resmi).
- * Struktur ini disesuaikan dengan models.go backend terbaru.
+ * Transaksi Pengajuan (Disederhanakan: NIP Pemohon, Tanpa Alamat)
  */
 export interface FormPengajuan {
   id_form_pengajuan: number;
-
-  // Foreign Keys
-  id_user_opd: number;
+  id_opd: number;
   id_jenis_pelayanan: number;
-  id_validator_pemda: number | null;
-  id_opd: number; 
+  id_user_opd: number;
 
-  // --- DATA PEMOHON ---
-  nama_pemohon_lengkap: string; // Sesuaikan dengan backend kamu (nama_pemohon_lengkap)
-  instansi_pemohon: string;
-  nik_pemohon: string | null;
-  alamat_pemohon: string | null;
-  nomor_hp_pemohon: string | null;
-  email_pemohon: string | null;
-  
-  // --- DETAIL PENGAJUAN ---
-  judul_pengajuan: string; 
-  deskripsi_singkat: string;      
+  // Data Pemohon Ringkas
+  nama_pemohon: string;
+  nip_pemohon: string; // Pengganti NIK
+  nomor_hp_pemohon: string;
+  email_pemohon: string;
 
-  // --- FILE & DOKUMEN (INI YANG BIKIN ERROR) ---
-  // Ganti 'berkas_pengajuan_path' menjadi 'dokumen_pengajuan_path'
-  // agar sesuai dengan apa yang dipanggil di page.tsx dan models.go
-  dokumen_pengajuan_path: string | null; 
-
-  // --- WAKTU ---
-  periode_mulai: string | null;
-  periode_selesai: string | null;
+  // Detail Pengajuan
+  judul_pengajuan: string;
+  deskripsi_singkat: string;
+  dokumen_pengajuan_path: string | null;
   is_agreed: boolean;
 
-  // --- STATUS ---
-  status_proses: string; 
-  status_validasi?: StatusValidasi; // Optional karena di backend V8 kamu hapus status_validasi di tabel ini
-  keterangan_validasi?: string | null;
+  periode_mulai: string | null; // ISO Date String
+  periode_selesai: string | null;
   
+  status_proses: string; // 'Baru', 'Diproses', 'Selesai'
   created_at: string;
-  tanggal_validasi?: string | null;
 
-  // --- DATA RELASIONAL (PRELOAD) ---
-  user_opd: UserOPD;
-  jenis_pelayanan: JenisPelayanan;
-  validator_pemda?: UserPemda | null;
-  opd: OPD; 
+  // Relasi
+  opd?: OPD;
+  jenis_pelayanan?: JenisPelayanan;
+  user_opd?: UserOPD;
 }

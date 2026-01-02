@@ -7,7 +7,7 @@ import { Button } from "@/app/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/app/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/ui/popover";
 import { OPD } from "@/types/layanan";
-import { useLayananStore } from "@/types/layananStore"; 
+import { useLayananStore } from "@/types/layananStore";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -17,9 +17,9 @@ export function OpdCombobox() {
   const [loading, setLoading] = React.useState(true);
 
   // Ambil state dan action dari store
-  const { selectedOpd, setSelectedOpd , refreshTrigger } = useLayananStore();
+  const { selectedOpd, setSelectedOpd, refreshTrigger } = useLayananStore();
 
-   const fetchOPD = React.useCallback(async () => {
+  const fetchOPD = React.useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
@@ -39,11 +39,28 @@ export function OpdCombobox() {
     fetchOPD();
   }, [fetchOPD, refreshTrigger]); // Tambah refreshTrigger sebagai dependency
 
+  const truncateText = (text: string, maxLength: number = 35) => {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + "...";
+  };
+
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open} className="w-[250px] justify-between text-gray-700">
-          {selectedOpd ? selectedOpd.nama_opd : "Pilih OPD..."}
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-[250px] justify-between text-gray-700 overflow-hidden"
+        >
+          {selectedOpd ? (
+            <span title={selectedOpd.nama_opd}>
+              {truncateText(selectedOpd.nama_opd, 25)}
+            </span>
+          ) : (
+            "Pilih OPD..."
+          )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

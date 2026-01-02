@@ -1,5 +1,5 @@
 import React from "react";
-import PemohonForm from "@/components/landing/form/pemohon";
+import PemohonForm from "@/app/landing/form/page";
 import PolygonBackground from "@/app/ui/PolygonBackground";
 
 export default function Page() {
