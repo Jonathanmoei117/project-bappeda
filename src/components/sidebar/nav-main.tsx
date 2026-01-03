@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight, type LucideIcon } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import {
   Collapsible,
@@ -9,6 +9,7 @@ import {
 } from "@/app/ui/collapsible" // Pastikan path ini benar
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -16,24 +17,26 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/app/ui/sidebar"
+import * as React from "react"
 
 export function NavMain({
   items,
 }: {
   items: {
     title: string
-    url: string // Ubah dari href ke url agar cocok dengan data sidebar
-    icon?: any    // Gunakan any atau React.ElementType agar cocok dengan Tabler & Lucide
+    url: string 
+    icon?: React.ElementType   
     isActive?: boolean
-    items?: {     // Tambahkan definisi untuk sub-menu
+    items?: {    
       title: string
       url: string
-      icon?: any
+      icon?: React.ElementType
     }[]
   }[]
 }) {
   return (
     <SidebarGroup>
+        <SidebarGroupLabel>KELOLA PELAYANAN</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           // Jika tidak ada sub-item, render menu biasa

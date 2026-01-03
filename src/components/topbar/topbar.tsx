@@ -12,7 +12,7 @@ import { AlertNotification } from "@/app/ui/Alert";
 export default function Topbar() {
   const {
     selectedOpd,
-    selectedDate, // [PERBAIKAN] Ganti selectedYear dengan selectedDate
+    selectedDate,
     toggleTableVisibility,
     isTableVisible,
     setTableVisibility,
@@ -20,9 +20,9 @@ export default function Topbar() {
 
   useEffect(() => {
     setTableVisibility(false);
-  }, [selectedOpd, selectedDate, setTableVisibility]); // [PERBAIKAN] Dependency array
+  }, [selectedOpd, selectedDate, setTableVisibility]);
 
-  // [PERBAIKAN] Helper untuk mengambil tahun dari selectedDate (untuk display notifikasi)
+  
   const getDisplayYear = () => {
     if (!selectedDate) return null;
     return new Date(selectedDate).getFullYear();

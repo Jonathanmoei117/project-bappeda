@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
-import { PanelLeftIcon } from "lucide-react"
+import { PanelLeftClose, PanelRightClose } from "lucide-react"
 import Image from "next/image"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -285,7 +285,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar , open  } = useSidebar()
 
   return (
     <Button
@@ -300,7 +300,11 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+     {open ? (
+        <PanelLeftClose className="w-12 h-12" />
+      ) : (
+        <PanelRightClose className="w-12 h-12" />
+      )}
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )
@@ -432,14 +436,17 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        "text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        // PERUBAHAN: w-fit agar sesuai teks, rounded (lebih kecil dari rounded-md), dan py-0.5 agar lebih ramping
+        "w-fit px-2 py-0.5 rounded sm:rounded-sm bg-gradient-to-r from-gray-100 to-gray-300 text-black ring-sidebar-ring flex items-center text-[10px] font-bold outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-3 [&>svg]:shrink-0",
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
+        "mb-1 ml-1", // Tambahan margin agar tidak terlalu menempel ke tepi
         className
       )}
       {...props}
     />
   )
 }
+
 
 function SidebarGroupAction({
   className,
@@ -501,18 +508,29 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-all duration-200 ease-in-out disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        outline:
-          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
+        default: [
+          // 🌈 Default: gradasi biru → cyan terang
+          "bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-sm",
+          // 🌊 Hover: versi gelapnya
+          "hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:shadow-md",
+          // 📍 Aktif / terbuka: sama dengan hover
+          "data-[active=true]:from-blue-700 data-[active=true]:to-cyan-600 data-[active=true]:text-white data-[active=true]:font-medium",
+          "data-[state=open]:from-blue-700 data-[state=open]:to-cyan-600 data-[state=open]:text-white",
+        ],
+        outline: [
+          // 🔲 Outline variant (kalau dibutuhkan)
+          "bg-transparent border border-blue-400 text-blue-700",
+          "hover:bg-gradient-to-r hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:border-transparent",
+        ],
       },
       size: {
-        default: "h-8 text-sm",
+        default: "h-9 text-sm",
         sm: "h-7 text-xs",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
+        lg: "h-12 text-base group-data-[collapsible=icon]:p-0!",
       },
     },
     defaultVariants: {
@@ -520,7 +538,8 @@ const sidebarMenuButtonVariants = cva(
       size: "default",
     },
   }
-)
+);
+
 
 function SidebarMenuButton({
   asChild = false,
@@ -713,17 +732,28 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
-        "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
-        size === "sm" && "text-xs",
-        size === "md" && "text-sm",
-        "group-data-[collapsible=icon]:hidden",
+        // 🌈 Default gradient
+        "flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sm font-medium transition-all duration-200 ease-in-out outline-hidden",
+        "bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-sm",
+        // 🌀 Hover & Active = gradasi lebih gelap
+        "hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:shadow-md",
+        "active:from-blue-700 active:to-cyan-600 active:text-white",
+        "data-[active=true]:from-blue-700 data-[active=true]:to-cyan-600 data-[active=true]:text-white data-[active=true]:shadow-inner",
+        // 🧩 Icon style
+        "[&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current",
+        // 📏 Size variants
+        size === 'sm' && 'h-6 text-xs',
+        size === 'md' && 'h-7 text-sm',
+        // 🧠 Accessibility & layout
+        "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:hidden",
         className
       )}
       {...props}
     />
   )
 }
+
+
 
 export {
   Sidebar,

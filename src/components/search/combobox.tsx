@@ -20,20 +20,25 @@ export function OpdCombobox() {
   const { selectedOpd, setSelectedOpd, refreshTrigger } = useLayananStore();
 
   const fetchOPD = React.useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
-      if (!response.ok) {
-        throw new Error("Gagal mengambil data OPD dari server");
-      }
-      const data: OPD[] = await response.json();
-      setOpdList(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  try {
+    setLoading(true);
+    const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
+    if (!response.ok) throw new Error("Gagal mengambil data OPD dari server");
+
+    const result = await response.json();
+
+    // Kalau backend mengembalikan { data: [...] } → ambil result.data
+    const data = Array.isArray(result) ? result : result.data || [];
+
+    setOpdList(data);
+  } catch (error) {
+    console.error("Error fetching OPD:", error);
+    setOpdList([]); // fallback agar tidak error map
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
 
   React.useEffect(() => {
     fetchOPD();

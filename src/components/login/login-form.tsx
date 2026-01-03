@@ -4,18 +4,19 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Cookies from "js-cookie"
 import Image from "next/image"
-import { Loader2, Eye, EyeOff, CircleUserRound } from "lucide-react"
+import { Loader2, Eye, EyeOff } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/app/ui/button"
 import {
   Field,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
+
 } from "@/app/ui/field"
 import { Input } from "@/app/ui/input"
 import { AlertNotification } from "@/app/ui/Alert"
-import Link from "next/link"
+import ReCAPTCHA from "react-google-recaptcha"
+
 
 type FormStatus = "idle" | "submitting"
 
@@ -28,9 +29,14 @@ export function LoginForm({
   const [password, setPassword] = useState("")
   const [status, setStatus] = useState<FormStatus>("idle")
   const [showPassword, setShowPassword] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!captchaToken) {
+      AlertNotification("Peringatan", "Silakan selesaikan Captcha terlebih dahulu", "warning", 2000, true)
+      return
+    }
     setStatus("submitting")
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL
@@ -38,7 +44,7 @@ export function LoginForm({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nip, password }),
+        body: JSON.stringify({ nip, password, "g-recaptcha-response": captchaToken }),
       })
       const data = await response.json()
       if (response.ok && data.success && data.redirect) {
@@ -117,8 +123,12 @@ export function LoginForm({
             </button>
           </div>
         </Field>
-
-        {/* Tombol Login */}
+        <div className="flex justify-center my-2">
+          <ReCAPTCHA
+            sitekey="6LdvJT8sAAAAAOtz0A5fF8nb4KEh7jP7GlihyU0g"
+            onChange={(token) => setCaptchaToken(token)}
+          />
+        </div>
         <Field>
           <Button
             type="submit"

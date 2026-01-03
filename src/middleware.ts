@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server'
 function parseJwt(token: string) {
   try {
     return JSON.parse(atob(token.split('.')[1]));
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -22,9 +22,6 @@ export function middleware(request: NextRequest) {
 
     const payload = parseJwt(pemdaToken);
     const role = payload?.role;
-
-    // JIKA STAFF_PEMDA mencoba masuk ke menu selain laporan/dashboard
-    // Asumsi: Menu admin ada di /pemda/kelola-opd atau /pemda/validasi
     const isAdminMenu = pathname.includes('/validasi') || pathname.includes('/kelola');
     if (role === 'STAFF_PEMDA' && isAdminMenu) {
       return NextResponse.redirect(new URL('/pemda/dashboard?error=unauthorized', request.url));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Table, Columns } from "@/components/table/table";
 import { JenisPelayanan } from "@/types/layanan";
 import { useLayananStore } from "@/types/layananStore";
@@ -60,18 +60,15 @@ export default function LaporanPage() {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
-  const { isTableVisible, selectedOpd, selectedYear } = useLayananStore();
+  const { selectedOpd, selectedDate, isTableVisible } = useLayananStore();
   const router = useRouter();
-  const pathname = usePathname();
-  const idOpd = selectedOpd?.id_opd ?? null;
-  const year = selectedYear ?? null;
+
 
 
 
   useEffect(() => {
 
     let result = layananData;
-
 
     if (searchQuery) {
       result = result.filter(item =>
@@ -81,54 +78,59 @@ export default function LaporanPage() {
     }
 
 
-     if (activeFilter !== "all") {
-    result = result.filter(item => item.status_validasi === activeFilter);
-  }
+    if (activeFilter !== "all") {
+      result = result.filter(item => item.status_validasi === activeFilter);
+    }
 
-  // langsung apply tanpa loading
-  setFilteredData(result);
+    // langsung apply tanpa loading
+    setFilteredData(result);
 
   }, [layananData, searchQuery, activeFilter]);
 
   useEffect(() => {
     async function fetchLayananData() {
-      setIsLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const idOpd = selectedOpd?.id_opd;
+      const year = selectedDate ? new Date(selectedDate).getFullYear() : null;
 
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
-        setIsLoading(false);
+        setTimeout(() => setIsLoading(false), 500)
         return;
       }
 
+      setIsLoading(true);
       try {
         const response = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${idOpd}`,
           { credentials: "include" }
         );
+
         if (!response.ok) throw new Error("Gagal mengambil data");
-
         const result = await response.json();
+        const rawData: JenisPelayanan[] = result.data || [];
 
-        const filteredByYear = (result.data || [])
-          .filter((item: JenisPelayanan) => {
+        const filtered = rawData
+          .filter((item) => { // TypeScript otomatis tahu ini adalah JenisPelayanan
             const itemYear = new Date(item.created_at).getFullYear();
+
+            // Sesuai diskusi sebelumnya, biarkan semua status masuk agar filter dropdown berfungsi
             return itemYear === year;
           })
-          .sort((a: JenisPelayanan, b: JenisPelayanan) =>
+          .sort((a, b) => // TypeScript otomatis tahu 'a' dan 'b' adalah JenisPelayanan
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
-        setLayananData(filteredByYear);
+        setLayananData(filtered);
       } catch (error) {
-        console.error(error);
+        console.error("Fetch error:", error);
         setLayananData([]);
       } finally {
         setIsLoading(false);
       }
     }
+
     fetchLayananData();
-  }, [isTableVisible, idOpd, year, pathname]);
+  }, [isTableVisible, selectedOpd, selectedDate]);
 
 
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -311,7 +313,7 @@ export default function LaporanPage() {
             <Table
               data={currentItems}
               columns={columns}
-               isLoading={isLoading}
+              isLoading={isLoading}
               emptyMessage={
                 searchQuery || activeFilter !== "all"
                   ? `Tidak ditemukan laporan dengan filter yang dipilih`

@@ -68,7 +68,7 @@ const Modal: React.FC<ModalProps> = ({
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4"
+              className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-[900px] mx-4 sm:mx-auto overflow-y-auto"
             >
               {title && (
                 <h2 className="text-lg font-semibold mb-3 border-b pb-2 text-gray-800">
