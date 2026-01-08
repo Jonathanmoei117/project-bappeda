@@ -34,10 +34,59 @@ import {
   BreadcrumbSeparator,
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
-import { AlertNotification, AlertQuestion } from "@/app/ui/Alert";
+import { AlertNotification } from "@/app/ui/Alert";
 
 // =======================================================
-// --- KOMPONEN UI BANTUAN ---
+// --- FUNGSI HELPER ---
+// =======================================================
+
+// 1. Helper: Format Tanggal + Jam (Wajib ada untuk Created At & Validasi)
+const formatDate = (dateString?: string | null): string => {
+  if (!dateString) return "-";
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).replace(".", ":").replace(" pukul", " pukul ");
+  } catch {
+    return "-";
+  }
+};
+
+// 2. Helper: Format HANYA Tanggal (Wajib ada untuk Periode Mulai & Selesai)
+const formatDateSimple = (dateString?: string | null): string => {
+  if (!dateString) return "-";
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    return "-";
+  }
+};
+
+const getStatusColor = (status: string | null) => {
+  switch (status) {
+    case "Selesai":
+      return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
+    case "Ditolak":
+      return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
+    case "Diproses":
+      return "bg-gradient-to-r from-[#0052D4] to-[#4364F7] text-white border-none";
+    default: 
+      return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
+  }
+};
+
+// =======================================================
+// --- KOMPONEN UI KECIL ---
 // =======================================================
 
 const DetailItem = ({
@@ -108,38 +157,6 @@ const AccordionSection = ({
 };
 
 // =======================================================
-// --- FUNGSI HELPER ---
-// =======================================================
-const formatDate = (dateString?: string | null): string => {
-  if (!dateString) return "-";
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString; 
-    
-    return date.toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  } catch {
-    return dateString || "-";
-  }
-};
-
-const getStatusColor = (status: string | null) => {
-  switch (status) {
-    case "Selesai":
-      return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
-    case "Ditolak":
-      return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
-    case "Diproses":
-      return "bg-gradient-to-r from-[#0052D4] to-[#4364F7] text-white border-none";
-    default: 
-      return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
-  }
-};
-
-// =======================================================
 // --- MAIN COMPONENT ---
 // =======================================================
 export default function DetailPengajuanPage({
@@ -151,14 +168,13 @@ export default function DetailPengajuanPage({
   const router = useRouter();
   const [data, setData] = useState<FormPengajuan | null>(null);
   
-  // State Utama
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   
-  // State Modal & Catatan (BARU)
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectNote, setRejectNote] = useState("");
+  // Unified Modal State (Satu Modal untuk Setuju & Tolak)
+  const [modalAction, setModalAction] = useState<"Selesai" | "Ditolak" | null>(null);
+  const [actionNote, setActionNote] = useState("");
   
   const [loginOpdId, setLoginOpdId] = useState<number | null>(null);
   const [loginUserId, setLoginUserId] = useState<number | null>(null);
@@ -205,7 +221,7 @@ export default function DetailPengajuanPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- RENDER FILE SEBAGAI PREVIEW (GAMBAR/PDF) ---
+  // --- RENDER FILE PREVIEW ---
   const renderFileContent = () => {
     if (!data?.dokumen_pengajuan_path) 
       return (
@@ -228,33 +244,21 @@ export default function DetailPengajuanPage({
     const fileName = fileUrl.split("/").pop() || "dokumen";
     const extension = fileName.split(".").pop()?.toLowerCase();
 
-    // === TAMPILKAN GAMBAR ===
     if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension || "")) {
       return (
         <div className="flex flex-col items-center w-full col-span-2 gap-4">
           <div className="relative w-full h-[500px] md:h-[700px] bg-gray-100 rounded-xl border overflow-hidden shadow-sm">
-            <Image
-                src={fileUrl}
-                alt={fileName}
-                fill
-                className="object-contain"
-                unoptimized
-            />
+            <Image src={fileUrl} alt={fileName} fill className="object-contain" unoptimized />
           </div>
         </div>
       );
     }
 
-    // === TAMPILKAN PDF (IFRAME) ===
     if (extension === "pdf") {
       return (
         <div className="flex flex-col items-center w-full col-span-2 gap-4">
           <div className="w-full h-[600px] md:h-[800px] bg-gray-50 rounded-xl border border-gray-300 overflow-hidden shadow-md">
-            <iframe 
-                src={fileUrl} 
-                className="w-full h-full" 
-                title="Preview Dokumen PDF"
-            >
+            <iframe src={fileUrl} className="w-full h-full" title="Preview Dokumen PDF">
                 <div className="flex flex-col items-center justify-center h-full gap-2">
                     <p>Browser Anda tidak mendukung preview PDF.</p>
                     <a href={fileUrl} target="_blank" className="text-blue-600 underline">Download PDF</a>
@@ -265,7 +269,6 @@ export default function DetailPengajuanPage({
       );
     }
 
-    // === FALLBACK (FILE LAIN) ===
     return (
       <div className="flex flex-col items-center w-full col-span-2 py-8 gap-4">
         <div className="p-6 bg-gray-50 rounded-full border-4 border-gray-100">
@@ -285,30 +288,21 @@ export default function DetailPengajuanPage({
     );
   };
 
-  const handleApprove = async () => {
-    const result = await AlertQuestion(
-      "Konfirmasi",
-      "Apakah Anda yakin ingin menyetujui pengajuan ini?",
-      "question",
-      "Ya, Setujui",
-      "Batal"
-    );
-
-    if (result.isConfirmed) {
-      submitStatus("Selesai", null);
-    }
+  // --- HANDLER TOMBOL AKSI (BUKA MODAL) ---
+  const handleOpenModal = (type: "Selesai" | "Ditolak") => {
+    setModalAction(type);
+    setActionNote(""); // Reset catatan saat buka modal
   };
 
-  // 2. Logic Submit ke API (Dipakai Setujui & Tolak)
-  const submitStatus = async (newStatus: "Selesai" | "Ditolak", catatan: string | null) => {
-    setIsProcessing(true);
+  // --- SUBMIT STATUS KE API (DENGAN REDIRECT) ---
+  const submitStatus = async () => {
+    if (!modalAction) return;
 
+    setIsProcessing(true);
     try {
       const formData = new FormData();
-      formData.append("status_proses", newStatus);
-      
-      // Kirim catatan jika ada (khusus penolakan)
-      if (catatan) formData.append("catatan", catatan);
+      formData.append("status_proses", modalAction);
+      formData.append("catatan", actionNote);
 
       if (data) {
           formData.append("nama_pemohon_lengkap", data.nama_pemohon_lengkap || "");
@@ -324,25 +318,26 @@ export default function DetailPengajuanPage({
         headers: { "Content-Type": "multipart/form-data" },
       });
 
+      // 1. Tampilkan Notifikasi Sukses
       AlertNotification(
         "Berhasil",
-        `Pengajuan berhasil ${newStatus === "Selesai" ? "disetujui" : "ditolak"}.`,
-        "success"
+        `Pengajuan berhasil ${modalAction === "Selesai" ? "disetujui" : "ditolak"}.`,
+        "success", 500
       );
 
-      // Update state lokal biar langsung berubah
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      setData((prev) => prev ? { ...prev, status_proses: newStatus, catatan: catatan } as any : null);
-      setShowRejectModal(false); 
+      // 2. [UPDATE] Tunggu 1 Detik (1000ms) baru pindah halaman
+      setTimeout(() => {
+        setModalAction(null); 
+        router.push("/opd/dashboard/pengajuan-internal");
+      }, 1000);
       
     } catch (error) {
       console.error("Gagal memproses pengajuan:", error);
       AlertNotification("Gagal", "Terjadi kesalahan saat memproses data.", "error");
-    } finally {
-      setIsProcessing(false);
-    }
+      setIsProcessing(false); // Matikan loading hanya jika error
+    } 
+    // Jika sukses, biarkan isProcessing tetap true agar tombol tidak bisa diklik lagi selama menunggu redirect
   };
-
 
   if (!data || !minTimeElapsed)
     return (
@@ -361,6 +356,7 @@ export default function DetailPengajuanPage({
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
 
+      {/* BREADCRUMB */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -409,10 +405,10 @@ export default function DetailPengajuanPage({
         {/* === LAYOUT GRID UTAMA === */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
-          {/* --- KOLOM KIRI (Status & Kartu Tanggal) --- */}
+          {/* --- KOLOM KIRI (Status & Tanggal) --- */}
           <div className="space-y-4">
             
-            {/* 1. KARTU STATUS (Tetap Paling Atas) */}
+            {/* 1. KARTU STATUS */}
             <div
               className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-md min-h-[160px] ${getStatusColor(
                 data.status_proses
@@ -435,49 +431,24 @@ export default function DetailPengajuanPage({
               </div>
             </div>
 
-            {/* 2. KARTU TANGGAL GABUNGAN (PERSIS SCREENSHOT) */}
+            {/* 2. KARTU TANGGAL GABUNGAN */}
             <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-              
-              {/* Baris 1: Tanggal Dibuat */}
               <div className="flex justify-between items-center px-5 py-4">
-                <span className="text-gray-500 text-sm font-medium">
-                  Tanggal Dibuat
-                </span>
+                <span className="text-gray-500 text-sm font-medium">Tanggal Dibuat</span>
                 <span className="text-gray-900 text-sm font-bold">
                   {/* @ts-ignore */}
-                  {data.created_at ? new Date(data.created_at).toLocaleDateString("id-ID", {
-                    day: "numeric", 
-                    month: "long", 
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  }).replace(".", ":").replace(" pukul", " pukul ") : "-"}
+                  {data.created_at ? formatDate(data.created_at) : "-"}
                 </span>
               </div>
-
-              {/* Garis Pemisah */}
               <div className="border-t border-gray-100 mx-5"></div>
-
-              {/* Baris 2: Tanggal Validasi */}
               <div className="flex justify-between items-center px-5 py-4">
-                <span className="text-gray-500 text-sm font-medium">
-                  Tanggal Validasi
-                </span>
+                <span className="text-gray-500 text-sm font-medium">Tanggal Validasi</span>
                 <span className="text-gray-900 text-sm font-bold">
-                   {/* Logic: Tampilkan tanggal update jika status bukan 'Baru' */}
                    {/* @ts-ignore */}
-                   {(data.status_proses === "Selesai" || data.status_proses === "Ditolak") && data.updated_at ? (
+                   {(data.status_proses === "Selesai" || data.status_proses === "Ditolak") && data.updated_at ? 
                       /* @ts-ignore */
-                      new Date(data.updated_at).toLocaleDateString("id-ID", {
-                        day: "numeric", 
-                        month: "long", 
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit"
-                      }).replace(".", ":").replace(" pukul", " pukul ")
-                   ) : (
-                      "-"
-                   )}
+                      formatDate(data.updated_at) : "-"
+                   }
                 </span>
               </div>
             </div>
@@ -492,6 +463,7 @@ export default function DetailPengajuanPage({
             </label>
             
             <div className="bg-gray-50 rounded-xl p-5 flex-1 text-gray-700 whitespace-pre-line leading-relaxed font-medium border border-gray-100 flex items-start">
+               {/* Menampilkan catatan baik dari database (data.catatan) atau hasil validasi */}
                {/* @ts-ignore */}
                {data.catatan || data.keterangan_validasi ? (
                  /* @ts-ignore */
@@ -506,11 +478,7 @@ export default function DetailPengajuanPage({
         </div>
 
         <div className="space-y-6">
-          <AccordionSection
-            title="Detail Layanan"
-            icon={<FileText />}
-            defaultOpen
-          >
+          <AccordionSection title="Detail Layanan" icon={<FileText />} defaultOpen>
             <DetailItem 
                label="1. Layanan OPD Tujuan" 
                value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
@@ -521,8 +489,8 @@ export default function DetailPengajuanPage({
           </AccordionSection>
 
           <AccordionSection title="Identitas Pengirim (Pemohon)" icon={<User />}>
-             <DetailItem label="4. Tanggal Mulai" value={formatDate(data.periode_mulai)} />
-             <DetailItem label="5. Tanggal Selesai" value={formatDate(data.periode_selesai)} />
+             <DetailItem label="4. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
+             <DetailItem label="5. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
              <DetailItem label="6. Nama Lengkap Pengirim" value={data.nama_pemohon_lengkap} />
              <DetailItem label="7. Instansi / OPD Pengirim" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
              <DetailItem label="8. NIK Pengirim" value={data.nik_pemohon} />
@@ -534,29 +502,6 @@ export default function DetailPengajuanPage({
              {renderFileContent()}
           </AccordionSection>
         </div>
-
-        {/* === TAMPILKAN CATATAN JIKA ADA (BARU) === */}
-        {/* @ts-ignore */}
-        {(data.catatan || data.keterangan_validasi || data.status_proses === "Ditolak") && (
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-6 bg-red-50 border border-red-200 rounded-2xl p-6 shadow-sm"
-          >
-            <label className="flex items-center gap-2 text-sm font-bold text-red-600 mb-3 uppercase tracking-wider">
-              <FileText className="w-4 h-4" />
-              Catatan / Alasan Penolakan
-            </label>
-            <div className="bg-white rounded-xl p-5 text-gray-800 whitespace-pre-line leading-relaxed border border-red-100 shadow-inner font-medium">
-              {/* @ts-ignore */}
-              {data.catatan || data.keterangan_validasi || (
-                <span className="italic text-gray-400 font-normal">
-                  (Tidak ada keterangan spesifik dari validator)
-                </span>
-              )}
-            </div>
-          </motion.div>
-        )}
 
         {/* Footer: Tombol Kembali & Aksi */}
         <div className="flex justify-between items-center pt-8 border-t border-gray-100">
@@ -571,16 +516,16 @@ export default function DetailPengajuanPage({
             <div className="flex gap-3 w-full sm:w-auto">
                 {/* Tombol Tolak -> Buka Modal */}
                 <Button 
-                    onClick={() => setShowRejectModal(true)} 
+                    onClick={() => handleOpenModal("Ditolak")} 
                     disabled={isProcessing} 
                     className="flex-1 sm:flex-none bg-red-100 hover:bg-red-200 text-red-700 px-6 h-12 rounded-xl font-bold flex items-center gap-2 shadow-lg hover:-translate-y-0.5 transition-all"
                 >
                     <X className="w-5 h-5" /> Tolak
                 </Button>
                 
-                {/* Tombol Setujui -> Proses Langsung */}
+                {/* Tombol Setujui -> Buka Modal (Sama seperti Tolak) */}
                 <Button 
-                    onClick={handleApprove} 
+                    onClick={() => handleOpenModal("Selesai")} 
                     disabled={isProcessing} 
                     className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-8 h-12 rounded-xl shadow-lg hover:-translate-y-0.5 transition-all font-bold flex items-center gap-2"
                 >
@@ -591,29 +536,42 @@ export default function DetailPengajuanPage({
         </div>
       </motion.div>
 
-      {/* === MODAL INPUT CATATAN PENOLAKAN (BARU) === */}
-      {showRejectModal && (
+      {/* === MODAL INPUT CATATAN (UNIFIED) === */}
+      {modalAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden scale-100 transition-all">
-            <div className="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-              <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-red-500" />
-                Alasan Penolakan
+            <div className={`p-6 border-b border-gray-100 flex justify-between items-center ${modalAction === "Selesai" ? "bg-emerald-50" : "bg-red-50"}`}>
+              <h3 className={`font-bold text-lg flex items-center gap-2 ${modalAction === "Selesai" ? "text-emerald-800" : "text-red-800"}`}>
+                {modalAction === "Selesai" ? (
+                    <><CheckCircle className="w-5 h-5 text-emerald-600" /> Konfirmasi Persetujuan</>
+                ) : (
+                    <><AlertCircle className="w-5 h-5 text-red-500" /> Alasan Penolakan</>
+                )}
               </h3>
-              <button onClick={() => setShowRejectModal(false)} className="text-gray-400 hover:text-gray-600">
+              <button onClick={() => setModalAction(null)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
             
             <div className="p-6 space-y-4">
               <p className="text-sm text-gray-500">
-                Silakan tuliskan alasan penolakan atau revisi untuk pengirim. Catatan ini akan tampil di dashboard mereka.
+                {modalAction === "Selesai" 
+                  ? "Berikan catatan persetujuan untuk pengirim (Wajib diisi)."
+                  : "Silakan tuliskan alasan penolakan atau revisi untuk pengirim (Wajib diisi)."
+                }
               </p>
               <textarea
-                value={rejectNote}
-                onChange={(e) => setRejectNote(e.target.value)}
-                placeholder="Contoh: Dokumen SK kurang lengkap, mohon upload ulang..."
-                className="w-full min-h-[120px] p-4 rounded-xl border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none resize-none text-gray-700"
+                value={actionNote}
+                onChange={(e) => setActionNote(e.target.value)}
+                placeholder={modalAction === "Selesai" 
+                   ? "Contoh: Dokumen sudah lengkap, silakan lanjutkan..."
+                   : "Contoh: Dokumen SK kurang lengkap, mohon upload ulang..."
+                }
+                className={`w-full min-h-[120px] p-4 rounded-xl border focus:ring-2 outline-none resize-none text-gray-700 ${
+                    modalAction === "Selesai" 
+                    ? "border-emerald-200 focus:border-emerald-500 focus:ring-emerald-100" 
+                    : "border-red-200 focus:border-red-500 focus:ring-red-100"
+                }`}
                 autoFocus
               />
             </div>
@@ -621,17 +579,20 @@ export default function DetailPengajuanPage({
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
               <Button 
                 variant="outline" 
-                onClick={() => setShowRejectModal(false)}
+                onClick={() => setModalAction(null)}
                 className="rounded-xl px-5 border-gray-300 text-gray-700 hover:bg-gray-100"
               >
                 Batal
               </Button>
               <Button 
-                onClick={() => submitStatus("Ditolak", rejectNote)}
-                disabled={!rejectNote.trim() || isProcessing}
-                className="rounded-xl px-6 bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={submitStatus}
+                // [VALIDASI] Tombol Disabled jika catatan kosong
+                disabled={!actionNote.trim() || isProcessing}
+                className={`rounded-xl px-6 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-white ${
+                    modalAction === "Selesai" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-red-600 hover:bg-red-700"
+                }`}
               >
-                {isProcessing ? "Menyimpan..." : "Kirim Penolakan"}
+                {isProcessing ? "Menyimpan..." : (modalAction === "Selesai" ? "Ya, Setujui" : "Kirim Penolakan")}
               </Button>
             </div>
           </div>

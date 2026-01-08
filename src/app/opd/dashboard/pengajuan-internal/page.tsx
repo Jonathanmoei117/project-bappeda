@@ -7,13 +7,14 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useLayananStore } from "@/types/layananStore";
 
-import { Clock, CheckCircle, FileText, Search, House, XCircle, ChevronDown, } from "lucide-react";
+// Ikon
+import { Clock, CheckCircle, FileText, Search, House, XCircle } from "lucide-react";
 
-import { Card, CardContent, } from "@/app/ui/card";
+// Komponen UI
+import { Card, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
 import { Input } from "@/app/ui/input";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from "@/app/ui/dropdown-menu";
-import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage, } from "@/app/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
 import { AlertNotification } from "@/app/ui/Alert"; 
 import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
@@ -23,30 +24,9 @@ interface UserCookie {
   id_opd: number;
 }
 
-type StatusFilter = "Baru" | "Selesai" | "Ditolak" | null;
-
-// --- HELPER STATUS WARNA ---
-const getStatusColor = (status: StatusFilter) => {
-  switch (status) {
-    case "Selesai": return "text-emerald-600";
-    case "Ditolak": return "text-red-600";
-    case "Baru": return "text-amber-600";
-    default: return "text-gray-600";
-  }
-};
-
-const getStatusDotColor = (status: StatusFilter) => {
-  switch (status) {
-    case "Selesai": return "bg-emerald-500";
-    case "Ditolak": return "bg-red-500";
-    case "Baru": return "bg-amber-500";
-    default: return "bg-gray-400";
-  }
-};
-
+// --- HELPER STATUS LABEL ---
 const formatStatus = (status: string | null) => {
   const label = status || "Baru";
-  // Style Badge Status
   const baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-2 border ";
 
   switch (label) {
@@ -55,6 +35,7 @@ const formatStatus = (status: string | null) => {
     case "Ditolak":
       return <span className={baseClass + "bg-red-300 text-red-900 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
     default: 
+      // Default: Menunggu (Baru)
       return <span className={baseClass + "bg-amber-300 text-amber-900 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
   }
 };
@@ -74,15 +55,16 @@ const getIdOpdFromCookie = (): number | null => {
 // === MAIN COMPONENT ===
 // =======================================================
 export default function PengajuanInternalPage() {
-  // [UBAH 1] Gunakan selectedDate menggantikan selectedYear
   const { isTableVisible, selectedDate } = useLayananStore();
   
   const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
+  
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
+  
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -91,29 +73,18 @@ export default function PengajuanInternalPage() {
   const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  const value = e.target.value;
-  setSearchQuery(value);
-  setIsLoading(true);
-  if (searchTimeoutRef.current) {
-    clearTimeout(searchTimeoutRef.current);
-  }
-  // 4. Set timer baru untuk matikan loading setelah 500ms
-  searchTimeoutRef.current = setTimeout(() => {
-    setIsLoading(false);
-  }, 500); 
-};
+    const value = e.target.value;
+    setSearchQuery(value);
+    setIsLoading(true);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      setIsLoading(false);
+    }, 500); 
+  };
 
-const handleFilterChange = (status: StatusFilter) => {
-  setIsLoading(true);
-  setFilterStatus(status);
-  
-  // Beri jeda agar loading terasa
-  setTimeout(() => {
-    setIsLoading(false);
-  }, 600);
-};
-
-  // --- FETCH DATA (GABUNGAN) ---
+  // --- FETCH DATA (Hanya Status BARU) ---
   useEffect(() => {
     if (!currentIdOpd) {
       setIsLoading(false);
@@ -123,7 +94,6 @@ const handleFilterChange = (status: StatusFilter) => {
     const fetchData = async () => {
       setIsLoading(true);
       
-      // [UBAH 2] Validasi selectedDate
       if (!isTableVisible || !selectedDate) {
         setDataPengajuan([]);
         setIsLoading(false);
@@ -147,14 +117,13 @@ const handleFilterChange = (status: StatusFilter) => {
 
         const [resSent, resInbox] = await Promise.all([reqSent, reqInbox]);
 
-        // Gabung & Filter
         const allData = [...resSent.data, ...resInbox.data];
         const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
-        // [UBAH DISINI] Filter berdasarkan Bulan, Tahun, DAN STATUS "BARU"
+        // Filter Tanggal & Status "Baru"
         const targetDate = new Date(selectedDate);
         const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth(); // 0-11
+        const targetMonth = targetDate.getMonth(); 
 
         const finalData = uniqueData
           .filter((item) => {
@@ -164,14 +133,13 @@ const handleFilterChange = (status: StatusFilter) => {
              const isDateMatch = itemDate.getFullYear() === targetYear && 
                                  itemDate.getMonth() === targetMonth;
 
-             // 2. [LOGIKA BARU] Cek Status: Hanya tampilkan yang "Baru" atau null
-             // Data "Selesai" atau "Ditolak" tidak boleh muncul di sini (karena akan pindah ke Riwayat)
+             // 2. Cek Status: Hanya "Baru" atau null
              const isStatusPending = item.status_proses === "Baru" || item.status_proses === null;
 
              return isDateMatch && isStatusPending;
           })
           .sort((a, b) => {
-             // Sorting FIFO (First In First Out) untuk antrian
+             // Sorting FIFO (First In First Out) -> Yang lama di atas
              return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
           });
 
@@ -186,14 +154,13 @@ const handleFilterChange = (status: StatusFilter) => {
     };
 
     fetchData();
-  }, [apiUrl, isTableVisible, selectedDate, currentIdOpd]); // [UBAH 4] Dependency array ke selectedDate
+  }, [apiUrl, isTableVisible, selectedDate, currentIdOpd]);
 
-  // --- FILTER LOGIC ---
+  // --- FILTER LOCAL (Hanya Search) ---
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
-    if (filterStatus) {
-      result = result.filter((item) => (item.status_proses || "Baru") === filterStatus);
-    }
+    
+    // Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter(
@@ -204,38 +171,26 @@ const handleFilterChange = (status: StatusFilter) => {
       );
     }
     return result;
-  }, [dataPengajuan, filterStatus, searchQuery]);
+  }, [dataPengajuan, searchQuery]);
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const handlePageChange = (page: number) => {
-  // 1. Nyalakan loading spinner di tabel
-  setIsLoading(true);
-  
-  // 2. Ubah state halaman saat ini
-  setCurrentPage(page);
 
-  // 3. Beri jeda sedikit (misal 600ms) agar animasi "Memuat data..." terlihat
-  // Setelah itu baru matikan loading-nya
-  setTimeout(() => {
-    setIsLoading(false);
-  }, 600);
-};
+  const handlePageChange = (page: number) => {
+    setIsLoading(true);
+    setCurrentPage(page);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 600);
+  };
   
-  useEffect(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
+  useEffect(() => { setCurrentPage(1); }, [searchQuery]);
 
   const handleDetail = (item: FormPengajuan) => {
     router.push(`/opd/dashboard/pengajuan-internal/detail/${item.id_form_pengajuan}`);
   };
-
-  const filterOptions = [
-    { key: null as StatusFilter, label: "Semua Status", count: dataPengajuan.length },
-    { key: "Baru" as StatusFilter, label: "Menunggu", count: dataPengajuan.filter(item => (item.status_proses || "Baru") === "Baru").length },
-    { key: "Selesai" as StatusFilter, label: "Disetujui", count: dataPengajuan.filter(item => item.status_proses === "Selesai").length },
-    { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataPengajuan.filter(item => item.status_proses === "Ditolak").length },
-  ];
 
   // === DEFINISI KOLOM ===
   const columns: Columns<FormPengajuan>[] = [
@@ -300,6 +255,16 @@ const handleFilterChange = (status: StatusFilter) => {
     },
   ];
 
+  const emptyMessage = useMemo(() => {
+    if (searchQuery && filteredData.length === 0) {
+      return `Tidak ditemukan pengajuan dengan kata kunci "${searchQuery}".`;
+    }
+    if (!isTableVisible) {
+      return "Pilih Tanggal pada menu atas dan klik Aktifkan untuk melihat data.";
+    }
+    return "Tidak ada pengajuan baru yang perlu divalidasi.";
+  }, [searchQuery, filteredData.length, isTableVisible]);
+
   return (
     <div className="p-2 min-h-screen w-full">
       <div className="mb-8 mt-2 px-1">
@@ -332,39 +297,20 @@ const handleFilterChange = (status: StatusFilter) => {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
         <Card className="border border-gray-200 shadow-sm bg-white rounded-xl overflow-hidden">
           <CardContent className="p-6">
+            
+            {/* TOOLBAR: SEARCH (RAPID & COMPACT) */}
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 w-full">
-              <div className="relative w-full sm:w-[280px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  type="text" placeholder="Cari pengajuan..."
-                  className="pl-10 h-10 w-full"
-                  value={searchQuery} 
-                  onChange={handleSearchChange}  
-                  disabled={!isTableVisible}
-                />
-              </div>
-
-              <div className="w-full sm:w-auto flex justify-end">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" disabled={!isTableVisible} className="h-10 px-4 min-w-[200px] justify-between">
-                        <span className={`flex items-center gap-2 ${getStatusColor(filterStatus)}`}>
-                           {filterStatus && <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />}
-                           {filterStatus ? (filterStatus === "Baru" ? "Menunggu" : filterStatus) : "Semua Status"}
-                        </span>
-                        <ChevronDown className="w-4 h-4 text-gray-500 opacity-50" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-64" align="end">
-                    {filterOptions.map((filter) => (
-                      <DropdownMenuItem key={filter.label} onClick={() => handleFilterChange(filter.key)} className="flex justify-between py-3">
-                        <span className={getStatusColor(filter.key)}>{filter.label}</span>
-                        <span className="text-xs bg-gray-100 text-gray-600 rounded-full px-2">{filter.count}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                {/* SEARCH INPUT: Dibatasi 300px agar tidak memanjang */}
+                <div className="relative w-full sm:w-[300px]">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                        type="text" placeholder="Cari judul pengajuan..."
+                        className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
+                        value={searchQuery} 
+                        onChange={handleSearchChange}  
+                        disabled={!isTableVisible}
+                    />
+                </div>
             </div>
 
             <div className="rounded-lg border border-gray-100 overflow-hidden">
@@ -373,12 +319,7 @@ const handleFilterChange = (status: StatusFilter) => {
                 totalDataCount={filteredData.length}
                 columns={columns}
                 isLoading={isLoading}
-                // [UBAH 5] Pesan kosong disesuaikan
-                emptyMessage={
-                   isTableVisible 
-                   ? "Belum ada data pengajuan." 
-                   : "Pilih Tanggal pada menu atas dan klik Aktifkan untuk melihat data."
-                }
+                emptyMessage={emptyMessage}
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={handlePageChange}

@@ -6,6 +6,9 @@ import Cookies from "js-cookie";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 
+// Import Store (Koneksi ke Top Bar)
+import { useLayananStore } from "@/types/layananStore";
+
 // Ikon
 import { Clock, CheckCircle, FileText, Search, House, XCircle, ChevronDown, History } from "lucide-react";
 
@@ -19,19 +22,26 @@ import { AlertNotification } from "@/app/ui/Alert";
 import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
 
+// --- TYPE DEFINITION ---
+// Tambahan agar TypeScript mengenali updated_at tanpa error
+interface RiwayatPengajuan extends FormPengajuan {
+  updated_at?: string; 
+  id?: number;
+}
+
 interface UserCookie {
   id: number;
   id_opd: number;
 }
 
-// [UBAH] Hapus "Baru" dari sini karena Riwayat cuma buat yang sudah selesai
-type StatusFilter = "Selesai" | "Ditolak" | null;
+type StatusFilter = "Baru" | "Selesai" | "Ditolak" | null;
 
 // --- HELPER STATUS WARNA ---
 const getStatusColor = (status: string | null) => {
   switch (status) {
     case "Selesai": return "text-emerald-600";
     case "Ditolak": return "text-red-600";
+    case "Baru": return "text-amber-600"; 
     default: return "text-gray-600";
   }
 };
@@ -40,12 +50,13 @@ const getStatusDotColor = (status: string | null) => {
   switch (status) {
     case "Selesai": return "bg-emerald-500";
     case "Ditolak": return "bg-red-500";
+    case "Baru": return "bg-amber-500"; 
     default: return "bg-gray-400";
   }
 };
 
 const formatStatus = (status: string | null) => {
-  const label = status || "-";
+  const label = status || "Baru"; 
   const baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-2 border ";
 
   switch (label) {
@@ -53,7 +64,8 @@ const formatStatus = (status: string | null) => {
       return <span className={baseClass + "bg-emerald-300 text-emerald-900 border-emerald-200"}><CheckCircle className="w-3.5 h-3.5" /> Disetujui</span>;
     case "Ditolak":
       return <span className={baseClass + "bg-red-300 text-red-900 border-red-200"}><XCircle className="w-3.5 h-3.5" /> Ditolak</span>;
-    // Status Baru tidak perlu di-handle khusus disini karena tidak akan tampil, tapi biarkan default
+    case "Baru":
+      return <span className={baseClass + "bg-amber-300 text-amber-900 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
     default: 
       return <span className={baseClass + "bg-gray-200 text-gray-700 border-gray-300"}>-</span>;
   }
@@ -71,17 +83,19 @@ const getIdOpdFromCookie = (): number | null => {
 };
 
 // =======================================================
-// === MAIN COMPONENT ===
+// === MAIN COMPONENT (HALAMAN TABEL) ===
 // =======================================================
 export default function RiwayatValidasiPage() {
-  const [dataRiwayat, setDataRiwayat] = useState<FormPengajuan[]>([]);
+  const { isTableVisible, selectedDate } = useLayananStore();
+
+  const [dataRiwayat, setDataRiwayat] = useState<RiwayatPengajuan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
   
-  // Pagination State
+  // Pagination State (5 Data per halaman)
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10); 
+  const [itemsPerPage] = useState(5); 
   
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
@@ -118,30 +132,68 @@ export default function RiwayatValidasiPage() {
 
     const fetchData = async () => {
       setIsLoading(true);
+
+      // Cek Top Bar: Jika belum aktif atau tanggal kosong -> Reset Data
+      if (!isTableVisible || !selectedDate) {
+        setDataRiwayat([]);
+        setIsLoading(false);
+        return;
+      }
+
       try {
         await new Promise((r) => setTimeout(r, 500)); 
 
-        // Ambil Surat Masuk
-        const response = await axios.get<FormPengajuan[]>(
+        // 1. Ambil Data Keluar & Masuk
+        const reqSent = axios.get<RiwayatPengajuan[]>(
+          `${apiUrl}/pengajuan?id_opd_pengirim=${currentIdOpd}`,
+          { withCredentials: true }
+        );
+
+        const reqInbox = axios.get<RiwayatPengajuan[]>(
           `${apiUrl}/pengajuan?tujuan_opd=${currentIdOpd}`,
           { withCredentials: true }
         );
 
-        const allInbox = response.data || [];
+        const [resSent, resInbox] = await Promise.all([reqSent, reqInbox]);
+        const allData = [...(resSent.data || []), ...(resInbox.data || [])];
+        const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
-        // [UBAH DISINI] HANYA ambil Selesai atau Ditolak. 
-        // Status "Baru" (Menunggu) TIDAK AKAN MASUK SINI.
-        const historyData = allInbox.filter(item => 
-          ["Selesai", "Ditolak"].includes(item.status_proses || "")
+        // 2. Filter Tanggal (Sesuai Top Bar)
+        const targetDate = new Date(selectedDate);
+        const targetYear = targetDate.getFullYear();
+        const targetMonth = targetDate.getMonth(); 
+
+        const filteredByDate = uniqueData.filter(item => {
+           const itemDate = new Date(item.created_at);
+           return itemDate.getFullYear() === targetYear && 
+                  itemDate.getMonth() === targetMonth;
+        });
+
+        // 3. Filter Status (Ambil Semua: Baru, Selesai, Ditolak)
+        const historyData = filteredByDate.filter(item => 
+          ["Baru", "Selesai", "Ditolak"].includes(item.status_proses || "Baru")
         );
 
-        // SORTING: Yang paling baru di-update ada di atas (LIFO)
+        // 4. SORTING CERDAS (HYBRID BANK SYSTEM)
         const sortedData = historyData.sort((a, b) => {
-            // (as any) untuk menghindari error TypeScript jika field belum terdefinisi di tipe
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const timeA = new Date((a as any).updated_at || a.created_at).getTime();
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const timeB = new Date((b as any).updated_at || b.created_at).getTime();
+            const statusA = a.status_proses || "Baru";
+            const statusB = b.status_proses || "Baru";
+
+            const isWaitingA = statusA === "Baru";
+            const isWaitingB = statusB === "Baru";
+
+            // A. Prioritas "Baru" selalu di Paling Atas
+            if (isWaitingA && !isWaitingB) return -1;
+            if (!isWaitingA && isWaitingB) return 1;
+
+            // B. Jika Sama-sama "Baru" -> FIFO (Sistem Bank: Yang lama di atas)
+            if (isWaitingA && isWaitingB) {
+                return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            }
+
+            // C. Jika Sama-sama Selesai/Ditolak -> LIFO (Sistem Arsip: Yang baru selesai di atas)
+            const timeA = new Date(a.updated_at || a.created_at).getTime();
+            const timeB = new Date(b.updated_at || b.created_at).getTime();
             return timeB - timeA;
         });
 
@@ -156,18 +208,16 @@ export default function RiwayatValidasiPage() {
     };
 
     fetchData();
-  }, [apiUrl, currentIdOpd]);
+  }, [apiUrl, currentIdOpd, isTableVisible, selectedDate]);
 
-  // --- FILTER MEMO ---
+  // --- FILTER LOCAL (Search & Dropdown) ---
   const filteredData = useMemo(() => {
     let result = dataRiwayat;
     
-    // Filter by Dropdown Status
     if (filterStatus) {
-      result = result.filter((item) => item.status_proses === filterStatus);
+      result = result.filter((item) => (item.status_proses || "Baru") === filterStatus);
     }
     
-    // Filter by Search Text
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter(
@@ -180,7 +230,7 @@ export default function RiwayatValidasiPage() {
     return result;
   }, [dataRiwayat, filterStatus, searchQuery]);
 
-  // --- PAGINATION LOGIC ---
+  // --- PAGINATION ---
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
@@ -195,20 +245,24 @@ export default function RiwayatValidasiPage() {
   useEffect(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
 
   // --- NAVIGASI DETAIL ---
-  const handleDetail = (item: FormPengajuan) => {
-    // Arahkan ke halaman detail riwayat (yang READ ONLY / Tanpa tombol aksi)
-    router.push(`/opd/dashboard/riwayat-validasi/${item.id_form_pengajuan}`);
+  const handleDetail = (item: RiwayatPengajuan) => {
+    // Pastikan ID ada
+    const validId = item.id_form_pengajuan || item.id;
+    if (!validId) return;
+
+    // Arahkan ke folder detail yang benar
+    router.push(`/opd/dashboard/riwayat-validasi/detail/${validId}`);
   };
 
-  // [UBAH DISINI] Hapus opsi "Menunggu" dari dropdown filter
   const filterOptions = [
-    { key: null as StatusFilter, label: "Semua Riwayat", count: dataRiwayat.length },
+    { key: null as StatusFilter, label: "Semua Data", count: dataRiwayat.length },
+    { key: "Baru" as StatusFilter, label: "Menunggu", count: dataRiwayat.filter(item => (item.status_proses || "Baru") === "Baru").length },
     { key: "Selesai" as StatusFilter, label: "Disetujui", count: dataRiwayat.filter(item => item.status_proses === "Selesai").length },
     { key: "Ditolak" as StatusFilter, label: "Ditolak", count: dataRiwayat.filter(item => item.status_proses === "Ditolak").length },
   ];
 
-  // === DEFINISI KOLOM ===
-  const columns: Columns<FormPengajuan>[] = [
+  // === DEFINISI KOLOM TABEL ===
+  const columns: Columns<RiwayatPengajuan>[] = [
     {
       fieldId: "no",
       label: "NO",
@@ -242,7 +296,7 @@ export default function RiwayatValidasiPage() {
     },
     {
       fieldId: "status_proses",
-      label: "STATUS AKHIR",
+      label: "STATUS TERKINI",
       render: (data) => (
         <div className="flex justify-start items-center w-full">
           {formatStatus(data.status_proses)}
@@ -298,7 +352,7 @@ export default function RiwayatValidasiPage() {
           Riwayat & Validasi
         </h1>
         <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-          Arsip pengajuan yang telah selesai diproses (Diterima atau Ditolak).
+          Daftar semua pengajuan (Masuk, Keluar, Menunggu, & Selesai).
         </p>
       </div>
 
@@ -316,16 +370,17 @@ export default function RiwayatValidasiPage() {
                   className="pl-10 h-10 w-full"
                   value={searchQuery} 
                   onChange={handleSearchChange}  
+                  disabled={!isTableVisible} 
                 />
               </div>
 
               <div className="w-full sm:w-auto flex justify-end">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-10 px-4 min-w-[200px] justify-between">
+                    <Button variant="outline" disabled={!isTableVisible} className="h-10 px-4 min-w-[200px] justify-between">
                         <span className={`flex items-center gap-2 ${getStatusColor(filterStatus)}`}>
                            {filterStatus && <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />}
-                           {filterStatus || "Semua Riwayat"}
+                           {filterStatus ? (filterStatus === "Baru" ? "Menunggu" : filterStatus) : "Semua Status"}
                         </span>
                         <ChevronDown className="w-4 h-4 text-gray-500 opacity-50" />
                     </Button>
@@ -344,12 +399,16 @@ export default function RiwayatValidasiPage() {
 
             {/* TABEL */}
             <div className="rounded-lg border border-gray-100 overflow-hidden">
-              <Table<FormPengajuan>
+              <Table<RiwayatPengajuan>
                 data={currentItems}
                 totalDataCount={filteredData.length}
                 columns={columns}
                 isLoading={isLoading}
-                emptyMessage="Belum ada riwayat validasi yang ditemukan."
+                emptyMessage={
+                   isTableVisible 
+                   ? "Belum ada data pengajuan pada periode ini." 
+                   : "Pilih Tanggal pada menu atas dan klik Aktifkan untuk melihat data."
+                }
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={handlePageChange}

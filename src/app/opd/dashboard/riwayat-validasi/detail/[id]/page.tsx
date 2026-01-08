@@ -34,6 +34,14 @@ import {
   BreadcrumbPage,
 } from "@/app/ui/breadcrumb";
 
+// --- DEFINISI TIPE TAMBAHAN ---
+interface DetailPengajuan extends FormPengajuan {
+  updated_at?: string;
+  tanggal_validasi?: string;
+  catatan?: string;
+  keterangan_validasi?: string;
+}
+
 // =======================================================
 // --- KOMPONEN UI BANTUAN ---
 // =======================================================
@@ -112,15 +120,30 @@ const formatDate = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
     const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString; 
-    
+    return date.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).replace(".", ":").replace(" pukul", " pukul ");
+  } catch {
+    return "-";
+  }
+};
+
+// 2. Helper: Format HANYA Tanggal (Wajib ada untuk Periode Mulai & Selesai)
+const formatDateSimple = (dateString?: string | null): string => {
+  if (!dateString) return "-";
+  try {
+    const date = new Date(dateString);
     return date.toLocaleDateString("id-ID", {
       day: "2-digit",
       month: "long",
       year: "numeric",
     });
   } catch {
-    return dateString || "-";
+    return "-";
   }
 };
 
@@ -147,7 +170,7 @@ export default function DetailRiwayatPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const [data, setData] = useState<FormPengajuan | null>(null);
+  const [data, setData] = useState<DetailPengajuan | null>(null);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
@@ -164,10 +187,18 @@ export default function DetailRiwayatPage({
 
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const response = await axios.get<any>( 
+        const response = await axios.get<DetailPengajuan>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
         );
+
+        // 🔥 TAMBAHKAN DEBUGGING INI 🔥
+        console.log("=== DEBUG DATA API ===");
+        console.log("Status:", response.data.status_proses);
+        console.log("Updated At:", response.data.updated_at); 
+        console.log("Full Data:", response.data);
+        // ==============================
+
         setData(response.data);
 
       } catch (error) {
@@ -335,31 +366,28 @@ export default function DetailRiwayatPage({
             </div>
 
             {/* 2. KARTU TANGGAL GABUNGAN */}
-            <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="flex justify-between items-center px-5 py-4">
-                <span className="text-gray-500 text-sm font-medium">Tanggal Dibuat</span>
-                <span className="text-gray-900 text-sm font-bold">
-                  {/* @ts-ignore */}
-                  {data.created_at ? new Date(data.created_at).toLocaleDateString("id-ID", {
-                    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
-                  }).replace(".", ":").replace(" pukul", " pukul ") : "-"}
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+              
+              {/* Baris 1: Tanggal Dibuat */}
+              <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                <span className="text-sm text-gray-500">Tanggal Dibuat</span>
+                <span className="font-medium text-gray-800">
+                  {formatDate(data.created_at)}
                 </span>
               </div>
-              <div className="border-t border-gray-100 mx-5"></div>
-              <div className="flex justify-between items-center px-5 py-4">
-                <span className="text-gray-500 text-sm font-medium">Tanggal Validasi</span>
-                <span className="text-gray-900 text-sm font-bold">
-                   {/* @ts-ignore */}
-                   {(data.status_proses === "Selesai" || data.status_proses === "Ditolak") && data.updated_at ? (
-                      /* @ts-ignore */
-                      new Date(data.updated_at).toLocaleDateString("id-ID", {
-                        day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
-                      }).replace(".", ":").replace(" pukul", " pukul ")
-                   ) : ("-")}
-                </span>
-              </div>
+              
+              {/* Baris 2: Tanggal Validasi */}
+              {/* Kita cek: Apakah ada tanggal_validasi? ATAU apakah ada updated_at? */}
+              {(data.tanggal_validasi || data.updated_at) && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-500">Tanggal Validasi</span>
+                  <span className="font-medium text-gray-800">
+                    {/* Prioritas: Ambil tanggal_validasi dulu, kalau kosong baru ambil updated_at */}
+                    {formatDate(data.tanggal_validasi || data.updated_at)}
+                  </span>
+                </div>
+              )}              
             </div>
-
           </div>
 
           {/* --- KOLOM KANAN (KETERANGAN) --- */}
@@ -395,8 +423,9 @@ export default function DetailRiwayatPage({
           </AccordionSection>
 
           <AccordionSection title="Identitas Pengirim" icon={<User />}>
-             <DetailItem label="4. Tanggal Mulai" value={formatDate(data.periode_mulai)} />
-             <DetailItem label="5. Tanggal Selesai" value={formatDate(data.periode_selesai)} />
+             <DetailItem label="4. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
+             <DetailItem label="5. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
+             
              <DetailItem label="6. Nama Lengkap" value={data.nama_pemohon_lengkap} />
              <DetailItem label="7. Instansi / OPD" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
              <DetailItem label="8. NIK" value={data.nik_pemohon} />
