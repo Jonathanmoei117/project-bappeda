@@ -22,6 +22,8 @@ import { AlertNotification } from "@/app/ui/Alert";
 import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
 
+import { DateRange } from "react-day-picker";
+
 // --- TYPE DEFINITION ---
 // Tambahan agar TypeScript mengenali updated_at tanpa error
 interface RiwayatPengajuan extends FormPengajuan {
@@ -159,14 +161,23 @@ export default function RiwayatValidasiPage() {
         const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
         // 2. Filter Tanggal (Sesuai Top Bar)
-        const targetDate = new Date(selectedDate);
-        const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth(); 
+        const range = selectedDate as unknown as DateRange | undefined;
+
+        if (!range || !range.from) {
+             setDataRiwayat([]);
+             setIsLoading(false);
+             return;
+        }
+
+        const startDate = new Date(range.from);
+        startDate.setHours(0, 0, 0, 0);
+
+        const endDate = range.to ? new Date(range.to) : new Date(startDate);
+        endDate.setHours(23, 59, 59, 999);
 
         const filteredByDate = uniqueData.filter(item => {
            const itemDate = new Date(item.created_at);
-           return itemDate.getFullYear() === targetYear && 
-                  itemDate.getMonth() === targetMonth;
+           return itemDate >= startDate && itemDate <= endDate;
         });
 
         // 3. Filter Status (Ambil Semua: Baru, Selesai, Ditolak)

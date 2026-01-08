@@ -10,6 +10,7 @@ import autoTable from "jspdf-autotable";
 import { useLayananStore } from "@/types/layananStore";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
+import { DateRange } from "react-day-picker";
 
 // Icons
 import {
@@ -184,16 +185,28 @@ export default function LaporanPage() {
             validator_nama: it.validator_pemda?.nama || null,
           }));
 
-          const targetDate = new Date(selectedDate);
-          const targetYear = targetDate.getFullYear();
-          const targetMonth = targetDate.getMonth();
+          const range = selectedDate as unknown as DateRange | undefined;
+
+          // Jika range belum dipilih, kosongkan data
+          if (!range || !range.from) {
+            setData([]);
+            setIsLoading(false);
+            return;
+          }
+
+          // Set batas awal (00:00:00)
+          const startDate = new Date(range.from);
+          startDate.setHours(0, 0, 0, 0);
+
+          // Set batas akhir (23:59:59)
+          // Jika user cuma klik 1 tanggal (to kosong), maka endDate = startDate
+          const endDate = range.to ? new Date(range.to) : new Date(startDate);
+          endDate.setHours(23, 59, 59, 999);
 
           const dateFiltered = processed.filter((item) => {
             const itemDate = new Date(item.created_at);
-            return (
-              itemDate.getFullYear() === targetYear &&
-              itemDate.getMonth() === targetMonth
-            );
+            // Cek apakah tanggal item berada DI ANTARA start & end
+            return itemDate >= startDate && itemDate <= endDate;
           });
 
           // LOGIKA SORTING
@@ -316,9 +329,18 @@ export default function LaporanPage() {
       doc.setFontSize(14);
       doc.text("Laporan Detail Standar Pelayanan", margin, contentStartY);
 
-      const periodeStr = selectedDate
-        ? format(new Date(selectedDate), "MMMM yyyy", { locale: id })
-        : "-";
+      const range = selectedDate as unknown as DateRange | undefined;
+      let periodeStr = "-";
+
+      if (range?.from) {
+        const fromStr = format(range.from, "dd MMMM yyyy", { locale: id });
+        if (range.to) {
+          const toStr = format(range.to, "dd MMMM yyyy", { locale: id });
+          periodeStr = `${fromStr} - ${toStr}`;
+        } else {
+          periodeStr = fromStr;
+        }
+      }
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);

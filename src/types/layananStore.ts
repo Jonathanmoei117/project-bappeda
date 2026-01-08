@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { DateRange } from "react-day-picker"; // [PENTING] Import DateRange
 import { OPD, JenisPelayanan } from './layanan';
 
 interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
-  selectedDate: Date | undefined; // [UBAH] Jadi satu variable Date
+  selectedDate: DateRange | undefined; // [UBAH] Tipe data jadi DateRange
   selectedYear: number | null;
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
@@ -17,7 +18,7 @@ interface LayananState {
 
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
-  setSelectedDate: (date: Date | undefined) => void; // [UBAH] Action Date
+  setSelectedDate: (date: DateRange | undefined) => void; // [UBAH] Parameter jadi DateRange
   setSelectedYear: (year: number | null) => void;
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
@@ -37,7 +38,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedDate: new Date(), // Default hari ini
+      selectedDate: { from: new Date(), to: new Date() }, // [UBAH] Default: Hari ini
       selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
@@ -61,7 +62,7 @@ export const useLayananStore = create<LayananState>()(
           selectedYear: year,
         }),
         
-      // [UBAH] Action Set Date
+      // [UBAH] Action Set Date Range
       setSelectedDate: (date) =>
         set({
           selectedDate: date,

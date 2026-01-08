@@ -30,6 +30,8 @@ import { Table, type Columns } from "@/components/table/table";
 import { AlertNotification } from "@/app/ui/Alert";
 import { motion } from "framer-motion";
 
+import { DateRange } from "react-day-picker";
+
 // --- INTERFACE ---
 interface FormPemohon {
   id: number;
@@ -134,16 +136,23 @@ export default function ValidasiPublikPage() {
         const allData = response.data.data || [];
 
         // 4. Filter Data (Logic Filter Tetap Sama)
-        const targetDate = new Date(selectedDate);
-        const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth();
+        const range = selectedDate as unknown as DateRange | undefined;
+
+        if (!range || !range.from) {
+           setDataPengajuan([]);
+           setIsLoading(false);
+           return;
+        }
+
+        const startDate = new Date(range.from);
+        startDate.setHours(0, 0, 0, 0);
+
+        const endDate = range.to ? new Date(range.to) : new Date(startDate);
+        endDate.setHours(23, 59, 59, 999);
 
         const dateFiltered = allData.filter((item) => {
           const itemDate = new Date(item.created_at);
-          return (
-             itemDate.getFullYear() === targetYear && 
-             itemDate.getMonth() === targetMonth
-          );
+          return itemDate >= startDate && itemDate <= endDate;
         });
 
         // Ambil status Menunggu / Baru / Menunggu Validasi

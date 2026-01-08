@@ -18,6 +18,7 @@ import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbS
 import { AlertNotification } from "@/app/ui/Alert"; 
 import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
+import { DateRange } from "react-day-picker";
 
 interface UserCookie {
   id: number;
@@ -120,24 +121,36 @@ export default function PengajuanInternalPage() {
         const allData = [...resSent.data, ...resInbox.data];
         const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
-        // Filter Tanggal & Status "Baru"
-        const targetDate = new Date(selectedDate);
-        const targetYear = targetDate.getFullYear();
-        const targetMonth = targetDate.getMonth(); 
+        // [UBAH BAGIAN FILTER RANGE]
+        const range = selectedDate as unknown as DateRange | undefined;
+        
+        // Validasi: Jika tanggal kosong, set data kosong
+        if (!range || !range.from) {
+             setDataPengajuan([]);
+             setIsLoading(false);
+             return;
+        }
+
+        // Siapkan batas awal & akhir
+        const startDate = new Date(range.from);
+        startDate.setHours(0, 0, 0, 0);
+
+        const endDate = range.to ? new Date(range.to) : new Date(startDate);
+        endDate.setHours(23, 59, 59, 999);
 
         const finalData = uniqueData
           .filter((item) => {
              const itemDate = new Date(item.created_at);
              
-             // 1. Cek Tanggal (Sesuai Filter Header)
-             const isDateMatch = itemDate.getFullYear() === targetYear && 
-                                 itemDate.getMonth() === targetMonth;
+             // 1. Cek Tanggal (Rentang Start - End)
+             const isDateMatch = itemDate >= startDate && itemDate <= endDate;
 
              // 2. Cek Status: Hanya "Baru" atau null
              const isStatusPending = item.status_proses === "Baru" || item.status_proses === null;
 
              return isDateMatch && isStatusPending;
           })
+          
           .sort((a, b) => {
              // Sorting FIFO (First In First Out) -> Yang lama di atas
              return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
