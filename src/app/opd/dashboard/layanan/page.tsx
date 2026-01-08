@@ -531,32 +531,46 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                           Informasi Dasar
                         </h3>
 
-                        <div className="w-full md:w-72 relative">
-                          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none z-10">
-                            {formData.identifikasi_layanan === "Internal" ? (
-                              <Building2 className="w-5 h-5" />
-                            ) : (
-                              <Globe className="w-5 h-5" />
-                            )}
-                          </div>
-                          <select 
-                            name="identifikasi_layanan" 
-                            value={formData.identifikasi_layanan} 
-                            onChange={handleChange} 
-                            className={`
-                              w-full appearance-none rounded-xl border border-blue-200 bg-blue-50/50 
-                              pl-10 pr-10 py-2.5 text-sm font-medium text-blue-900 shadow-sm 
-                              transition-all hover:bg-blue-50 focus:border-blue-500 focus:bg-white 
-                              focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer
-                            `}
-                          >
-                            <option value="" className="text-gray-400">-- Pilih Identifikasi Layanan --</option>
-                            <option value="Eksternal">Eksternal (Masyarakat Umum)</option>
-                            <option value="Internal">Internal (Khusus Pegawai / NIP)</option>
-                          </select>
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
-                            <ChevronDown className="w-4 h-4" />
-                          </div>
+                        <div className="w-full md:w-72 relative group">
+  
+  {/* 1. IKON KIRI (Berubah Sesuai Pilihan) */}
+  <div className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors duration-300 ${
+    formData.identifikasi_layanan === 'Internal' ? 'text-purple-600' : 
+    formData.identifikasi_layanan === 'Eksternal' ? 'text-blue-600' : 'text-gray-400'
+  }`}>
+    {formData.identifikasi_layanan === "Internal" ? (
+      <Building2 className="w-5 h-5" />
+    ) : (
+      <Globe className="w-5 h-5" />
+    )}
+  </div>
+
+  {/* 2. ELEMENT SELECT (Dropdown Utama) */}
+  <select 
+    name="identifikasi_layanan" 
+    value={formData.identifikasi_layanan} 
+    onChange={handleChange} 
+    className={`
+      w-full appearance-none rounded-xl border-2 
+      pl-10 pr-10 py-2.5 text-sm font-semibold cursor-pointer outline-none transition-all duration-200
+      ${formData.identifikasi_layanan === 'Internal' 
+        ? 'bg-purple-50 border-purple-200 text-purple-900 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10' 
+        : formData.identifikasi_layanan === 'Eksternal' 
+        ? 'bg-blue-50 border-blue-200 text-blue-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10' 
+        : 'bg-gray-50 border-gray-200 text-gray-500 focus:border-blue-400 focus:bg-white'
+      }
+    `}
+  >
+    <option value="" className="text-gray-400">-- Pilih Identifikasi Layanan --</option>
+    <option value="Eksternal" className="font-medium text-gray-900 bg-white py-2">Eksternal (Masyarakat Umum)</option>
+    <option value="Internal" className="font-medium text-gray-900 bg-white py-2">Internal (Khusus Pegawai / NIP)</option>
+  </select>
+
+  {/* 3. IKON KANAN (Chevron Custom) */}
+  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 group-hover:text-gray-600 transition-colors">
+    <ChevronDown className="w-4 h-4" />
+  </div>
+
                         </div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

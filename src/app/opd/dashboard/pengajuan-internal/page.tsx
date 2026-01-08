@@ -151,46 +151,28 @@ const handleFilterChange = (status: StatusFilter) => {
         const allData = [...resSent.data, ...resInbox.data];
         const uniqueData = Array.from(new Map(allData.map(item => [item.id_form_pengajuan, item])).values());
 
-        // [UBAH 3] Filter berdasarkan Bulan dan Tahun dari selectedDate
+        // [UBAH DISINI] Filter berdasarkan Bulan, Tahun, DAN STATUS "BARU"
         const targetDate = new Date(selectedDate);
         const targetYear = targetDate.getFullYear();
         const targetMonth = targetDate.getMonth(); // 0-11
 
-        // LOGIKA ANTRIAN BANK (HYBRID SORTING) Tujuan: "Menunggu" (Baru) prioritas paling atas (FIFO), "Selesai/Ditolak" masuk arsip di bawah (LIFO).
         const finalData = uniqueData
           .filter((item) => {
              const itemDate = new Date(item.created_at);
-             return (
-               itemDate.getFullYear() === targetYear && 
-               itemDate.getMonth() === targetMonth
-             );
+             
+             // 1. Cek Tanggal (Sesuai Filter Header)
+             const isDateMatch = itemDate.getFullYear() === targetYear && 
+                                 itemDate.getMonth() === targetMonth;
+
+             // 2. [LOGIKA BARU] Cek Status: Hanya tampilkan yang "Baru" atau null
+             // Data "Selesai" atau "Ditolak" tidak boleh muncul di sini (karena akan pindah ke Riwayat)
+             const isStatusPending = item.status_proses === "Baru" || item.status_proses === null;
+
+             return isDateMatch && isStatusPending;
           })
           .sort((a, b) => {
-             const statusA = a.status_proses || "Baru";
-             const statusB = b.status_proses || "Baru";
-
-             // 1. CEK STATUS: Apakah masuk antrian atau arsip?
-             // Anggap "Selesai" dan "Ditolak" sebagai data Selesai (Done)
-             const isDoneA = ["Selesai", "Ditolak"].includes(statusA);
-             const isDoneB = ["Selesai", "Ditolak"].includes(statusB);
-
-             // 2. PISAHKAN ZONA (Grouping)
-             // Jika A masih Antri, dan B sudah Selesai -> A WAJIB DI ATAS (-1)
-             if (!isDoneA && isDoneB) return -1;
-             
-             // Jika A sudah Selesai, dan B masih Antri -> B WAJIB DI ATAS (1)
-             if (isDoneA && !isDoneB) return 1;
-
-             // 3. ATUR URUTAN DI DALAM MASING-MASING ZONA
-             if (!isDoneA && !isDoneB) {
-               // [ZONA ANTRIAN - Status "Baru"] -> PAKAI LOGIKA FIFO
-               // "Siapa datang duluan (Tanggal Lama), duduk di kursi paling depan."
-               return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-             } else {
-               // [ZONA ARSIP - Status "Selesai/Ditolak"] -> PAKAI LOGIKA LIFO
-               // "Berkas yang baru saja selesai diproses, taruh di tumpukan paling atas arsip."
-               return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-             }
+             // Sorting FIFO (First In First Out) untuk antrian
+             return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
           });
 
         setDataPengajuan(finalData);

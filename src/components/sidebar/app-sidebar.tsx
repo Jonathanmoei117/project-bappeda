@@ -14,6 +14,7 @@ import {
   Users,
   FilePlus2,
   Server,
+  History,
 } from "lucide-react"
 
 import {
@@ -139,6 +140,11 @@ export function AppSidebar({
               title: "Daftar Pengajuan", 
               href: "/opd/dashboard/pengajuan-internal",
               icon: ArrowRightLeft,
+            },
+            {
+              title: "Riwayat Validasi",
+              href: "/opd/dashboard/riwayat-validasi",
+              icon: History,
             },
           ],
         },
