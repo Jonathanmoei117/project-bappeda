@@ -16,12 +16,14 @@ export function YearCombobox() {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-  // [PERBAIKAN UTAMA DI SINI]
-  // Cek apakah selectedDate ada, jika ada ubah string menjadi object Date
-  const dateObject = selectedDate ? new Date(selectedDate) : undefined;
-  
-  // Ambil tahun dari object Date yang sudah aman
-  const selectedYear = dateObject ? dateObject.getFullYear() : undefined;
+// [FIX BUILD] Casting selectedDate ke tipe Range { from, to }
+   const rangeDate = selectedDate as unknown as { from?: Date; to?: Date } | undefined;
+
+   // Ambil tanggal dari 'from' (awal range)
+   const dateObject = rangeDate?.from ? new Date(rangeDate.from) : undefined;
+
+   // Ambil tahun dari object Date yang sudah aman
+   const selectedYear = dateObject ? dateObject.getFullYear() : undefined;
 
   const handleSelect = (yearValue: number) => {
     if (selectedYear === yearValue) {

@@ -478,26 +478,31 @@ export default function DetailPengajuanPage({
         </div>
 
         <div className="space-y-6">
-          <AccordionSection title="Detail Layanan" icon={<FileText />} defaultOpen>
-            <DetailItem 
-               label="1. Layanan OPD Tujuan" 
-               value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
-               fullWidth 
-            />
-            <DetailItem label="2. Judul Kegiatan" value={data.judul_pengajuan} fullWidth />
-            <DetailItem label="3. Deskripsi / Keperluan" value={data.deskripsi_singkat} fullWidth />
-          </AccordionSection>
-
-          <AccordionSection title="Identitas Pengirim (Pemohon)" icon={<User />}>
-             <DetailItem label="4. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
-             <DetailItem label="5. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
-             <DetailItem label="6. Nama Lengkap Pengirim" value={data.nama_pemohon_lengkap} />
-             <DetailItem label="7. Instansi / OPD Pengirim" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
-             <DetailItem label="8. NIK Pengirim" value={data.nik_pemohon} />
+          
+          {/* GRUP 1: IDENTITAS & WAKTU (Sesuai Form Langkah 1) */}
+          <AccordionSection title="Identitas Pengirim & Waktu" icon={<User />} defaultOpen>
+             <DetailItem label="1. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
+             <DetailItem label="2. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
+             <DetailItem label="3. Nama Lengkap Pengirim" value={data.nama_pemohon_lengkap} />
+             <DetailItem label="4. Instansi / OPD Pengirim" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
+             
+             {/* Info Tambahan (Opsional) */}
              {data.nomor_hp_pemohon && <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />}
              {data.email_pemohon && <DetailItem label="Email" value={data.email_pemohon} />}
           </AccordionSection>
 
+          {/* GRUP 2: DETAIL LAYANAN (Sesuai Form Langkah 2) */}
+          <AccordionSection title="Detail Layanan" icon={<FileText />}>
+            <DetailItem 
+               label="5. Layanan OPD Tujuan" 
+               value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
+               fullWidth 
+            />
+            <DetailItem label="6. Judul Kegiatan" value={data.judul_pengajuan} fullWidth />
+            <DetailItem label="7. Deskripsi / Keperluan" value={data.deskripsi_singkat} fullWidth />
+          </AccordionSection>
+
+          {/* GRUP 3: BERKAS */}
           <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
              {renderFileContent()}
           </AccordionSection>
