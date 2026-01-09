@@ -27,26 +27,32 @@ export default function LayoutClient({
   const pathname = usePathname(); // Ambil URL saat ini
 
   useEffect(() => {
-    // 1. Map URL Menu Utama ke Judul
+    // 1. Map URL Menu Utama ke Judul (Disamakan dengan app-sidebar.tsx)
     const routeTitles: Record<string, string> = {
       "/opd/dashboard": "Dashboard",
-      "/opd/dashboard/layanan": "Manajemen Layanan",
-      "/opd/dashboard/laporan": "Laporan Pelayanan",
-      "/opd/dashboard/form-layanan": "",
-      "/opd/dashboard/laporan-pelayanan": "Riwayat Pelayanan",
-      "/opd/dashboard/pengajuan-internal": "Pengajuan Internal",
-      "/opd/dashboard/verifikasi-permohonan": "Verifikasi Pemohon",
+      
+      // --- Data Master ---
+      "/opd/dashboard/master-data": "Master Data",
+
+      // --- Standar Pelayanan ---
+      "/opd/dashboard/layanan": "Pengajuan Standar",
+      "/opd/dashboard/laporan": "Laporan Pengajuan",
+
+      // --- Layanan Instansi ---
+      "/opd/dashboard/form-pengajuan": "Form Pengajuan",
+      "/opd/dashboard/pengajuan-internal": "Daftar Pengajuan",
+      "/opd/dashboard/riwayat-validasi": "Riwayat Validasi",
+
+      // --- Layanan Masyarakat ---
+      "/opd/dashboard/verifikasi-permohonan": "Verifikasi Permohonan",
+      "/opd/dashboard/laporan-pelayanan": "Laporan Pelayanan",
     };
 
     let pageTitle = "SISPP";
-    if (pathname.includes("/laporan/detail")) {
-      pageTitle = "Detail Standar Pelayanan";
-    } else if (pathname.includes("/pengajuan-internal/detail")) {
-      pageTitle = "Detail Pengajuan";
-    } else if (pathname.includes("/verifikasi-permohonan/detail")) {
-      pageTitle = "Detail Permohonan";
-    } else if (pathname.includes("/laporan-pelayanan/detail")) {
-      pageTitle = "Detail Riwayat";
+
+    // 2. Logic Judul Halaman Detail (Semua Detail jadi "Detail | SISPP")
+    if (pathname.includes("/detail")) {
+      pageTitle = "Detail";
     } else {
       // Jika bukan halaman detail, ambil dari mapping menu utama
       pageTitle = routeTitles[pathname] || "SISPP";

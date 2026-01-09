@@ -1,5 +1,5 @@
 // app/error.tsx
-"use client"; // Error components wajib Client Component
+"use client";
 
 import { useEffect } from "react";
 import Link from "next/link";
@@ -13,7 +13,6 @@ export default function GlobalError({
 }) {
   
   useEffect(() => {
-    // Log error ke console browser biar Abang tau kenapa error
     console.error("🔥 TERJADI ERROR FATAL:", error);
   }, [error]);
 
@@ -21,7 +20,7 @@ export default function GlobalError({
     <section className="page_error">
       <div className="content_wrapper">
         
-        {/* Gambar Background (Bisa pakai GIF yang sama atau beda) */}
+        {/* Gambar Background */}
         <div className="error_bg">
           <h1>500</h1>
         </div>
@@ -32,13 +31,13 @@ export default function GlobalError({
           <p className="error_message">Pesan Error: {error.message || "Unknown Error"}</p>
           
           <div className="btn_group">
-            {/* Tombol Reset (Fitur Sakti Next.js buat reload ulang bagian yang error aja) */}
-            <button onClick={() => reset()} className="link_error reset_btn">
-              Coba Lagi (Refresh)
+            {/* Tombol 1: Reset (Warna Merah) */}
+            <button onClick={() => reset()} className="button-74 button-red">
+              Coba Lagi
             </button>
 
-            {/* Tombol Pulang */}
-            <Link href="/opd/dashboard" className="link_error home_btn">
+            {/* Tombol 2: Dashboard (Warna Original/Beige) */}
+            <Link href="/opd/dashboard" className="button-74">
               Kembali ke Dashboard
             </Link>
           </div>
@@ -46,14 +45,13 @@ export default function GlobalError({
 
       </div>
 
-      {/* =========================================
-          CSS KHUSUS HALAMAN ERROR
-      ========================================= */}
-      <style jsx>{`
+      <style jsx global>{`
+        @import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap");
+
         .page_error {
           padding: 40px 0;
           background: #fff;
-          font-family: 'Arvo', serif;
+          font-family: "Fredoka", sans-serif;
           min-height: 100vh;
           width: 100%;
           display: flex;
@@ -70,8 +68,6 @@ export default function GlobalError({
         }
 
         .error_bg {
-          /* Contoh pakai GIF beda biar kerasa bedanya sama 404 */
-          /* Atau pakai yang sama juga gapapa: https://cdn.dribbble.com/users/285475/screenshots/2083086/dribbble_1.gif */
           background-image: url('https://cdn.dribbble.com/users/285475/screenshots/2083086/dribbble_1.gif');
           height: 400px;
           width: 100%;
@@ -79,12 +75,14 @@ export default function GlobalError({
           background-repeat: no-repeat;
         }
 
+        /* [UPDATE 1] Posisi Angka 500 dinaikkan (dari -20px ke -60px) */
         .error_bg h1 {
           font-size: 80px;
           margin: 0;
-          color: #d9534f; /* Warna Merah buat Error */
+          color: #d9534f;
           position: relative;
-          top: -20px; 
+          top: -60px; /* Naik lebih tinggi */
+          text-shadow: 2px 2px 0px #fff;
         }
 
         .content_box_error {
@@ -95,15 +93,15 @@ export default function GlobalError({
         }
 
         .h2 {
-           font-size: 28px;
-           font-weight: bold;
+           font-size: 32px;
+           font-weight: 600;
            margin-bottom: 10px;
            color: #333;
         }
         
         p {
-           color: #666;
-           font-size: 16px;
+           color: #888;
+           font-size: 18px;
            margin-bottom: 10px;
         }
 
@@ -111,46 +109,80 @@ export default function GlobalError({
             color: #d9534f;
             font-family: monospace;
             background: #fdf2f2;
-            padding: 5px 10px;
-            border-radius: 5px;
+            padding: 8px 15px;
+            border-radius: 8px;
             font-size: 14px;
-            margin-bottom: 20px;
+            margin-bottom: 30px;
+            border: 1px solid #f5c6cb;
+            max-width: 90%;
+            word-break: break-word;
         }
 
         .btn_group {
             display: flex;
             gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
         }
 
-        .link_error {
-          color: #fff !important;
-          padding: 12px 30px;
-          text-decoration: none;
-          border-radius: 50px;
-          font-weight: bold;
-          transition: all 0.3s ease;
-          border: none;
+        /* --- STYLE DASAR BUTTON 74 --- */
+        button.button-74, 
+        a.button-74 {
+          background-color: #fbeee0; /* Beige Original */
+          border: 2px solid #422800;
+          border-radius: 30px;
+          box-shadow: #422800 4px 4px 0 0;
+          color: #422800 !important;
+          text-decoration: none !important;
           cursor: pointer;
-          font-size: 16px;
+          display: inline-flex;
+          justify-content: center;
+          align-items: center;
+          font-weight: 600;
+          font-size: 18px;
+          font-family: "Fredoka", sans-serif;
+          padding: 0 25px;
+          height: 50px;
+          text-align: center;
+          user-select: none;
+          touch-action: manipulation;
+          transition: all 0.2s;
+          min-width: 160px;
+          margin: 0;
+          outline: none;
         }
 
-        .reset_btn {
-            background: #d9534f; /* Merah */
-            box-shadow: 0 4px 15px rgba(217, 83, 79, 0.3);
-        }
-        .reset_btn:hover {
-            background: #c9302c;
-            transform: translateY(-2px);
+        button.button-74:hover,
+        a.button-74:hover {
+          background-color: #fff;
+          transform: translate(1px, 1px);
         }
 
-        .home_btn {
-            background: #39ac31; /* Hijau */
-            box-shadow: 0 4px 15px rgba(57, 172, 49, 0.3);
+        button.button-74:active,
+        a.button-74:active {
+          box-shadow: #422800 2px 2px 0 0;
+          transform: translate(3px, 3px);
         }
-        .home_btn:hover {
-            background: #2d8a26;
-            transform: translateY(-2px);
+
+        /* [UPDATE 2] STYLE KHUSUS TOMBOL MERAH (Override) */
+        button.button-red {
+          background-color: #ff3b3b; /* Merah */
+          border-color: #960000;     /* Border Merah Gelap */
+          box-shadow: #960000 4px 4px 0 0; /* Bayangan Merah Gelap */
+          color: #fff !important;    /* Teks Putih */
         }
+
+        button.button-red:hover {
+          background-color: #ff5c5c; /* Merah lebih terang pas hover */
+          transform: translate(1px, 1px);
+        }
+
+        button.button-red:active {
+          box-shadow: #960000 2px 2px 0 0;
+          transform: translate(3px, 3px);
+        }
+
       `}</style>
     </section>
   );

@@ -56,6 +56,9 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
   // ========================================================
   // 1. MODE COLLAPSED (DROPDOWN)
   // ========================================================
+  // ========================================================
+  // 1. MODE COLLAPSED (DROPDOWN / MINI SIDEBAR) - FINAL FIX V2
+  // ========================================================
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenuItem>
@@ -65,7 +68,7 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
               tooltip={item.title}
               className={`flex items-center justify-center rounded-md p-2 transition-all ${
                 isChildActive 
-                  ? "bg-white text-black shadow-md hover:!bg-white hover:!text-black" // [FIX] Kunci warna saat aktif
+                  ? "bg-white text-black shadow-md hover:!bg-white hover:!text-black"
                   : "text-white hover:!bg-white hover:!text-black" 
               }`}
             >
@@ -79,35 +82,53 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
             sideOffset={12}
             className="w-fit min-w-[220px] bg-[#001F33]/95 backdrop-blur-md border-white/10 text-white p-3 shadow-2xl rounded-xl overflow-visible"
           >
-            <div className="relative mb-3">
-              <div className="text-[10px] font-bold text-white/60 uppercase tracking-widest whitespace-nowrap">
+            {/* JUDUL MENU UTAMA */}
+            {/* [UBAH] pl-2 jadi pl-0 (atau hapus class pl) agar teks mundur ke kiri */}
+            <div className="relative mb-2 pl-0 border-b border-white/10 pb-2">
+              <div className="text-[11px] font-extrabold text-white tracking-widest uppercase">
                 {item.title}
               </div>
             </div>
 
-            <div className="flex flex-col gap-1 pl-6">
+            <div className="flex flex-col gap-1 pl-4">
               {item.items?.map((subItem, idx) => {
                 const isActive = pathname === subItem.href;
                 return (
-                  <DropdownMenuItem key={idx} asChild className="focus:bg-transparent p-0">
+                  <DropdownMenuItem key={idx} asChild className="focus:bg-transparent p-0 relative focus:outline-none">
                     <Link
                       href={subItem.href}
-                      className={`group relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible
+                      // Tetap pertahankan ml-3 agar tombol ada jarak dari garis L
+                      className={`ml-3 group relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible focus:outline-none
                         
-                        /* Garis Konektor (L) */
-                        before:content-[''] before:absolute before:left-[-20px] before:w-[17px] before:border-l-2 before:border-b-2 before:rounded-bl-md
+                        /* === GARIS KONEKTOR (L-SHAPE) === */
+                        before:content-[''] 
+                        before:absolute 
+                        
+                        /* POSISI: left -20px, lebar 20px */
+                        before:left-[-20px] 
+                        before:w-[20px] 
+                        
+                        /* LOGIKA TINGGI (CHAINING) */
                         ${idx === 0 
-                          ? "before:top-[50%] before:h-[20px] before:-translate-y-[20px]"
-                          : "before:top-[50%] before:h-[60px] before:-translate-y-[60px]"
+                           ? "before:top-[-12px] before:h-[32px]" 
+                           : idx === 1
+                             ? "before:top-[-56px] before:h-[76px]"
+                             : "before:top-[-100px] before:h-[120px]"
                         }
+                        
+                        before:border-l-2 
+                        before:border-b-2 
+                        before:rounded-bl-lg
+                        before:transition-all 
+                        before:duration-300
 
                         ${isActive
-                          ? "bg-white text-black font-bold shadow-md before:border-white hover:!bg-white hover:!text-black" // [FIX] Kunci warna saat aktif
+                          ? "bg-white text-black font-bold shadow-md before:border-white hover:!bg-white hover:!text-black"
                           : "text-white bg-white/10 before:border-white/30 hover:!bg-white hover:!text-black hover:shadow-md hover:before:border-white"
                         }
                       `}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 z-10">
                         {subItem.icon && (
                           <subItem.icon 
                             className={`w-4 h-4 shrink-0 transition-colors ${
@@ -129,16 +150,16 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
   }
 
   // ========================================================
-  // 2. MODE EXPANDED (TAMPILAN UTAMA)
+  // 2. MODE EXPANDED (TAMPILAN UTAMA) - UPDATE DISINI
   // ========================================================
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton
-            className={`flex w-full items-center justify-between rounded-md transition-all duration-300 p-2
+            className={`flex w-full items-center justify-between rounded-md transition-all duration-300 p-2 z-10 relative
             ${isChildActive 
-                ? "bg-white text-black font-semibold shadow-md hover:!bg-white hover:!text-black" // [FIX] Kunci warna Parent saat aktif
+                ? "bg-white text-black font-semibold shadow-md hover:!bg-white hover:!text-black"
                 : "text-white hover:!bg-white hover:!text-black" 
             }`}
           >
@@ -171,11 +192,31 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                       isActive={isActive}
                       className={`relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible
                       
-                      before:content-[''] before:absolute before:-left-[24px] before:top-[-36px] before:w-[20px] before:h-[64px]
-                      before:border-l-2 before:border-b-2 before:rounded-bl-lg before:transition-all before:duration-300
+                      before:content-[''] 
+                      before:absolute 
+                      
+                      /* FIX ALIGNMENT PARENT ICON */
+                      /* Geser garis vertikal jauh ke kiri (-36px) agar lurus dengan Icon Parent */
+                      before:-left-[36px] 
+                      
+                      /* Perlebar garis horizontal (36px) agar nyambung kembali ke teks submenu */
+                      before:w-[36px] 
+                      
+                      /* Posisi Vertikal & Tinggi (Tetap tinggi agar nyambung ke parent) */
+                      before:top-[-73px]
+                      before:h-[90px]
+                      
+                      before:border-l-2 
+                      before:border-b-2 
+                      before:rounded-bl-lg 
+                      before:transition-all 
+                      before:duration-300
+                      
+                      /* Penyesuaian khusus anak pertama (agar tidak tembus ke atas header) */
+                      ${idx === 0 ? "before:top-[-62px] before:h-[82px]" : ""}
                       
                       ${isActive
-                        ? "bg-white text-black font-medium shadow-sm before:border-white hover:!bg-white hover:!text-black" // [FIX] Kunci warna Child saat aktif
+                        ? "bg-white text-black font-medium shadow-sm before:border-white hover:!bg-white hover:!text-black"
                         : "bg-gray-200/30 backdrop-blur-sm text-white/80 before:border-white/20 hover:!bg-white hover:!text-black hover:font-medium hover:before:border-white"
                       }`}
                     >
@@ -226,7 +267,7 @@ export function Navopd({ items }: { items: NavOpdItemType[] }) {
                       isActive={pathname === item.href}
                       className={`rounded-md transition-all duration-300 p-2
                       ${pathname === item.href 
-                        ? "bg-white text-black font-semibold hover:!bg-white hover:!text-black" // [FIX] Kunci warna Menu Utama saat aktif
+                        ? "bg-white text-black font-semibold hover:!bg-white hover:!text-black"
                         : "text-white hover:!bg-white hover:!text-black"
                       }`}
                     >
