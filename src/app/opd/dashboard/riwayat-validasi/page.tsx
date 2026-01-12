@@ -147,12 +147,12 @@ export default function RiwayatValidasiPage() {
 
         // 1. Ambil Data Keluar & Masuk
         const reqSent = axios.get<RiwayatPengajuan[]>(
-          `${apiUrl}/pengajuan?id_opd_pengirim=${currentIdOpd}`,
+          `${apiUrl}/my-opd/pengajuan?id_opd_pengirim=${currentIdOpd}`,
           { withCredentials: true }
         );
 
         const reqInbox = axios.get<RiwayatPengajuan[]>(
-          `${apiUrl}/pengajuan?tujuan_opd=${currentIdOpd}`,
+          `${apiUrl}/my-opd/pengajuan?tujuan_opd=${currentIdOpd}`,
           { withCredentials: true }
         );
 

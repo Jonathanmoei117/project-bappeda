@@ -120,7 +120,7 @@ export default function DashboardPage() {
 
           // 2. Fetch Pengajuan Masuk (Internal)
           const pengajuanRes = await axios.get<unknown>(
-            `${apiUrl}/pengajuan?tujuan_opd=${idOpd}`, // [UPDATE] Tambah param tujuan_opd biar spesifik surat masuk
+            `${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, // [UPDATE] Tambah param tujuan_opd biar spesifik surat masuk
             { withCredentials: true }
           );
 

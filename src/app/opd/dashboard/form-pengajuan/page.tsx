@@ -84,7 +84,6 @@ type FormPengajuanData = {
   instansi_pemohon: string;
   periode_mulai: string;
   periode_selesai: string;
-  // NIK Dihapus
 };
 
 interface UserCookie {
@@ -365,17 +364,18 @@ export default function FormPengajuanLayanan() {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
       const formDataSubmit = new FormData();
 
+      // Field Utama
       formDataSubmit.append("id_jenis_pelayanan", String(form.id_jenis_pelayanan));
       formDataSubmit.append("id_opd", String(form.id_opd_tujuan));
       if (idUserOPD) formDataSubmit.append("id_user_opd", String(idUserOPD));
 
+      // Data Pemohon (NIK & ALAMAT DIHAPUS)
+      formDataSubmit.append("nama_pemohon_lengkap", form.nama_pemohon_lengkap || "");
+      formDataSubmit.append("instansi_pemohon", form.instansi_pemohon || "");
       formDataSubmit.append("judul_pengajuan", form.judul_pengajuan || "");
       formDataSubmit.append("deskripsi_singkat", form.deskripsi_singkat || "");
       formDataSubmit.append("periode_mulai", form.periode_mulai || "");
       formDataSubmit.append("periode_selesai", form.periode_selesai || "");
-      formDataSubmit.append("nama_pemohon_lengkap", form.nama_pemohon_lengkap || "");
-      formDataSubmit.append("instansi_pemohon", form.instansi_pemohon || "");
-      formDataSubmit.append("nik_pemohon", "-"); // Dummy karena dihapus
       formDataSubmit.append("is_agreed", "true");
 
       if (fileBerkas) {

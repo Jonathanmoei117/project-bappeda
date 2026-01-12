@@ -106,13 +106,13 @@ export default function PengajuanInternalPage() {
 
         // 1. Ambil Surat Keluar
         const reqSent = axios.get<FormPengajuan[]>(
-          `${apiUrl}/pengajuan?id_opd_pengirim=${currentIdOpd}`,
+          `${apiUrl}/my-opd/pengajuan?id_opd_pengirim=${currentIdOpd}`,
           { withCredentials: true }
         );
 
         // 2. Ambil Surat Masuk
         const reqInbox = axios.get<FormPengajuan[]>(
-          `${apiUrl}/pengajuan?tujuan_opd=${currentIdOpd}`,
+          `${apiUrl}/my-opd/pengajuan?tujuan_opd=${currentIdOpd}`,
           { withCredentials: true }
         );
 

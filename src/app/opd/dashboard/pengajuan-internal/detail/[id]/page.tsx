@@ -306,7 +306,6 @@ export default function DetailPengajuanPage({
 
       if (data) {
           formData.append("nama_pemohon_lengkap", data.nama_pemohon_lengkap || "");
-          formData.append("nik_pemohon", data.nik_pemohon || "");
           formData.append("judul_pengajuan", data.judul_pengajuan || "");
           formData.append("id_opd", String(data.id_opd || "")); 
           // eslint-disable-next-line @typescript-eslint/no-explicit-any

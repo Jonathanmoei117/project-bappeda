@@ -58,6 +58,15 @@ interface UserCookie {
   id_opd: number;
 }
 
+interface MasterOpdDetail {
+  id: number;
+  nama_perangkat_daerah: string;
+  alamat_kantor: string;
+  alamat_website: string;
+  nomor_telepon: string;
+  email?: string;
+  kode_pos?: string; // Kalau ada
+}
 // Update Type Data (Sesuaikan dengan response JSON dari backend)
 type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
@@ -284,21 +293,47 @@ export default function LaporanPage() {
 
   // [PDF DOWNLOAD LOGIC]
   const handleDownloadPDF = async (item: LaporanData) => {
-    const toastId = toast.loading("Sedang memproses PDF...");
+    const toastId = toast.loading("Mengambil data Kop Surat...");
 
     try {
+      // ---------------------------------------------------------
+      // 1. TARIK DATA DARI MASTER DATA (BERDASARKAN NAMA OPD)
+      // ---------------------------------------------------------
+      let masterOpd: MasterOpdDetail | null = null;
+      
+      if (selectedOpd?.nama_opd) {
+        try {
+          // Panggil API detail yang sudah kita buat di backend
+          // Gunakan 'nama' dari selectedOpd untuk mencari di tabel master_opd
+          const resp = await axios.get<{ data: MasterOpdDetail }>(
+            `${apiUrl}/master-opd/detail?nama=${encodeURIComponent(selectedOpd.nama_opd)}`,
+            { withCredentials: true }
+          );
+          
+          if (resp.data?.data) {
+            masterOpd = resp.data.data;
+          }
+        } catch (error) {
+          console.warn("Master data tidak ditemukan, menggunakan data default.", error);
+        }
+      }
+
+      toast.loading("Membuat PDF...", { id: toastId });
+
+      // ---------------------------------------------------------
+      // 2. SETUP PDF & LAYOUT KOP SURAT
+      // ---------------------------------------------------------
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 14;
+      const margin = 20; 
+      const startY = 10;
 
-      const startY_Logo = 10;
-      const logoWidth = 25; 
-      let logoHeight = 25; 
+      // --- A. LOGO (Kiri) ---
+      const logoWidth = 22; 
+      let logoHeight = 25;
 
       try {
-          const logoUrl = '/bpd/madiun.png'; 
-          
+          const logoUrl = '/bpd/madiun.png'; // Pastikan file ini ada di folder public/bpd/
           const response = await fetch(logoUrl);
           if (response.ok) {
               const logoBlob = await response.blob();
@@ -311,57 +346,90 @@ export default function LaporanPage() {
 
               const imgProps = doc.getImageProperties(logoBase64);
               logoHeight = (imgProps.height * logoWidth) / imgProps.width;
-              doc.addImage(logoBase64, "PNG", margin, startY_Logo, logoWidth, logoHeight); 
+              doc.addImage(logoBase64, "PNG", margin, startY, logoWidth, logoHeight); 
           }
       } catch (err) {
-          console.error("Gagal memuat logo:", err);
+          console.error("Gagal load logo:", err);
       }
 
-      const lineY = startY_Logo + logoHeight + 5; 
-
-      doc.setLineWidth(0.5);
-      doc.setDrawColor(0, 0, 0); 
-      doc.line(margin, lineY, pageWidth - margin, lineY);
+      // --- B. TEKS KOP SURAT (Tengah) - DATA DARI MASTER DATA ---
+      doc.setFont("times", "normal");
+      const centerX = pageWidth / 2;
+      // Geser teks sedikit ke kanan agar seimbang dengan logo
+      // Atau biarkan benar-benar tengah halaman (centerX)
       
-      const contentStartY = lineY + 10; 
-
-      doc.setFont("helvetica", "bold");
+      // Baris 1: PEMERINTAH KOTA MADIUN
       doc.setFontSize(14);
-      doc.text("Laporan Detail Standar Pelayanan", margin, contentStartY);
+      doc.text("PEMERINTAH KOTA MADIUN", centerX, startY + 6, { align: "center" });
 
-      const range = selectedDate as unknown as DateRange | undefined;
-      let periodeStr = "-";
+      // Baris 2: NAMA PERANGKAT DAERAH (Dari Master Data)
+      doc.setFont("times", "bold");
+      doc.setFontSize(16);
+      
+      // Logika: Jika ada di Master Data pakai itu, jika tidak pakai nama dari Login
+      const namaDinas = masterOpd?.nama_perangkat_daerah 
+        ? masterOpd.nama_perangkat_daerah.toUpperCase() 
+        : (selectedOpd?.nama_opd?.toUpperCase() || "DINAS TERKAIT");
+      
+      // Split teks jika terlalu panjang
+      const splitNama = doc.splitTextToSize(namaDinas, pageWidth - (margin * 2) - 30);
+      doc.text(splitNama, centerX, startY + 13, { align: "center" });
 
-      if (range?.from) {
-        const fromStr = format(range.from, "dd MMMM yyyy", { locale: id });
-        if (range.to) {
-          const toStr = format(range.to, "dd MMMM yyyy", { locale: id });
-          periodeStr = `${fromStr} - ${toStr}`;
-        } else {
-          periodeStr = fromStr;
-        }
+      // Baris 3: ALAMAT KANTOR (Dari Master Data)
+      // Hitung posisi Y berdasarkan panjang judul dinas
+      const textAfterTitleY = startY + 13 + (splitNama.length * 7); 
+      
+      doc.setFont("times", "normal");
+      doc.setFontSize(10);
+      
+      const alamat = masterOpd?.alamat_kantor || "Alamat belum dilengkapi di Master Data";
+      doc.text(alamat, centerX, textAfterTitleY, { align: "center" });
+
+      // Baris 4: KONTAK (Telp & Website)
+      const telp = masterOpd?.nomor_telepon ? `Telp. ${masterOpd.nomor_telepon}` : "";
+      const web = masterOpd?.alamat_website || "";
+      
+      // Gabung string kontak
+      let kontakLine = "Kota Madiun - Jawa Timur"; // Default suffix
+      if (telp || web) {
+         kontakLine = "";
+         if (telp) kontakLine += telp;
+         if (web) kontakLine += (kontakLine ? " | " : "") + web;
       }
+      
+      doc.text(kontakLine, centerX, textAfterTitleY + 5, { align: "center" });
 
+      // --- C. GARIS PEMISAH (Double Line) ---
+      const lineY = textAfterTitleY + 10;
+      doc.setLineWidth(0.5);
+      doc.line(margin, lineY, pageWidth - margin, lineY); // Garis tipis
+      doc.setLineWidth(1.5);
+      doc.line(margin, lineY + 1.5, pageWidth - margin, lineY + 1.5); // Garis tebal
+
+      // ---------------------------------------------------------
+      // 3. ISI LAPORAN (DATA STANDAR PELAYANAN)
+      // ---------------------------------------------------------
+      const contentStartY = lineY + 15;
+
+      // Judul Laporan
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("STANDAR PELAYANAN PUBLIK", centerX, contentStartY, { align: "center" });
+      
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.text(`OPD: ${selectedOpd?.nama_opd || "-"}`, margin, contentStartY + 7);
-      doc.text(`Periode: ${periodeStr}`, margin, contentStartY + 12);
+      doc.text(`(Jenis Layanan: ${item.identifikasi_layanan || "Eksternal"})`, centerX, contentStartY + 5, { align: "center" });
 
-      doc.setFont("helvetica", "bold"); 
-      doc.text(`Tipe Layanan: ${item.identifikasi_layanan || "Eksternal"}`, margin, contentStartY + 17);
-      doc.setFont("helvetica", "normal");
-
+      // Format Rupiah
       const formattedBiaya =
         item.biaya_tarif && item.biaya_tarif !== "Gratis"
-          ? `Rp ${Number(
-              item.biaya_tarif.replace(/[^0-9]/g, "")
-            ).toLocaleString("id-ID")}`
+          ? `Rp ${Number(item.biaya_tarif.replace(/[^0-9]/g, "")).toLocaleString("id-ID")}`
           : item.biaya_tarif || "Gratis";
 
-      // --- GENERATE TABLE ---
+      // Tabel
       autoTable(doc, {
-        startY: contentStartY + 20,
-        head: [["No", "Komponen", "Keterangan"]],
+        startY: contentStartY + 10,
+        head: [["No", "Komponen", "Uraian"]],
         body: [
           ["1", "Nama Standar", item.nama_standar],
           ["2", "Dasar Hukum", item.dasar_hukum],
@@ -377,7 +445,6 @@ export default function LaporanPage() {
           ["12", "Saran & Masukan", item.saran_dan_masukan],
           ["13", "Jaminan Keamanan", item.jaminan_keamanan],
           ["14", "Evaluasi Kinerja", item.evaluasi_kinerja],
-          ["15", "Lampiran", item.sistem_mekanisme_prosedur_path ? "Lihat Halaman Berikutnya" : "Tidak ada lampiran"],
         ],
         theme: "grid",
         headStyles: {
@@ -404,20 +471,28 @@ export default function LaporanPage() {
         },
       });
 
+      // ---------------------------------------------------------
+      // 4. LAMPIRAN (GAMBAR/ALUR)
+      // ---------------------------------------------------------
       const imagePath = item.gambar_alur_path || item.sistem_mekanisme_prosedur_path;
 
       if (imagePath) {
         doc.addPage();
         let currentY = 20;
+
+        // Kop Kecil di Halaman Lampiran (Opsional, biar rapi)
+        doc.setFont("times", "italic");
+        doc.setFontSize(9);
+        doc.text(`Lampiran - ${namaDinas}`, margin, 15);
+        doc.line(margin, 17, pageWidth - margin, 17);
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(12);
-        
-        doc.text("Lampiran: Alur Pelayanan", pageWidth / 2, currentY, { align: "center" });
-        currentY += 15;
+        doc.text("Lampiran: Alur Pelayanan", centerX, currentY + 10, { align: "center" });
+        currentY += 20;
 
         try {
           let imgUrl = imagePath;
-          
           if (!imgUrl.startsWith("http")) {
             const baseUrl = apiUrl.replace(/\/api\/?$/, ""); 
             const fileName = imagePath.split(/[/\\]/).pop(); 
@@ -442,7 +517,7 @@ export default function LaporanPage() {
 
             const imgProps = doc.getImageProperties(base64Img);
             const maxW = pageWidth - (margin * 2);
-            const maxH = pageHeight - currentY - margin;
+            const maxH = 200; 
             const imgRatio = imgProps.width / imgProps.height;
             const pageRatio = maxW / maxH;
 
@@ -462,8 +537,8 @@ export default function LaporanPage() {
             doc.setFont("helvetica", "normal");
             doc.setFontSize(11);
             doc.setTextColor(60, 60, 60);
-            doc.text("Lampiran tersedia dalam format PDF.", pageWidth / 2, currentY + 15, { align: "center" });
-            doc.text("Silakan unduh lampiran melalui tombol Detail di aplikasi.", pageWidth / 2, currentY + 23, { align: "center" });
+            doc.text("Lampiran tersedia dalam format PDF.", centerX, currentY + 15, { align: "center" });
+            doc.text("Silakan lihat melalui tombol 'Detail' di aplikasi.", centerX, currentY + 23, { align: "center" });
           }
         } catch (err) {
           console.error("Gagal muat lampiran:", err);
@@ -637,7 +712,6 @@ export default function LaporanPage() {
 
         return (
           <div className="flex items-center justify-start gap-2">
-            {/* Tombol Detail (Biarkan tetap bisa diakses) */}
             <Button
               variant="outline"
               size="sm"
@@ -652,20 +726,14 @@ export default function LaporanPage() {
               Detail
             </Button>
 
-            {/* 2. Tombol Unduh dengan Kondisi */}
+            {/* Tombol Unduh SELALU AKTIF */}
             <Button
               variant="outline"
               size="sm"
-              // Disable jika belum disetujui
-              disabled={!isApproved} 
-              onClick={() => isApproved && handleDownloadPDF(item)}
-              // Ubah style: Kalau approved pakai gradient biru, kalau belum pakai abu-abu
-              className={`px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md border-none shadow-md transition-all flex items-center gap-1.5
-                ${isApproved 
-                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 text-white cursor-pointer" 
-                  : "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none"
-                }`}
-              title={isApproved ? "Download PDF Laporan" : "Menunggu Validasi Pemda"}
+              // Hapus disabled={!isApproved}
+              onClick={() => handleDownloadPDF(item)} // Langsung panggil fungsi
+              className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md border-none shadow-md transition-all flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 text-white cursor-pointer"
+              title="Download PDF Laporan"
             >
               <Download className="w-3.5 h-3.5" />
               Unduh
