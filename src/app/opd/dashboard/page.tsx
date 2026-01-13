@@ -87,11 +87,11 @@ export default function DashboardPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  const { isTableVisible } = useLayananStore();
+  const { isTableVisible, selectedDate } = useLayananStore();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
-    if (!isTableVisible) {
+    if (!isTableVisible || !selectedDate) {
       setIsLoading(false);
       return;
     }
@@ -109,64 +109,48 @@ export default function DashboardPage() {
         const idOpd = parsed.id_opd;
 
         if (idOpd) {
-          // 1. Fetch Standar Pelayanan
-          const layananRes = await axios.get<ApiResponse<DataItem>>(
-            `${apiUrl}/standar-pelayanan/opd/${idOpd}`,
-            { withCredentials: true }
-          );
-          const layananData = Array.isArray(layananRes.data.data)
-            ? layananRes.data.data
-            : [];
+          // 1. Fetch Semua Data Parallel
+          const [layananRes, pengajuanRes, permohonanRes] = await Promise.all([
+            axios.get<ApiResponse<DataItem>>(`${apiUrl}/standar-pelayanan/opd/${idOpd}`, { withCredentials: true }),
+            axios.get<any>(`${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, { withCredentials: true }),
+            axios.get<ApiResponse<DataItem>>(`${apiUrl}/form-pemohon/opd/${idOpd}`, { withCredentials: true })
+          ]);
 
-          // 2. Fetch Pengajuan Masuk (Internal)
-          const pengajuanRes = await axios.get<unknown>(
-            `${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, // [UPDATE] Tambah param tujuan_opd biar spesifik surat masuk
-            { withCredentials: true }
-          );
+          // 2. Siapkan Rentang Tanggal (Logic Range)
+          const range = selectedDate as any;
+          const startDate = new Date(range.from);
+          startDate.setHours(0, 0, 0, 0);
+          const endDate = range.to ? new Date(range.to) : new Date(startDate);
+          endDate.setHours(23, 59, 59, 999);
 
-          // Logic Parsing Pengajuan (Unknown Type Handling)
-          const payload = pengajuanRes.data;
-          let pengajuanData: DataItem[] = [];
-          if (Array.isArray(payload)) {
-             pengajuanData = payload as DataItem[];
-          } else if (
-             typeof payload === 'object' && 
-             payload !== null && 
-             'data' in payload &&
-             Array.isArray((payload as { data: unknown }).data)
-          ) {
-             pengajuanData = (payload as { data: DataItem[] }).data;
-          }
+          // 3. Helper Filter Berdasarkan Tanggal
+          const filterByDate = (items: any[]) => {
+            return items.filter((item) => {
+              const itemDate = new Date(item.created_at);
+              return itemDate >= startDate && itemDate <= endDate;
+            });
+          };
 
-          // 3. [DITAMBAH] Fetch Layanan Publik (Permohonan Warga)
-          // Endpoint ini mengambil data form pemohon untuk OPD terkait
-          const permohonanRes = await axios.get<ApiResponse<DataItem>>(
-            `${apiUrl}/form-pemohon/opd/${idOpd}`,
-            { withCredentials: true }
-          );
-          const permohonanData = Array.isArray(permohonanRes.data.data) 
-            ? permohonanRes.data.data 
-            : [];
+          // 4. Proses Data Layanan (SOP)
+          const allLayanan = Array.isArray(layananRes.data.data) ? layananRes.data.data : [];
+          const filteredLayanan = filterByDate(allLayanan);
 
-          const menunggu = layananData.filter((i) => i.status_validasi === "Menunggu Validasi").length;
-          const disetujui = layananData.filter((i) => i.status_validasi === "Disetujui").length;
-          const ditolak = layananData.filter((i) => i.status_validasi === "Ditolak").length;
+          // 5. Proses Data Pengajuan Internal
+          const rawPengajuan = Array.isArray(pengajuanRes.data) ? pengajuanRes.data : (pengajuanRes.data.data || []);
+          const filteredPengajuan = filterByDate(rawPengajuan);
 
-          // B. Statistik Pengajuan Internal (Hanya hitung yang statusnya 'Baru')
-          const pengajuanBaru = pengajuanData.filter(i => i.status_proses === "Baru").length;
+          // 6. Proses Data Layanan Publik (Permohonan Warga)
+          const allPermohonan = Array.isArray(permohonanRes.data.data) ? permohonanRes.data.data : [];
+          const filteredPermohonan = filterByDate(allPermohonan);
 
-          // C. Statistik Layanan Publik (Hanya hitung yang statusnya 'Menunggu' atau 'Baru')
-          const permohonanBaru = permohonanData.filter(i => 
-            i.status_validasi === "Menunggu" || i.status_validasi === "Baru" || i.status_validasi === "Menunggu Validasi"
-          ).length;
-
+          // 7. Hitung Statistik berdasarkan data yang sudah di-filter tanggal
           setStats({
-            totalLayanan: layananData.length, // Total SOP
-            totalPengajuan: pengajuanBaru,    // Badge Pengajuan Masuk (Baru)
-            totalPermohonan: permohonanBaru,  // Badge Layanan Publik (Baru)
-            menunggu,
-            disetujui,
-            ditolak,
+            totalLayanan: filteredLayanan.length,
+            totalPengajuan: filteredPengajuan.filter(i => i.status_proses === "Baru").length,
+            totalPermohonan: filteredPermohonan.filter(i => ["Menunggu", "Baru"].includes(i.status_validasi)).length,
+            menunggu: filteredLayanan.filter((i) => i.status_validasi === "Menunggu Validasi").length,
+            disetujui: filteredLayanan.filter((i) => i.status_validasi === "Disetujui").length,
+            ditolak: filteredLayanan.filter((i) => i.status_validasi === "Ditolak").length,
           });
         }
       } catch (error) {
@@ -177,7 +161,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [isTableVisible, apiUrl]);
+  }, [isTableVisible, apiUrl, selectedDate]); // Wajib tambah selectedDate di sini
 
   if (isLoading) {
     return <SkeletonLoader />;
