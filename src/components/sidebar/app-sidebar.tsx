@@ -9,7 +9,6 @@ import {
   IconLayout2,
 } from "@tabler/icons-react"
 import { NavDashboard } from "@/components/sidebar/nav-dashboard"
-import { NavData } from "@/components/sidebar/nav-data"
 import { NavMain } from "@/components/sidebar/nav-main"
 import { NavUser } from "@/components/sidebar/nav-user"
 import {
@@ -39,6 +38,7 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
     if (user?.role === "superadminpemda") {
       return [
         {
+          groupLabel: "Data Master",
           title: "Data Master",
           url: "#",
           icon: IconDatabase,
@@ -64,6 +64,7 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
 
       return [
         {
+          groupLabel: "Standar Pelayanan",
           title: "Pelayanan OPD",
           url: "#", // <--- TAMBAHKAN INI (Wajib ada)
           icon: IconLayout2,
@@ -136,14 +137,9 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {/* --- 1. SEKSI DASHBOARD --- */}
         <NavDashboard items={[{ title: "Dashboard", url: dashboardHref, icon: HomeIcon }]} />
-
-        {/* --- 2. SEKSI DATA MASTER --- */}
-        {navDataItems.length > 0 && <NavData items={navDataItems} />}
-
-        {/* --- 3. SEKSI LAYANAN --- */}
-        <NavMain items={navItems} />
+         <NavMain items={navDataItems}/>
+         <NavMain items={navItems}/>
       </SidebarContent>
     </Sidebar>
   )

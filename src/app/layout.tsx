@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   
-  title: "SISPP", 
+  title: "SIPP", 
   description: "Aplikasi Perencanaan Pembangunan Daerah",
   icons: {
     icon: "/bpd/madiun.png", 
