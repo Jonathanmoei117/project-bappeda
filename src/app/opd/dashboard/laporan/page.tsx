@@ -803,7 +803,7 @@ export default function LaporanPage() {
               <Input
                 type="text"
                 placeholder="Cari laporan..."
-                className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md"
+                className="pl-10 h-10 w-full bg-white border border-gray-300 focus:ring-2 focus:ring-blue-100 transition-all rounded-md disabled:cursor-not-allowed disabled:pointer-events-auto"
                 value={searchQuery}
                 onChange={handleSearchChange}
                 disabled={!isTableVisible}
@@ -811,12 +811,13 @@ export default function LaporanPage() {
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-              <DropdownMenu>
+              <DropdownMenu
+              open={isTableVisible ? undefined : false}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
                     disabled={!isTableVisible}
-                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[150px] justify-between"
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[150px] justify-between disabled:cursor-not-allowed disabled:pointer-events-auto disabled:opacity-50"
                   >
                     <span className="font-medium">
                       {filterTipe || "Semua Tipe"}
@@ -843,12 +844,14 @@ export default function LaporanPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <DropdownMenu>
+              <DropdownMenu
+              open={isTableVisible ? undefined : false}
+              >
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
                     disabled={!isTableVisible}
-                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[160px] justify-between"
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 transition-all min-w-[160px] justify-between disabled:cursor-not-allowed disabled:pointer-events-auto disabled:opacity-50"
                   >
                     <span
                       className={`font-medium ${getStatusColor(filterStatus)}`}

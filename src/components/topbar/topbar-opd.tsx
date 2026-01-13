@@ -90,7 +90,7 @@ export default function TopbarOpd() {
              isTableVisible
               ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200"
               : ""
-          }`}
+          } disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-auto`}
         >
           <SquareCheck className={`w-4 h-4 mr-2 ${isTableVisible ? "text-green-700" : "text-gray-500"}`} />
           {isTableVisible ? "Nonaktifkan" : "Aktifkan"}
