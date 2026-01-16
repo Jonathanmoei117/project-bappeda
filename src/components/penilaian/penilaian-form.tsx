@@ -116,7 +116,7 @@ export default function PenilaianForm() {
          throw new Error(data.error || "Gagal mengirim penilaian");
       }
 
-      AlertNotification("Berhasil", "Terima kasih atas penilaian Anda!", "success");
+      // AlertNotification("Berhasil", "Terima kasih atas penilaian Anda!", "success");
       setIsSubmitted(true);
       
       // Reset Form & Captcha
