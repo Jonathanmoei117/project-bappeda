@@ -93,14 +93,15 @@ export default function PenilaianForm() {
 
     const totalScore = formData.rating_kecepatan + formData.rating_ketepatan + formData.rating_keramahan;
     const finalRating = Math.round(totalScore / 3);
-    const combinedSaran = `[Saran]: ${formData.saran}\n[Masukan]: ${formData.masukan}`;
+    
 
     const body = new FormData();
     body.append("id_opd", String(selectedOpd?.id_opd));
     body.append("id_jenis_pelayanan", String(selectedJenisLayanan?.id_jenis_pelayanan));
     body.append("nama_pengisi", formData.nama_pengisi);
     body.append("rating", String(finalRating)); 
-    body.append("saran", combinedSaran); 
+    body.append("saran", formData.saran);
+    body.append("masukan", formData.masukan);
     // Kirim token captcha ke backend (jika backend melakukan verifikasi)
     body.append("g-recaptcha-response", captchaToken);
 
@@ -131,8 +132,12 @@ export default function PenilaianForm() {
       setCaptchaToken(null); // Reset token captcha
       setSelectedOpd(null);
       setSelectedJenisLayanan(null);
-    } catch (err: any) {
-      AlertNotification("Gagal", err.message || "Terjadi kesalahan sistem", "error");
+    } catch (err) {
+      let errorMessage = "Terjadi kesalahan sistem";
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+      AlertNotification("Gagal", errorMessage, "error");
     } finally {
       setIsLoading(false);
     }

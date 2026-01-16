@@ -92,6 +92,7 @@ export interface Penilaian {
   nama_pengisi: string;
   rating: number;
   saran: string;
+  masukan: string;
  
   created_at: string;
 }
