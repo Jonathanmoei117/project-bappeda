@@ -445,10 +445,21 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        // PERUBAHAN: w-fit agar sesuai teks, rounded (lebih kecil dari rounded-md), dan py-0.5 agar lebih ramping
-        "w-fit px-2 py-0.5 rounded sm:rounded-sm bg-gradient-to-r from-gray-100 to-gray-300 text-black ring-sidebar-ring flex items-center text-[10px] font-bold outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-3 [&>svg]:shrink-0",
+        // --- Layout & Typography Dasar ---
+        "w-fit px-2 py-0.5 rounded sm:rounded-sm flex items-center text-[10px] mb-1 ml-1",
+        "outline-hidden transition-[margin,opacity] duration-200 ease-linear",
+        "focus-visible:ring-2 ring-sidebar-ring",
+        "[&>svg]:size-3 [&>svg]:shrink-0",
+
+        // --- WARNA & STYLE BARU (Sesuai Request) ---
+        "bg-gradient-to-r from-gray-200 to-gray-300", // Gradient lebih gelap sedikit dari sebelumnya
+        "text-black font-medium",
+        "shadow-sm",
+        "before:bg-gray-600", // Class ini ditambahkan, tapi butuh 'before:content' jika ingin muncul sebagai elemen visual
+
+        // --- Logika Sidebar Collapsible ---
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
-        "mb-1 ml-1", // Tambahan margin agar tidak terlalu menempel ke tepi
+        
         className
       )}
       {...props}

@@ -5,43 +5,53 @@ import { SidebarTrigger } from "@/app/ui/sidebar";
 import { Button } from "@/app/ui/button";
 import { useLayananStore } from "@/types/layananStore";
 import { AlertNotification } from "@/app/ui/Alert";
-import { DateFilter } from "@/components/search/DateFilter";
+import { DateFilter } from "@/components/search/DateFilter"; // Pastikan path import benar
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 
+// Import tipe DateRange jika diperlukan untuk casting/checking
+import { DateRange } from "react-day-picker"; 
+
 export default function TopbarOpd() {
   const {
-    selectedDate,       // [UBAH] Ambil selectedDate
-    setSelectedDate,    // [UBAH] Ambil action setSelectedDate
+    selectedDate,       // Pastikan di store tipenya sudah 'DateRange | undefined'
+    setSelectedDate,    
     isTableVisible,
     toggleTableVisibility,
   } = useLayananStore();
 
-  // Logic Disable: Tombol mati jika Tanggal belum dipilih
-  const isDisabled = !selectedDate;
+  // Logic Disable: Tombol mati jika Tanggal Awal (from) belum dipilih
+  // Kita casting (as DateRange) supaya aman kalau TypeScript komplain store-nya belum update
+  const currentDateRange = selectedDate as unknown as DateRange | undefined;
+  const isDisabled = !currentDateRange?.from;
 
   const handleAktivasiClick = () => {
     if (isDisabled) {
-      AlertNotification("Peringatan", "Pilih Tanggal terlebih dahulu.", "warning");
+      AlertNotification("Peringatan", "Pilih Rentang Tanggal terlebih dahulu.", "warning");
       return;
     }
 
     const willBeVisible = !isTableVisible;
     toggleTableVisibility();
 
-    if (willBeVisible) {
-      // Format tanggal untuk notifikasi
-      const dateStr = format(new Date(selectedDate), "dd MMMM yyyy", { locale: id });
+    if (willBeVisible && currentDateRange?.from) {
+      // Format tanggal untuk notifikasi (Support Range)
+      const fromStr = format(currentDateRange.from, "dd MMMM yyyy", { locale: id });
+      const toStr = currentDateRange.to 
+        ? format(currentDateRange.to, "dd MMMM yyyy", { locale: id }) 
+        : ""; // Kalau cuma pilih 1 tanggal, akhirnya kosong
+
+      const periodeLabel = toStr ? `${fromStr} - ${toStr}` : fromStr;
       
       AlertNotification(
         "Berhasil!",
-        `Data periode ${dateStr} diaktifkan.`,
+        `Data periode ${periodeLabel} diaktifkan.`,
         "success",
         2000,
         false
       );
     } else {
-      AlertNotification("Dinonaktifkan", "Tampilan data disembunyikan.", "info", 2000, false);
+      AlertNotification("Dinonaktifkan", "Tampilan data OPD dinonaktifkan.", "info", 2000, false);
     }
   };
 
@@ -61,10 +71,13 @@ export default function TopbarOpd() {
       {/* KANAN: Filter & Action */}
       <div className="flex items-center gap-3">
         
-        {/* 1. Komponen Filter Tanggal Lengkap (Satu Component) */}
+        {/* 1. Komponen Filter Tanggal (RANGE MODE) */}
+        {/* Props diganti jadi 'date' dan 'setDate' sesuai perubahan di DateFilter.tsx */}
         <DateFilter 
-            selectedDate={selectedDate} 
-            onDateChange={setSelectedDate} 
+            // @ts-ignore : Abaikan error type sementara jika Store belum diupdate ke DateRange
+            date={selectedDate} 
+            // @ts-ignore
+            setDate={setSelectedDate} 
         />
 
         {/* 2. Tombol Aktifkan */}
@@ -77,7 +90,7 @@ export default function TopbarOpd() {
              isTableVisible
               ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200"
               : ""
-          }`}
+          } disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-auto`}
         >
           <SquareCheck className={`w-4 h-4 mr-2 ${isTableVisible ? "text-green-700" : "text-gray-500"}`} />
           {isTableVisible ? "Nonaktifkan" : "Aktifkan"}

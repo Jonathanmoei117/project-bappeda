@@ -330,138 +330,184 @@ export default function DetailLayananPage() {
   };
 
   return (
-    <div className="p-2">
-      <div className="mb-12 -mt-2">
+    <div className="p-2 min-h-screen w-full">
+      {/* Breadcrumb Navigation */}
+      <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink
                 href="/pemda/dashboard"
-                className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200">
-                <House className="w-6 h-6 text-gray-600 hover:text-black transition-colors duration-200" />
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
+              >
+                <House className="w-5 h-5" /> Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <button
-                onClick={handleNavigateToLayanan}
-                className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200">
+                onClick={handleNavigateToLayanan} // Pastikan fungsi ini ada di component logic
+                className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
+              >
                 Layanan
               </button>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
-              <BreadcrumbPage className="text-gray-500">
-                DetailLayanan
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                Detail Standar Pelayanan
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
 
+      {/* Main Content Wrapper (Sama seperti OPD) */}
       <motion.div
-        className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8"
+        className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", duration: 0.6 }}
       >
-        <div className="text-center space-y-2">
-          <h1 className="text-4xl font-bold text-[#004e5d]">{data.nama_standar}</h1>
-          <p className="text-base text-gray-600">Detail Standar Pelayanan</p>
+        {/* Header */}
+        <div className="text-center space-y-3 pb-6 border-b border-gray-100">
+          <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight capitalize">
+            {data.nama_standar}
+          </h1>
+          <p className="text-lg text-gray-500">
+            Detail Validasi Layanan Organisasi Perangkat Daerah
+          </p>
         </div>
 
-        <div className="space-y-3">
-          <div
-            className={`p-4 rounded-lg flex items-center gap-4 border shadow-sm ${getStatusColor(
-              data.status_validasi
-            )}`}
-          >
-            {data.status_validasi === "Disetujui" ? (
-              <CheckCircle className="w-7 h-7" />
-            ) : data.status_validasi === "Ditolak" ? (
-              <XCircle className="w-7 h-7" />
-            ) : (
-              <Clock className="w-7 h-7" />
-            )}
-            <h3 className="font-semibold text-lg">
-              {data.status_validasi || "Menunggu Validasi"}
-            </h3>
+        {/* Grid Info: Status & Keterangan */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Kolom Kiri: Status Card & Tanggal */}
+          <div className="lg:col-span-1 space-y-4">
+            <div
+              className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-lg ${getStatusColor(
+                data.status_validasi
+              )}`}
+            >
+              {data.status_validasi === "Disetujui" ? (
+                <CheckCircle className="w-10 h-10" />
+              ) : data.status_validasi === "Ditolak" ? (
+                <XCircle className="w-10 h-10" />
+              ) : (
+                <Clock className="w-10 h-10" />
+              )}
+              <div>
+                <p className="text-xs uppercase tracking-widest opacity-90 mb-1">
+                  Status Validasi
+                </p>
+                <h3 className="font-bold text-xl">
+                  {data.status_validasi || "Menunggu Validasi"}
+                </h3>
+              </div>
+            </div>
+
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+              <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                <span className="text-sm text-gray-500">Tanggal Dibuat</span>
+                <span className="font-medium text-gray-800">
+                  {/* Pastikan fungsi formatDate tersedia atau gunakan import date-fns */}
+                  {data.created_at ? new Date(data.created_at).toLocaleDateString("id-ID") : "-"}
+                </span>
+              </div>
+              {data.tanggal_validasi && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-500">Tanggal Validasi</span>
+                  <span className="font-medium text-gray-800">
+                    {new Date(data.tanggal_validasi).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="border border-gray-200 rounded-lg bg-gray-50 p-4">
-            <label className="block text-sm font-medium text-gray-600 mb-1">
-              Keterangan Validasi
+          {/* Kolom Kanan: Keterangan Validator */}
+          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+            <label className="flex items-center gap-2 text-sm font-bold text-gray-600 mb-3 uppercase tracking-wider">
+              <FileText className="w-4 h-4" />
+              Catatan / Keterangan Validasi
             </label>
-            <p className="text-gray-800 text-base whitespace-pre-wrap break-words">
-              {data.keterangan_validasi || "Belum ada keterangan validasi."}
-            </p>
+            <div className="bg-gray-50 rounded-xl p-5 min-h-[120px] text-gray-700 whitespace-pre-line leading-relaxed">
+              {data.keterangan_validasi || (
+                <span className="italic text-gray-400">
+                  Belum ada catatan validasi.
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="space-y-5">
-          <AccordionSection title="Dasar & Proses Layanan" icon={<FileText />} defaultOpen>
+        {/* Accordion Sections (Urutan & Icon disamakan dengan OPD) */}
+        <div className="space-y-6">
+          <AccordionSection title="Dasar & Persyaratan" icon={<FileText />} defaultOpen>
             <DetailItem number={1} label="Nama Standar" value={data.nama_standar} />
             <DetailItem number={2} label="Dasar Hukum" value={data.dasar_hukum} />
             <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
             <DetailItem number={4} label="Produk Pelayanan" value={data.produk_pelayanan} />
             <DetailItem number={5} label="Waktu Pelayanan" value={data.waktu_pelayanan} />
-            <DetailItem number={6} label="Biaya / Tarif" value={data.biaya_tarif ? `Rp ${Number(data.biaya_tarif).toLocaleString("id-ID")}` : "-"} />
+            <DetailItem
+              number={6}
+              label="Biaya / Tarif"
+              value={
+                data.biaya_tarif === "0" || Number(data.biaya_tarif) === 0 || !data.biaya_tarif
+                  ? "Gratis"
+                  : `Rp ${Number(String(data.biaya_tarif).replace(/[^0-9]/g, "")).toLocaleString("id-ID")}`
+              }
+            />
           </AccordionSection>
 
           <AccordionSection title="Fasilitas & Pelaksana" icon={<Users />}>
-            <DetailItem number={7} label="Jumlah Pelaksana" value={data.jumlah_pelaksana} />
+            <DetailItem number={7} label="Fasilitas" value={data.fasilitas} />
             <DetailItem number={8} label="Kompetensi Pelaksana" value={data.kompetensi_pelaksana} />
-            <DetailItem number={9} label="Fasilitas (Sarana/Prasarana)" value={data.fasilitas} />
+            <DetailItem number={9} label="Pengawasan Internal" value={data.pengawasan_internal} />
+            <DetailItem number={10} label="Jumlah Pelaksana" value={`${data.jumlah_pelaksana} Orang`} />
           </AccordionSection>
 
           <AccordionSection title="Jaminan & Evaluasi" icon={<ShieldCheck />}>
-            <DetailItem number={10} label="Jaminan Pelayanan" value={data.jaminan_pelayanan} />
-            <DetailItem number={11} label="Jaminan Keamanan" value={data.jaminan_keamanan} />
-            <DetailItem number={12} label="Pengawasan Internal" value={data.pengawasan_internal} />
-            <DetailItem number={13} label="Evaluasi Kinerja" value={data.evaluasi_kinerja} />
-            <DetailItem number={14} label="Saran dan Masukan" value={data.saran_dan_masukan} />
+            <DetailItem number={11} label="Jaminan Pelayanan" value={data.jaminan_pelayanan} />
+            <DetailItem number={12} label="Saran & Masukan" value={data.saran_dan_masukan} />
+            <DetailItem number={13} label="Jaminan Keamanan" value={data.jaminan_keamanan} />
+            <DetailItem number={14} label="Evaluasi Kinerja" value={data.evaluasi_kinerja} />
           </AccordionSection>
 
-          <AccordionSection
-            title="Sistem, Mekanisme, dan Prosedur"
-            icon={<BarChart2 />}
-            defaultOpen
-          >
-            <div className="w-full flex justify-center ml-50">
-              <div className="w-[1440px] h-[400px] flex flex-col items-center justify-center gap-6 bg-white rounded-lg shadow-sm">
-                <h3 className="font-semibold text-lg text-gray-700 text-center">
-                  15. File Mekanisme
-                </h3>
-                {renderFile()}
-              </div>
+          <AccordionSection title="Sistem, Mekanisme & Prosedur" icon={<BarChart2 />}>
+            <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
+              <h3 className="font-semibold text-lg text-gray-700 text-center">File Mekanisme / Alur</h3>
+              {/* Pastikan menggunakan fungsi render yang tersedia (renderFile atau renderFileContent) */}
+              {typeof renderFile === 'function' ? renderFile() : null}
             </div>
           </AccordionSection>
         </div>
-        <div className="flex flex-wrap justify-end gap-3 pt-6">
+
+        {/* Footer: Action Buttons */}
+        <div className="flex flex-wrap justify-end gap-3 pt-8 border-t border-gray-100">
           <Button
             onClick={() => openModal("Ditolak")}
-            className="bg-gradient-to-r from-red-500 to-red-700 text-white px-4 py-2 rounded-lg shadow-md hover:from-red-600 hover:to-red-800 flex items-center gap-2"
+            className="bg-gradient-to-r from-red-500 to-red-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-red-600 hover:to-red-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
           >
-            <XCircle className="w-4 h-4" /> Tolak
+            <XCircle className="w-5 h-5" /> Tolak
           </Button>
 
           <Button
             onClick={() => openModal("Disetujui")}
-            className="bg-gradient-to-r from-green-500 to-green-700 text-white px-4 py-2 rounded-lg shadow-md hover:from-green-600 hover:to-green-800 flex items-center gap-2"
+            className="bg-gradient-to-r from-green-500 to-green-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-green-600 hover:to-green-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
           >
-            <CheckCircle className="w-4 h-4" /> Terima
+            <CheckCircle className="w-5 h-5" /> Terima
           </Button>
 
           <Button
             onClick={() => router.back()}
-            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-4 py-2 rounded-lg shadow-md hover:from-blue-600 hover:to-blue-800 flex items-center gap-2"
+            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-blue-600 hover:to-blue-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali
+            <ArrowLeft className="w-5 h-5" /> Kembali
           </Button>
         </div>
+
       </motion.div>
 
-      {/* Modal Validasi */}
       <ModalValidasi
         isOpen={isModalOpen}
         onClose={closeModal}

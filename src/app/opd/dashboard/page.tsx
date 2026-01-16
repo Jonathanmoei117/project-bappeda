@@ -23,6 +23,7 @@ import { useLayananStore } from "@/types/layananStore";
 interface DashboardStats {
   totalLayanan: number;
   totalPengajuan: number;
+  totalPermohonan: number; // [DITAMBAH] Untuk badge layanan publik
   menunggu: number;
   disetujui: number;
   ditolak: number;
@@ -35,6 +36,7 @@ interface ApiResponse<T> {
 interface DataItem {
   id?: number;
   status_validasi?: string;
+  status_proses?: string; // [DITAMBAH] Untuk status pengajuan internal
   created_at?: string;
 }
 
@@ -78,17 +80,18 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>({
     totalLayanan: 0,
     totalPengajuan: 0,
+    totalPermohonan: 0, // [DITAMBAH]
     menunggu: 0,
     disetujui: 0,
     ditolak: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  const { isTableVisible } = useLayananStore();
+  const { isTableVisible, selectedDate } = useLayananStore();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
-    if (!isTableVisible) {
+    if (!isTableVisible || !selectedDate) {
       setIsLoading(false);
       return;
     }
@@ -106,61 +109,48 @@ export default function DashboardPage() {
         const idOpd = parsed.id_opd;
 
         if (idOpd) {
-          // 1. Fetch Standar Pelayanan
-          const layananRes = await axios.get<ApiResponse<DataItem>>(
-            `${apiUrl}/standar-pelayanan/opd/${idOpd}`,
-            { withCredentials: true }
-          );
-          const layananData = Array.isArray(layananRes.data.data)
-            ? layananRes.data.data
-            : [];
+          // 1. Fetch Semua Data Parallel
+          const [layananRes, pengajuanRes, permohonanRes] = await Promise.all([
+            axios.get<ApiResponse<DataItem>>(`${apiUrl}/standar-pelayanan/opd/${idOpd}`, { withCredentials: true }),
+            axios.get<any>(`${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, { withCredentials: true }),
+            axios.get<ApiResponse<DataItem>>(`${apiUrl}/form-pemohon/opd/${idOpd}`, { withCredentials: true })
+          ]);
 
-          // 2. Fetch Pengajuan Masuk
-          const pengajuanRes = await axios.get<unknown>(
-            `${apiUrl}/pengajuan?id_opd=${idOpd}`,
-            { withCredentials: true }
-          );
+          // 2. Siapkan Rentang Tanggal (Logic Range)
+          const range = selectedDate as any;
+          const startDate = new Date(range.from);
+          startDate.setHours(0, 0, 0, 0);
+          const endDate = range.to ? new Date(range.to) : new Date(startDate);
+          endDate.setHours(23, 59, 59, 999);
 
-          // [FIX] Parsing data tanpa 'any'
-          // Kita anggap payload bertipe unknown dulu
-          const payload = pengajuanRes.data;
-          let pengajuanData: DataItem[] = [];
+          // 3. Helper Filter Berdasarkan Tanggal
+          const filterByDate = (items: any[]) => {
+            return items.filter((item) => {
+              const itemDate = new Date(item.created_at);
+              return itemDate >= startDate && itemDate <= endDate;
+            });
+          };
 
-          // Cek apakah payload adalah Array langsung
-          if (Array.isArray(payload)) {
-             pengajuanData = payload as DataItem[];
-          } 
-          // Atau apakah payload adalah object { data: [...] }
-          else if (
-             typeof payload === 'object' && 
-             payload !== null && 
-             'data' in payload &&
-             Array.isArray((payload as { data: unknown }).data)
-          ) {
-             pengajuanData = (payload as { data: DataItem[] }).data;
-          }
+          // 4. Proses Data Layanan (SOP)
+          const allLayanan = Array.isArray(layananRes.data.data) ? layananRes.data.data : [];
+          const filteredLayanan = filterByDate(allLayanan);
 
-          // Filter Data (Saat ini direct assignment, bisa ditambah filter tahun/bulan di sini)
-          const filteredLayanan = layananData;
-          const filteredPengajuan = pengajuanData;
+          // 5. Proses Data Pengajuan Internal
+          const rawPengajuan = Array.isArray(pengajuanRes.data) ? pengajuanRes.data : (pengajuanRes.data.data || []);
+          const filteredPengajuan = filterByDate(rawPengajuan);
 
-          // Hitung Statistik
-          const menunggu = filteredLayanan.filter(
-            (i) => i.status_validasi === "Menunggu Validasi"
-          ).length;
-          const disetujui = filteredLayanan.filter(
-            (i) => i.status_validasi === "Disetujui"
-          ).length;
-          const ditolak = filteredLayanan.filter(
-            (i) => i.status_validasi === "Ditolak"
-          ).length;
+          // 6. Proses Data Layanan Publik (Permohonan Warga)
+          const allPermohonan = Array.isArray(permohonanRes.data.data) ? permohonanRes.data.data : [];
+          const filteredPermohonan = filterByDate(allPermohonan);
 
+          // 7. Hitung Statistik berdasarkan data yang sudah di-filter tanggal
           setStats({
             totalLayanan: filteredLayanan.length,
-            totalPengajuan: filteredPengajuan.length,
-            menunggu,
-            disetujui,
-            ditolak,
+            totalPengajuan: filteredPengajuan.filter(i => i.status_proses === "Baru").length,
+            totalPermohonan: filteredPermohonan.filter(i => ["Menunggu", "Baru"].includes(i.status_validasi)).length,
+            menunggu: filteredLayanan.filter((i) => i.status_validasi === "Menunggu Validasi").length,
+            disetujui: filteredLayanan.filter((i) => i.status_validasi === "Disetujui").length,
+            ditolak: filteredLayanan.filter((i) => i.status_validasi === "Ditolak").length,
           });
         }
       } catch (error) {
@@ -171,7 +161,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [isTableVisible, apiUrl]);
+  }, [isTableVisible, apiUrl, selectedDate]); // Wajib tambah selectedDate di sini
 
   if (isLoading) {
     return <SkeletonLoader />;
@@ -253,6 +243,11 @@ export default function DashboardPage() {
               icon={<FileText className="w-8 h-8 text-white" />}
               link="/opd/dashboard/laporan"
               gradient="from-blue-500 to-blue-700"
+              badge={
+                stats.totalLayanan > 0
+                  ? `${stats.totalLayanan} Total`
+                  : undefined
+              }
             />
             <MenuCard
               title="Pengajuan Masuk"
@@ -272,6 +267,11 @@ export default function DashboardPage() {
               icon={<Users className="w-8 h-8 text-white" />}
               link="/opd/dashboard/verifikasi-permohonan"
               gradient="from-violet-500 to-violet-700"
+              badge={
+                stats.totalPermohonan > 0
+                ? `${stats.totalPermohonan} baru`
+                : undefined
+              }
             />
           </div>
         </motion.div>

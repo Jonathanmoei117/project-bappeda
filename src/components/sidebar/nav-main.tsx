@@ -88,16 +88,16 @@ export function NavMain({ items }: { items: NavItem[] }) {
                               /* === INDIKATOR TITIK (DOT) === */
                               before:content-[''] 
                               before:absolute 
-                              before:left-[-14px]           /* Posisi titik di kiri */
-                              before:top-1/2                /* Di tengah secara vertikal */
-                              before:-translate-y-1/2       /* Koreksi centering vertikal */
-                              before:w-1.5                  /* Lebar titik */
-                              before:h-1.5                  /* Tinggi titik */
-                              before:rounded-full           /* Membuat jadi bulat */
+                              before:left-[-14px]           
+                              before:top-1/2                
+                              before:-translate-y-1/2      
+                              before:w-1.5                  
+                              before:h-1.5                 
+                              before:rounded-full          
                               before:transition-all 
                               before:duration-300
 
-                              /* === SKEMA WARNA: GRAY TO BLACK === */
+                          
                               ${isActive
                                 ? "bg-gradient-to-r from-gray-200 to-gray-300 text-black font-bold shadow-sm before:bg-gray-600"
                                 : "text-gray-500 bg-transparent before:bg-gray-300 hover:bg-gray-100 hover:text-black hover:before:bg-gray-600"

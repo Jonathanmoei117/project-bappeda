@@ -20,6 +20,7 @@ import {
 } from "@/app/ui/sidebar"
 import { UserRole } from "@/types/layanan"
 import { ArrowRightLeft, BookOpenText, Building2, ClipboardList, FilePlus2, Globe2, HomeIcon, Users } from "lucide-react"
+import { NavOpd } from "./nav-opd"
 
 type User = {
   nama: string
@@ -52,81 +53,78 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
     return []
   }, [user])
   const navItems = React.useMemo(() => {
-    const role = user?.role;
+  const role = user?.role;
 
-    // --- 1. LOGIKA KHUSUS PEMDA ---
-    if (role?.includes("pemda")) {
-      const subItems = [];
-      if (role === "superadminpemda") {
-        subItems.push({ title: "Validasi Layanan", url: "/pemda/dashboard/Layanan", icon: IconClipboardCheck });
-      }
-      subItems.push({ title: "Laporan Pelayanan", url: "/pemda/dashboard/laporan", icon: IconChartBar });
-
-      return [
-        {
-          groupLabel: "Standar Pelayanan",
-          title: "Pelayanan OPD",
-          url: "#", // <--- TAMBAHKAN INI (Wajib ada)
-          icon: IconLayout2,
-          items: subItems,
-        },
-      ];
+  // --- 1. LOGIKA KHUSUS PEMDA ---
+  if (role?.includes("pemda")) {
+    const subItems = [];
+    if (role === "superadminpemda") {
+      subItems.push({ title: "Validasi Layanan", url: "/pemda/dashboard/Layanan", icon: IconClipboardCheck });
     }
+    subItems.push({ title: "Laporan Pelayanan", url: "/pemda/dashboard/laporan", icon: IconChartBar });
 
-    // --- 2. LOGIKA KHUSUS OPD ---
-    if (role?.includes("opd")) {
-      const menuGroups = [];
+    return [
+      {
+        groupLabel: "Standar Pelayanan",
+        title: "Standar Pelayanan", // Title tetap diisi agar tidak error type
+        url: "#",
+        icon: IconLayout2,
+        isActive: true,
+        items: subItems,
+      },
+    ];
+  }
 
-      // GROUP 1: Standar Pelayanan
-      const standarItems = [];
-      if (role === "superadminopd") {
-        standarItems.push({
-          title: "Pengajuan Standar",
-          url: "/opd/dashboard/Layanan", // Pastikan menggunakan 'url', bukan 'href'
-          icon: FilePlus2,
-        });
-      }
-      standarItems.push({
-        title: "Laporan Pengajuan",
-        url: "/opd/dashboard/laporan",
-        icon: ClipboardList,
-      });
+  // --- 2. LOGIKA KHUSUS OPD ---
+  if (role?.includes("opd")) {
+    
+    // Siapkan items untuk Group 1 (karena ada logic superadmin)
+    const standarItems = [];
+    if (role === "superadminopd") {
+      standarItems.push({ title: "Pengajuan Standar", url: "/opd/dashboard/Layanan", icon: FilePlus2 });
+    }
+    standarItems.push({ title: "Laporan Pengajuan", url: "/opd/dashboard/laporan", icon: ClipboardList });
 
-      menuGroups.push({
+    // Return Array dengan struktur lengkap
+    return [
+      // GROUP 1
+      {
+        groupLabel: "Standar Pelayanan Publik",
         title: "Standar Pelayanan",
-        url: "#", // <--- TAMBAHKAN INI
+        url: "#",
         icon: BookOpenText,
+        isActive: true,
         items: standarItems,
-      });
-
-      // GROUP 2: Layanan Instansi
-      menuGroups.push({
+      },
+      // GROUP 2
+      {
+        groupLabel: "Layanan Antar Instansi",
         title: "Layanan Instansi",
-        url: "#", // <--- TAMBAHKAN INI
+        url: "#",
         icon: Building2,
+        isActive: true,
         items: [
           { title: "Form Pengajuan", url: "/opd/dashboard/form-pengajuan", icon: FilePlus2 },
           { title: "Daftar Pengajuan", url: "/opd/dashboard/pengajuan-internal", icon: ArrowRightLeft },
         ],
-      });
-
-      // GROUP 3: Layanan Publik
-      menuGroups.push({
-        title: "Layanan Publik",
-        url: "#", // <--- TAMBAHKAN INI
+      },
+      // GROUP 3
+      {
+        groupLabel: "Layanan Masyarakat",
+        title: "Layanan Masyarakat",
+        url: "#",
         icon: Users,
+        isActive: true,
         items: [
           { title: "Verifikasi Permohonan", url: "/opd/dashboard/verifikasi-permohonan", icon: Globe2 },
           { title: "Laporan Pelayanan", url: "/opd/dashboard/laporan-pelayanan", icon: ClipboardList },
         ],
-      });
+      },
+    ];
+  }
 
-      return menuGroups;
-    }
-
-    return [];
-  }, [user]);
-
+  return [];
+}, [user]);
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -138,8 +136,8 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
       </SidebarHeader>
       <SidebarContent>
         <NavDashboard items={[{ title: "Dashboard", url: dashboardHref, icon: HomeIcon }]} />
-         <NavMain items={navDataItems}/>
-         <NavMain items={navItems}/>
+        <NavMain items={navDataItems} />
+        <NavOpd items={navItems} />
       </SidebarContent>
     </Sidebar>
   )

@@ -55,7 +55,7 @@ export default function Pemohon() {
     if (lastSubmission) {
       const lastDate = parseInt(lastSubmission);
       const now = new Date().getTime();
-      const oneDay = 24 * 60 * 60 * 1000; // 24 jam dalam milidetik
+      const oneDay = 24 * 60 * 60 * 1000;
 
       if (now - lastDate < oneDay) {
         setIsLocked(true);
@@ -359,7 +359,6 @@ export default function Pemohon() {
                     value={formData.nomor_hp}
                     onChange={(e) => {
                       let value = e.target.value;
-                      // Jika user mengetik '08', otomatis ubah jadi '+628'
                       if (value.startsWith('0')) {
                         value = '+62' + value.substring(1);
                       }

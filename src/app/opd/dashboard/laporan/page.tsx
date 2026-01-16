@@ -57,7 +57,7 @@ interface UserCookie {
 type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
   // Field ini yang menyimpan path gambar di database
-  sistem_mekanisme_prosedur_path?: string | null; 
+  sistem_mekanisme_prosedur_path?: string | null;
 };
 
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
@@ -90,7 +90,7 @@ const getStatusDotColor = (status: StatusFilter) => {
 
 export default function LaporanPage() {
   const router = useRouter();
-  
+
   const { isTableVisible, selectedDate, selectedOpd } = useLayananStore();
 
   const [data, setData] = useState<LaporanData[]>([]);
@@ -114,6 +114,7 @@ export default function LaporanPage() {
         return;
       }
 
+      // Pastikan selectedDate ada
       if (!isTableVisible || !selectedDate) {
         setData([]);
         setIsLoading(false);
@@ -130,7 +131,6 @@ export default function LaporanPage() {
         }
 
         await new Promise((r) => setTimeout(r, 500));
-
         const resp = await axios.get<{ data: JenisPelayanan[] }>(
           `${apiUrl}/standar-pelayanan/opd/${encodeURIComponent(String(opdId))}`,
           { withCredentials: true }
@@ -142,23 +142,36 @@ export default function LaporanPage() {
             validator_nama: it.validator_pemda?.nama || null,
           }));
 
-          const targetDate = new Date(selectedDate);
-          const targetYear = targetDate.getFullYear();
-          const targetMonth = targetDate.getMonth();
+          const range = selectedDate as any;
+
+          let startDate: Date;
+          let endDate: Date;
+
+
+          if (range.from) {
+            startDate = new Date(range.from);
+            endDate = range.to ? new Date(range.to) : new Date(range.from);
+          } else {
+
+            startDate = new Date(range);
+            endDate = new Date(range);
+          }
+          startDate.setHours(0, 0, 0, 0);
+
+          endDate.setHours(23, 59, 59, 999);
 
           const dateFiltered = processed.filter((item) => {
             const itemDate = new Date(item.created_at);
-            return (
-              itemDate.getFullYear() === targetYear &&
-              itemDate.getMonth() === targetMonth
-            );
+            return itemDate >= startDate && itemDate <= endDate;
           });
 
+          // 5. Sorting (Terbaru diatas)
           const sortedData = dateFiltered.sort((a, b) => {
             const dateA = new Date(a.created_at).getTime();
             const dateB = new Date(b.created_at).getTime();
             return dateB - dateA;
           });
+
           setData(sortedData);
         } else {
           setData([]);
@@ -223,8 +236,22 @@ export default function LaporanPage() {
       doc.setFontSize(14);
       doc.text("Laporan Detail Standar Pelayanan", 14, 15);
 
+      const range = selectedDate as any;
+      let dateObj: Date;
+
+      if (range?.from) {
+        // Jika format Range { from: ..., to: ... }
+        dateObj = new Date(range.from);
+      } else if (selectedDate) {
+        // Jika format string biasa
+        dateObj = new Date(selectedDate);
+      } else {
+        // Default hari ini
+        dateObj = new Date();
+      }
+
       const periodeStr = selectedDate
-        ? format(new Date(selectedDate), "MMMM yyyy", { locale: id })
+        ? format(dateObj, "MMMM yyyy", { locale: id })
         : "-";
 
       doc.setFont("helvetica", "normal");
@@ -235,8 +262,8 @@ export default function LaporanPage() {
       const formattedBiaya =
         item.biaya_tarif && item.biaya_tarif !== "Gratis"
           ? `Rp ${Number(
-              item.biaya_tarif.replace(/[^0-9]/g, "")
-            ).toLocaleString("id-ID")}`
+            item.biaya_tarif.replace(/[^0-9]/g, "")
+          ).toLocaleString("id-ID")}`
           : item.biaya_tarif || "Gratis";
 
       // --- 2. Generate Table ---
@@ -335,20 +362,20 @@ export default function LaporanPage() {
 
             const imgFormat = blob.type.includes("png") ? "PNG" : "JPEG";
             doc.addImage(base64Img, imgFormat, margin, currentY, availableWidth, imgHeight);
-          
+
           } else {
             // === JIKA BUKAN GAMBAR (PDF/DOC) ===
             doc.setFont("helvetica", "italic");
             doc.setFontSize(10);
             doc.setTextColor(100); // Abu-abu
-            
+
             doc.text(
               "(File lampiran berupa Dokumen PDF. Tidak dapat ditampilkan sebagai gambar di sini.)",
               pageWidth / 2,
               currentY + 10,
               { align: "center" }
             );
-            
+
             doc.setTextColor(0); // Reset warna hitam
           }
 
@@ -425,7 +452,7 @@ export default function LaporanPage() {
         const numeric = Number(b.replace(/[^\d.-]/g, ""));
 
         if (numeric === 0) {
-           return <span className="text-sm text-black">Gratis</span>;
+          return <span className="text-sm text-black">Gratis</span>;
         }
 
         if (!isNaN(numeric)) {
@@ -504,7 +531,7 @@ export default function LaporanPage() {
               variant="outline"
               size="sm"
               onClick={() => handleDownloadPDF(item)}
-              className="px-3.5 py-1.5 h-9 text-[13px] font-bold rounded-md text-white border-none shadow-md transition-all bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-1.5"
+              className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-gradient-to-r from-blue-500 to-cyan-400 hover:from-blue-700 hover:to-cyan-600 text-white hover:text-white border transition-all shadow-sm flex items-center gap-1"
               title="Download PDF Laporan"
             >
               <Download className="w-3.5 h-3.5" />
@@ -600,11 +627,10 @@ export default function LaporanPage() {
                     <DropdownMenuItem
                       key={filter.label}
                       onClick={() => setFilterStatus(filter.key)}
-                      className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${
-                        filterStatus === filter.key
-                          ? "bg-gray-100 border-l-4 border-l-gray-400"
-                          : "hover:bg-gray-50"
-                      }`}
+                      className={`flex items-center justify-between py-3 px-4 cursor-pointer transition-colors ${filterStatus === filter.key
+                        ? "bg-gray-100 border-l-4 border-l-gray-400"
+                        : "hover:bg-gray-50"
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div

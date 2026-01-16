@@ -104,8 +104,8 @@ interface ApiError {
   message?: string;
 }
 
-const MAX_PDF_SIZE = 50 * 1024 * 1024; // 50 MB
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_PDF_SIZE = 50 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 const numberInputStyle = `
   input[type=number]::-webkit-inner-spin-button,
@@ -115,7 +115,7 @@ const numberInputStyle = `
 
 
 export default function FormPengajuanLayanan() {
-  // [PERUBAHAN] Menghapus useLayananStore dan isTableVisible
+
 
   const [formData, setFormData] = useState<JenisPelayananFormData>({
     id_opd: 0,
@@ -322,17 +322,17 @@ export default function FormPengajuanLayanan() {
     let currentOpdId = formData.id_opd;
 
     if (!currentOpdId || currentOpdId === 0) {
-    const userData = Cookies.get("user_info");
-    if (userData) {
-      const parsed = JSON.parse(userData);
-      currentOpdId = parsed.id_opd || parsed.IdOpd || 0; // Coba beberapa kemungkinan nama field
+      const userData = Cookies.get("user_info");
+      if (userData) {
+        const parsed = JSON.parse(userData);
+        currentOpdId = parsed.id_opd || parsed.IdOpd || 0; // Coba beberapa kemungkinan nama field
+      }
     }
-  }
 
     if (!currentOpdId || currentOpdId === 0) {
-    AlertNotification("Error", "ID OPD tidak ditemukan di profil Anda.", "error", 3000, false);
-    return;
-  }
+      AlertNotification("Error", "ID OPD tidak ditemukan di profil Anda.", "error", 3000, false);
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -497,27 +497,25 @@ export default function FormPengajuanLayanan() {
           </CardHeader>
 
           <CardContent className="bg-white p-6 md:p-8">
-            {/* [PERUBAHAN] Formulir Langsung Tampil Tanpa Pengecekan Store */}
+            {/* [PERUBAHAN] Indikator Langkah (1 dari 3) */}
             <div className="mb-8">
               <div className="flex justify-between mb-2">
                 <span className="text-sm font-medium text-blue-600">
-                  Langkah {step} dari 4
+                  Langkah {step} dari 3
                 </span>
                 <span className="text-sm text-gray-500 font-medium">
                   {step === 1
                     ? "Informasi Dasar"
                     : step === 2
-                      ? "Standar Internal & Pelaksana"
-                      : step === 3
-                        ? "Jaminan & Evaluasi"
-                        : "Lampiran Opsional"}
+                      ? "Detail Pelaksanaan & Evaluasi" // Digabung
+                      : "Lampiran Opsional"}
                 </span>
               </div>
 
               <div className="w-full bg-gray-200 rounded-full h-2.5">
                 <div
                   className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-out"
-                  style={{ width: `${(step / 4) * 100}%` }}
+                  style={{ width: `${(step / 3) * 100}%` }} // Progress bar per 3 langkah
                 ></div>
               </div>
             </div>
@@ -535,7 +533,7 @@ export default function FormPengajuanLayanan() {
                   exit={{ opacity: 0, x: -50 }}
                   transition={{ duration: 0.3 }}
                 >
-                  {/* ... (KONTEN STEP 1 SAMPAI 4 SAMA PERSIS SEPERTI KODE LAMA ANDA) ... */}
+                  {/* --- LANGKAH 1: INFORMASI DASAR (No 1-6) --- */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
@@ -629,12 +627,14 @@ export default function FormPengajuanLayanan() {
                     </div>
                   )}
 
+                  {/* --- LANGKAH 2: GABUNGAN (No 7-14) --- */}
                   {step === 2 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
-                        Standar Internal & Pelaksana
+                        Standar Internal, Pelaksana & Evaluasi
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        {/* 7. Fasilitas */}
                         <div>
                           <FormField label="7. Fasilitas" error={errors.fasilitas} name="fasilitas" ref={(el) => { if (el) inputRefs.current["fasilitas"] = el; }}>
                             <textarea
@@ -648,6 +648,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Ruang tunggu ber-AC, loket informasi...</p>
                         </div>
+
+                        {/* 8. Kompetensi Pelaksana */}
                         <div>
                           <FormField label="8. Kompetensi Pelaksana" error={errors.kompetensi_pelaksana} name="kompetensi_pelaksana" ref={(el) => { if (el) inputRefs.current["kompetensi_pelaksana"] = el; }}>
                             <textarea
@@ -661,6 +663,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Mampu mengoperasikan sistem OSS...</p>
                         </div>
+
+                        {/* 9. Pengawasan Internal */}
                         <div>
                           <FormField label="9. Pengawasan Internal" error={errors.pengawasan_internal} name="pengawasan_internal" ref={(el) => { if (el) inputRefs.current["pengawasan_internal"] = el; }}>
                             <textarea
@@ -674,6 +678,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Dilakukan review bulanan oleh Kepala Bidang...</p>
                         </div>
+
+                        {/* 10. Jumlah Pelaksana */}
                         <div>
                           <FormField label="10. Jumlah Pelaksana" error={errors.jumlah_pelaksana} name="jumlah_pelaksana" ref={(el) => { if (el) inputRefs.current["jumlah_pelaksana"] = el; }}>
                             <input
@@ -687,16 +693,10 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: 3</p>
                         </div>
-                      </div>
-                    </div>
-                  )}
 
-                  {step === 3 && (
-                    <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                      <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
-                        Jaminan & Evaluasi
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        {/* --- GABUNGAN DARI YANG SEBELUMNYA STEP 3 --- */}
+
+                        {/* 11. Jaminan Pelayanan */}
                         <div>
                           <FormField label="11. Jaminan Pelayanan" error={errors.jaminan_pelayanan} name="jaminan_pelayanan" ref={(el) => { if (el) inputRefs.current["jaminan_pelayanan"] = el; }}>
                             <textarea
@@ -710,6 +710,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Jaminan kepastian waktu penyelesaian...</p>
                         </div>
+
+                        {/* 12. Saran dan Masukan */}
                         <div>
                           <FormField label="12. Saran dan Masukan" error={errors.saran_dan_masukan} name="saran_dan_masukan" ref={(el) => { if (el) inputRefs.current["saran_dan_masukan"] = el; }}>
                             <textarea
@@ -723,6 +725,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Dapat disampaikan melalui kotak saran atau email...</p>
                         </div>
+
+                        {/* 13. Jaminan Keamanan */}
                         <div>
                           <FormField label="13. Jaminan Keamanan" error={errors.jaminan_keamanan} name="jaminan_keamanan" ref={(el) => { if (el) inputRefs.current["jaminan_keamanan"] = el; }}>
                             <textarea
@@ -736,6 +740,8 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Keamanan data dijamin sesuai UU Perlindungan Data...</p>
                         </div>
+
+                        {/* 14. Evaluasi Kinerja */}
                         <div>
                           <FormField label="14. Evaluasi Kinerja" error={errors.evaluasi_kinerja} name="evaluasi_kinerja" ref={(el) => { if (el) inputRefs.current["evaluasi_kinerja"] = el; }}>
                             <textarea
@@ -749,11 +755,13 @@ export default function FormPengajuanLayanan() {
                           </FormField>
                           <p className="text-xs text-gray-500 mt-1.5">Contoh: Melalui Survei Kepuasan Masyarakat (SKM)...</p>
                         </div>
+
                       </div>
                     </div>
                   )}
 
-                  {step === 4 && (
+                  {/* --- LANGKAH 3: LAMPIRAN (No 15-16) --- */}
+                  {step === 3 && (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-5 border-b border-gray-200 pb-4">
                         Lampiran Opsional
@@ -899,15 +907,16 @@ export default function FormPengajuanLayanan() {
                 </motion.div>
               </AnimatePresence>
 
+              {/* FOOTER NAVIGATION */}
               <div className="flex justify-between pt-6 border-t border-gray-200 mt-6">
                 <button
                   type="button"
                   onClick={prevStep}
                   className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
-                  border border-gray-400 text-gray-800 
-                  bg-gradient-to-r from-gray-500 via-gray-300 to-white hover:from-gray-600 hover:via-gray-400 hover:to-gray-100 
-                  shadow-[0_0_20px_rgba(192,192,192,0.6)] 
-                  hover:shadow-[0_0_35px_rgba(255,255,255,1)] 
+                  border border-gray-300 text-gray-800 
+                  bg-gradient-to-r from-gray-100 to-gray-300 
+                  hover:from-gray-200 hover:to-gray-400 
+                  shadow-sm hover:shadow-md
                   hover:scale-[1.02]
                   ${step === 1 ? "opacity-0 invisible" : "opacity-100 visible"}`}
                 >
@@ -916,15 +925,17 @@ export default function FormPengajuanLayanan() {
                 </button>
 
                 <div className="flex gap-3">
-                  {step < 4 && (
+                  {/* Tampilkan Tombol Lanjut jika step < 3 */}
+                  {step < 3 && (
                     <button
                       type="button"
                       onClick={nextStep}
                       className="group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg 
-                      border border-blue-300 text-blue-900 
-                      bg-gradient-to-r from-white via-blue-300 to-blue-600 hover:from-blue-50 hover:via-blue-400 hover:to-blue-700
-                      shadow-[0_0_15px_rgba(59,130,246,0.5)] 
-                      hover:shadow-[0_0_30px_rgba(59,130,246,0.8)] 
+                      text-white 
+                      bg-gradient-to-r from-blue-500 to-cyan-400 
+                      hover:from-blue-600 hover:to-cyan-500 
+                      shadow-lg shadow-blue-500/30
+                      hover:shadow-xl hover:shadow-blue-500/50
                       hover:scale-[1.02]"
                     >
                       Lanjut
@@ -932,7 +943,8 @@ export default function FormPengajuanLayanan() {
                     </button>
                   )}
 
-                  {step === 4 && (
+                  {/* Tampilkan Tombol Simpan jika step === 3 */}
+                  {step === 3 && (
                     <button
                       type="submit"
                       disabled={isSubmitting || !!timeLeft}

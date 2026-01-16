@@ -219,13 +219,13 @@ export default function DashboardPage() {
             >
               {/* Total Masuk */}
               <motion.div variants={cardVariants}>
-                <Card className="relative overflow-hidden bg-gradient-to-br from-gray-200 to-gray-400 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
-                  <Mail className="absolute -right-8 -bottom-8 h-32 w-32 text-gray-500/20" />
+                <Card className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <Mail className="absolute -right-8 -bottom-8 h-32 w-32 text-blue-500/20" />
                   <CardContent className="relative p-6">
-                    <h3 className="text-base font-medium text-gray-700">
+                    <h3 className="text-base font-medium text-blue-900">
                       Total Masuk
                     </h3>
-                    <p className="mt-1 text-4xl font-bold text-gray-900">
+                    <p className="mt-1 text-4xl font-bold text-blue-900">
                       {totalMasuk}
                     </p>
                   </CardContent>
@@ -234,13 +234,13 @@ export default function DashboardPage() {
 
               {/* Menunggu Validasi */}
               <motion.div variants={cardVariants}>
-                <Card className="relative overflow-hidden bg-gradient-to-br from-yellow-300 to-amber-500 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
-                  <Send className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                <Card className="relative overflow-hidden bg-gradient-to-br from-amber-50 to-amber-100 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <Send className="absolute -right-8 -bottom-8 h-32 w-32 text-amber-500/20" />
                   <CardContent className="relative p-6">
-                    <h3 className="text-base font-medium text-white/90">
+                    <h3 className="text-base font-medium text-amber-900">
                       Menunggu Validasi
                     </h3>
-                    <p className="mt-1 text-4xl font-bold text-white">
+                    <p className="mt-1 text-4xl font-bold text-amber-900">
                       {nungguValidasi}
                     </p>
                   </CardContent>
@@ -249,13 +249,13 @@ export default function DashboardPage() {
 
               {/* Disetujui */}
               <motion.div variants={cardVariants}>
-                <Card className="relative overflow-hidden bg-gradient-to-br from-lime-300 to-green-500 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
-                  <CheckCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <CheckCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-emerald-500/20" />
                   <CardContent className="relative p-6">
-                    <h3 className="text-base font-medium text-white/90">
+                    <h3 className="text-base font-medium text-emerald-900">
                       Disetujui
                     </h3>
-                    <p className="mt-1 text-4xl font-bold text-white">
+                    <p className="mt-1 text-4xl font-bold text-emerald-900">
                       {diterima}
                     </p>
                   </CardContent>
@@ -264,13 +264,13 @@ export default function DashboardPage() {
 
               {/* Ditolak */}
               <motion.div variants={cardVariants}>
-                <Card className="relative overflow-hidden bg-gradient-to-br from-red-400 to-red-600 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
-                  <XCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-white/20" />
+                <Card className="relative overflow-hidden bg-gradient-to-br from-rose-50 to-rose-100 shadow-lg rounded-2xl border-none transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+                  <XCircle className="absolute -right-8 -bottom-8 h-32 w-32 text-rose-500/20" />
                   <CardContent className="relative p-6">
-                    <h3 className="text-base font-medium text-white/90">
+                    <h3 className="text-base font-medium text-rose-900">
                       Ditolak
                     </h3>
-                    <p className="mt-1 text-4xl font-bold text-white">
+                    <p className="mt-1 text-4xl font-bold text-rose-900">
                       {ditolak}
                     </p>
                   </CardContent>
