@@ -37,10 +37,25 @@ import {
 import { AlertNotification } from "@/app/ui/Alert";
 
 // =======================================================
+// --- PERBAIKAN TIPE DATA (SOLUSI INTI) ---
+// =======================================================
+// Kita gunakan 'Omit' untuk membuang definisi dokumen_pengajuan_path dari induk
+// lalu mendefinisikannya ulang agar tidak bentrok, serta menambah periode waktu.
+interface PengajuanDetail extends Omit<FormPengajuan, 'dokumen_pengajuan_path'> {
+  periode_mulai: string;
+  periode_selesai: string;
+  dokumen_pengajuan_path: string | null; // Definisi ulang yang aman
+  nama_pemohon_lengkap: string;
+  instansi_pemohon: string;
+  judul_pengajuan: string;
+  deskripsi_singkat: string;
+}
+
+// =======================================================
 // --- FUNGSI HELPER ---
 // =======================================================
 
-// 1. Helper: Format Tanggal + Jam (Wajib ada untuk Created At & Validasi)
+// 1. Helper: Format Tanggal + Jam
 const formatDate = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
@@ -57,7 +72,7 @@ const formatDate = (dateString?: string | null): string => {
   }
 };
 
-// 2. Helper: Format HANYA Tanggal (Wajib ada untuk Periode Mulai & Selesai)
+// 2. Helper: Format HANYA Tanggal (Untuk Periode)
 const formatDateSimple = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
@@ -166,13 +181,15 @@ export default function DetailPengajuanPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
-  const [data, setData] = useState<FormPengajuan | null>(null);
   
-  const [isLoading, setIsLoading] = useState(true);
+  // GUNAKAN TIPE DATA BARU 'PengajuanDetail'
+  const [data, setData] = useState<PengajuanDetail | null>(null);
+  
+  const [, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   
-  // Unified Modal State (Satu Modal untuk Setuju & Tolak)
+  // Unified Modal State
   const [modalAction, setModalAction] = useState<"Selesai" | "Ditolak" | null>(null);
   const [actionNote, setActionNote] = useState("");
   
@@ -180,7 +197,6 @@ export default function DetailPengajuanPage({
   const [loginUserId, setLoginUserId] = useState<number | null>(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-  const baseBackendUrl = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:8080";
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
@@ -202,8 +218,8 @@ export default function DetailPengajuanPage({
       }
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const response = await axios.get<any>( 
+        // GUNAKAN TIPE 'PengajuanDetail' DI SINI
+        const response = await axios.get<PengajuanDetail>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
         );
@@ -222,6 +238,7 @@ export default function DetailPengajuanPage({
   }, [id, apiUrl]);
 
   // --- RENDER FILE PREVIEW ---
+// --- RENDER FILE PREVIEW [VERSI BARU - KE API AMAN] ---
   const renderFileContent = () => {
     if (!data?.dokumen_pengajuan_path) 
       return (
@@ -237,8 +254,13 @@ export default function DetailPengajuanPage({
     if (rawPath.startsWith("http")) {
         fileUrl = rawPath;
     } else {
+        // [BAGIAN PENTING YANG BERUBAH]
+        // Hapus folder "uploads/" dari nama file
         const cleanPath = rawPath.replace(/^(\.\/|\/)/, "").replace(/^uploads\//, "");
-        fileUrl = `${baseBackendUrl}/uploads/${cleanPath}`;
+        
+        // Panggil ke API Backend (/api/file/...) bukan ke folder static (/uploads/...)
+        // Pastikan variabel 'apiUrl' sudah ada di bagian atas file ini
+        fileUrl = `${apiUrl}/file/${cleanPath}`;
     }
 
     const fileName = fileUrl.split("/").pop() || "dokumen";
@@ -294,7 +316,7 @@ export default function DetailPengajuanPage({
     setActionNote(""); // Reset catatan saat buka modal
   };
 
-  // --- SUBMIT STATUS KE API (DENGAN REDIRECT) ---
+  // --- SUBMIT STATUS KE API ---
   const submitStatus = async () => {
     if (!modalAction) return;
 
@@ -305,9 +327,11 @@ export default function DetailPengajuanPage({
       formData.append("catatan", actionNote);
 
       if (data) {
+          // Kirim data yang diperlukan backend untuk update
           formData.append("nama_pemohon_lengkap", data.nama_pemohon_lengkap || "");
           formData.append("judul_pengajuan", data.judul_pengajuan || "");
           formData.append("id_opd", String(data.id_opd || "")); 
+          // Casting any agar aman jika properti tidak ada di interface utama
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           formData.append("id_jenis_pelayanan", String((data as any).id_jenis_pelayanan || ""));
       }
@@ -317,14 +341,12 @@ export default function DetailPengajuanPage({
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      // 1. Tampilkan Notifikasi Sukses
       AlertNotification(
         "Berhasil",
         `Pengajuan berhasil ${modalAction === "Selesai" ? "disetujui" : "ditolak"}.`,
         "success", 500
       );
 
-      // 2. [UPDATE] Tunggu 1 Detik (1000ms) baru pindah halaman
       setTimeout(() => {
         setModalAction(null); 
         router.push("/opd/dashboard/pengajuan-internal");
@@ -333,9 +355,8 @@ export default function DetailPengajuanPage({
     } catch (error) {
       console.error("Gagal memproses pengajuan:", error);
       AlertNotification("Gagal", "Terjadi kesalahan saat memproses data.", "error");
-      setIsProcessing(false); // Matikan loading hanya jika error
+      setIsProcessing(false); 
     } 
-    // Jika sukses, biarkan isProcessing tetap true agar tombol tidak bisa diklik lagi selama menunggu redirect
   };
 
   if (!data || !minTimeElapsed)
@@ -435,7 +456,6 @@ export default function DetailPengajuanPage({
               <div className="flex justify-between items-center px-5 py-4">
                 <span className="text-gray-500 text-sm font-medium">Tanggal Dibuat</span>
                 <span className="text-gray-900 text-sm font-bold">
-                  {/* @ts-ignore */}
                   {data.created_at ? formatDate(data.created_at) : "-"}
                 </span>
               </div>
@@ -443,15 +463,12 @@ export default function DetailPengajuanPage({
               <div className="flex justify-between items-center px-5 py-4">
                 <span className="text-gray-500 text-sm font-medium">Tanggal Validasi</span>
                 <span className="text-gray-900 text-sm font-bold">
-                   {/* @ts-ignore */}
                    {(data.status_proses === "Selesai" || data.status_proses === "Ditolak") && data.updated_at ? 
-                      /* @ts-ignore */
                       formatDate(data.updated_at) : "-"
                    }
                 </span>
               </div>
             </div>
-
           </div>
 
           {/* --- KOLOM KANAN (KETERANGAN / CATATAN) --- */}
@@ -462,10 +479,7 @@ export default function DetailPengajuanPage({
             </label>
             
             <div className="bg-gray-50 rounded-xl p-5 flex-1 text-gray-700 whitespace-pre-line leading-relaxed font-medium border border-gray-100 flex items-start">
-               {/* Menampilkan catatan baik dari database (data.catatan) atau hasil validasi */}
-               {/* @ts-ignore */}
                {data.catatan || data.keterangan_validasi ? (
-                 /* @ts-ignore */
                  <span>{data.catatan || data.keterangan_validasi}</span>
                ) : (
                  <span className="italic text-gray-400 font-normal mt-1">
@@ -478,7 +492,7 @@ export default function DetailPengajuanPage({
 
         <div className="space-y-6">
           
-          {/* GRUP 1: IDENTITAS & WAKTU (Sesuai Form Langkah 1) */}
+          {/* GRUP 1: IDENTITAS & WAKTU (SUDAH DIPERBAIKI) */}
           <AccordionSection title="Identitas Pengirim & Waktu" icon={<User />} defaultOpen>
              <DetailItem label="1. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
              <DetailItem label="2. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
@@ -490,7 +504,7 @@ export default function DetailPengajuanPage({
              {data.email_pemohon && <DetailItem label="Email" value={data.email_pemohon} />}
           </AccordionSection>
 
-          {/* GRUP 2: DETAIL LAYANAN (Sesuai Form Langkah 2) */}
+          {/* GRUP 2: DETAIL LAYANAN */}
           <AccordionSection title="Detail Layanan" icon={<FileText />}>
             <DetailItem 
                label="5. Layanan OPD Tujuan" 

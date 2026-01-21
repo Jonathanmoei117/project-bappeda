@@ -18,12 +18,14 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/app/ui/card";
 import { useLayananStore } from "@/types/layananStore";
+import { DateRange } from "react-day-picker";
+import { FormPengajuan, JenisPelayanan, FormPemohon } from "@/types/layanan";
 
 // --- TYPES ---
 interface DashboardStats {
   totalLayanan: number;
   totalPengajuan: number;
-  totalPermohonan: number; // [DITAMBAH] Untuk badge layanan publik
+  totalPermohonan: number;
   menunggu: number;
   disetujui: number;
   ditolak: number;
@@ -33,11 +35,11 @@ interface ApiResponse<T> {
   data: T[];
 }
 
-interface DataItem {
-  id?: number;
-  status_validasi?: string;
-  status_proses?: string; // [DITAMBAH] Untuk status pengajuan internal
+// Interface helper untuk fungsi filter agar tidak menggunakan 'any'
+interface DateFilterable {
   created_at?: string;
+  status_validasi?: string;
+  status_proses?: string;
 }
 
 interface StatCardProps {
@@ -80,7 +82,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>({
     totalLayanan: 0,
     totalPengajuan: 0,
-    totalPermohonan: 0, // [DITAMBAH]
+    totalPermohonan: 0,
     menunggu: 0,
     disetujui: 0,
     ditolak: 0,
@@ -91,7 +93,8 @@ export default function DashboardPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
-    if (!isTableVisible || !selectedDate) {
+    // Jika tabel tidak aktif atau tanggal belum dipilih (from kosong), hentikan loading
+    if (!isTableVisible || !selectedDate || !selectedDate.from) {
       setIsLoading(false);
       return;
     }
@@ -109,45 +112,48 @@ export default function DashboardPage() {
         const idOpd = parsed.id_opd;
 
         if (idOpd) {
-          // 1. Fetch Semua Data Parallel
+          // 1. Fetch Semua Data Parallel dengan Tipe yang Benar
           const [layananRes, pengajuanRes, permohonanRes] = await Promise.all([
-            axios.get<ApiResponse<DataItem>>(`${apiUrl}/standar-pelayanan/opd/${idOpd}`, { withCredentials: true }),
-            axios.get<any>(`${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, { withCredentials: true }),
-            axios.get<ApiResponse<DataItem>>(`${apiUrl}/form-pemohon/opd/${idOpd}`, { withCredentials: true })
+            axios.get<ApiResponse<JenisPelayanan>>(`${apiUrl}/standar-pelayanan/opd/${idOpd}`, { withCredentials: true }),
+            axios.get<FormPengajuan[]>(`${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, { withCredentials: true }),
+            axios.get<ApiResponse<FormPemohon>>(`${apiUrl}/form-pemohon/opd/${idOpd}`, { withCredentials: true })
           ]);
 
-          // 2. Siapkan Rentang Tanggal (Logic Range)
-          const range = selectedDate as any;
+          // 2. Siapkan Rentang Tanggal (Gunakan Casting DateRange, bukan any)
+          const range = selectedDate as DateRange;
+          if (!range.from) return;
+
           const startDate = new Date(range.from);
           startDate.setHours(0, 0, 0, 0);
           const endDate = range.to ? new Date(range.to) : new Date(startDate);
           endDate.setHours(23, 59, 59, 999);
 
-          // 3. Helper Filter Berdasarkan Tanggal
-          const filterByDate = (items: any[]) => {
+          // 3. Helper Filter Berdasarkan Tanggal (Tipe Data Filterable)
+          const filterByDate = <T extends DateFilterable>(items: T[]): T[] => {
             return items.filter((item) => {
+              if (!item.created_at) return false;
               const itemDate = new Date(item.created_at);
               return itemDate >= startDate && itemDate <= endDate;
             });
           };
 
           // 4. Proses Data Layanan (SOP)
-          const allLayanan = Array.isArray(layananRes.data.data) ? layananRes.data.data : [];
+          const allLayanan = layananRes.data.data || [];
           const filteredLayanan = filterByDate(allLayanan);
 
           // 5. Proses Data Pengajuan Internal
-          const rawPengajuan = Array.isArray(pengajuanRes.data) ? pengajuanRes.data : (pengajuanRes.data.data || []);
-          const filteredPengajuan = filterByDate(rawPengajuan);
+          const rawPengajuanData = Array.isArray(pengajuanRes.data) ? pengajuanRes.data : [];
+          const filteredPengajuan = filterByDate(rawPengajuanData);
 
           // 6. Proses Data Layanan Publik (Permohonan Warga)
-          const allPermohonan = Array.isArray(permohonanRes.data.data) ? permohonanRes.data.data : [];
+          const allPermohonan = permohonanRes.data.data || [];
           const filteredPermohonan = filterByDate(allPermohonan);
 
-          // 7. Hitung Statistik berdasarkan data yang sudah di-filter tanggal
+          // 7. Hitung Statistik berdasarkan data yang sudah divalidasi tipenya
           setStats({
             totalLayanan: filteredLayanan.length,
             totalPengajuan: filteredPengajuan.filter(i => i.status_proses === "Baru").length,
-            totalPermohonan: filteredPermohonan.filter(i => ["Menunggu", "Baru"].includes(i.status_validasi)).length,
+            totalPermohonan: filteredPermohonan.filter(i => ["Menunggu", "Baru"].includes(i.status_validasi || "")).length,
             menunggu: filteredLayanan.filter((i) => i.status_validasi === "Menunggu Validasi").length,
             disetujui: filteredLayanan.filter((i) => i.status_validasi === "Disetujui").length,
             ditolak: filteredLayanan.filter((i) => i.status_validasi === "Ditolak").length,
@@ -161,7 +167,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [isTableVisible, apiUrl, selectedDate]); // Wajib tambah selectedDate di sini
+  }, [isTableVisible, apiUrl, selectedDate]);
 
   if (isLoading) {
     return <SkeletonLoader />;

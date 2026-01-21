@@ -72,13 +72,10 @@ export default function TopbarOpd() {
       <div className="flex items-center gap-3">
         
         {/* 1. Komponen Filter Tanggal (RANGE MODE) */}
-        {/* Props diganti jadi 'date' dan 'setDate' sesuai perubahan di DateFilter.tsx */}
         <DateFilter 
-            // @ts-ignore : Abaikan error type sementara jika Store belum diupdate ke DateRange
-            date={selectedDate} 
-            // @ts-ignore
-            setDate={setSelectedDate} 
-        />
+          date={selectedDate as DateRange | undefined} 
+          setDate={setSelectedDate as (date: DateRange | undefined) => void} 
+      />
 
         {/* 2. Tombol Aktifkan */}
         <Button

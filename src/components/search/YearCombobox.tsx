@@ -11,29 +11,28 @@ import { useLayananStore } from "@/types/layananStore";
 export function YearCombobox() {
   const [open, setOpen] = React.useState(false);
   
+  // Ambil state selectedDate (yang bertipe DateRange)
   const { selectedDate, setSelectedDate } = useLayananStore();
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-// [FIX BUILD] Casting selectedDate ke tipe Range { from, to }
-   const rangeDate = selectedDate as unknown as { from?: Date; to?: Date } | undefined;
-
-   // Ambil tanggal dari 'from' (awal range)
-   const dateObject = rangeDate?.from ? new Date(rangeDate.from) : undefined;
-
-   // Ambil tahun dari object Date yang sudah aman
-   const selectedYear = dateObject ? dateObject.getFullYear() : undefined;
+  // [PERBAIKAN] Ambil tahun dari properti 'from' milik DateRange
+  const selectedYear = selectedDate?.from ? selectedDate.from.getFullYear() : undefined;
 
   const handleSelect = (yearValue: number) => {
     if (selectedYear === yearValue) {
-      // Jika tahun yang sama diklik, reset
+      // Jika tahun yang sama diklik, reset menjadi undefined
       setSelectedDate(undefined);
     } else {
-      // Gunakan dateObject yang sudah dikonversi, atau buat Date baru jika kosong
-      const newDate = dateObject ? new Date(dateObject) : new Date();
-      newDate.setFullYear(yearValue);
-      setSelectedDate(newDate);
+      // [PERBAIKAN] Karena store meminta DateRange, kita buat rentang dari 1 Jan - 31 Des tahun tersebut
+      const startOfYear = new Date(yearValue, 0, 1); // 1 Januari
+      const endOfYear = new Date(yearValue, 11, 31); // 31 Desember
+      
+      setSelectedDate({ 
+        from: startOfYear, 
+        to: endOfYear 
+      });
     }
     setOpen(false);
   };

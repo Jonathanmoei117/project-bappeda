@@ -10,25 +10,20 @@ import {
   CardHeader,
   CardContent,
 } from "@/app/ui/card";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/app/ui/breadcrumb";
 import Search from "@/components/search/search";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 export default function LayananPage() {
-  const { isTableVisible, selectedOpd, selectedDate } = useLayananStore(); 
+  const { selectedOpd, selectedDate, isTableVisible } = useLayananStore();
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
   const router = useRouter();
-  const pathname = usePathname();
-  const idOpd = selectedOpd?.id_opd ?? null;
-  const year = selectedDate 
-    ? new Date(selectedDate).getFullYear() 
-    : new Date().getFullYear();
 
   // Filter data berdasarkan search query
   const filteredLayananData = layananData.filter(layanan =>
@@ -103,42 +98,40 @@ export default function LayananPage() {
 
   useEffect(() => {
     async function fetchLayananData() {
-      setIsLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const idOpd = selectedOpd?.id_opd;
+      const year = selectedDate?.from ? new Date(selectedDate.from).getFullYear() : null;
 
-      // pastikan hanya fetch bila tabel aktif dan OPD + tahun terpilih
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
-        setIsLoading(false);
+        setTimeout(() => setIsLoading(false), 500)
         return;
       }
 
+      setIsLoading(true);
       try {
         const response = await fetch(
           `${apiUrl}/standar-pelayanan/opd/${idOpd}`,
           { credentials: "include" }
         );
-        if (!response.ok) throw new Error("Gagal mengambil data standar layanan");
 
+        if (!response.ok) throw new Error("Gagal mengambil data");
         const result = await response.json();
+        const rawData: JenisPelayanan[] = result.data || [];
 
-        const filtered = (result.data || [])
-          .filter((item: JenisPelayanan) => {
-            const y = new Date(item.created_at).getFullYear();
-            return y === year;
+        const filtered = rawData
+          .filter((item) => { // TypeScript otomatis tahu ini adalah JenisPelayanan
+            const itemYear = new Date(item.created_at).getFullYear();
+            const isPending = !item.status_validasi || item.status_validasi === "Menunggu Validasi";
+            // Sesuai diskusi sebelumnya, biarkan semua status masuk agar filter dropdown berfungsi
+            return itemYear === year && isPending;
           })
-          .filter(
-            (item: JenisPelayanan) =>
-              !item.status_validasi || item.status_validasi === "Menunggu Validasi"
-          )
-          // Tambahkan sorting untuk data terbaru di atas
-          .sort((a: JenisPelayanan, b: JenisPelayanan) =>
+          .sort((a, b) => // TypeScript otomatis tahu 'a' dan 'b' adalah JenisPelayanan
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           );
 
         setLayananData(filtered);
       } catch (error) {
-        console.error(error);
+        console.error("Fetch error:", error);
         setLayananData([]);
       } finally {
         setIsLoading(false);
@@ -146,11 +139,10 @@ export default function LayananPage() {
     }
 
     fetchLayananData();
-  }, [isTableVisible, idOpd, pathname, year]);
+  }, [isTableVisible, selectedOpd, selectedDate]);
 
   return (
     <div className="p-2">
-      {/* BREADCRUMB dengan icon house */}
       <div className="mb-6 -mt-2">
         <Breadcrumb>
           <BreadcrumbList>

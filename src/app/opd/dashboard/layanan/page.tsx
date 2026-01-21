@@ -5,11 +5,11 @@ import axios from "axios";
 import { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowLeft, ArrowRight, Send, UploadCloud, Image as ImageIcon, FileText, House, Eye, ChevronDown, Globe, Building2 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, } from "@/app/ui/card";
+import { X, ArrowLeft, ArrowRight, Send, UploadCloud, Image as ImageIcon, FileText, House, Eye } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/app/ui/card";
 import { JenisPelayanan } from "@/types/layanan";
 import { AlertNotification } from "@/app/ui/Alert";
-import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage, } from "@/app/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
 
 // =======================================================
 // === KOMPONEN BANTUAN STYLE (TYPE SAFE) ===
@@ -26,9 +26,8 @@ const FormField = React.forwardRef<
   <div className="space-y-2">
     <label
       htmlFor={name}
-      className={`text-sm font-semibold ${
-        error ? "text-red-600" : "text-[#24364B]"
-      }`}
+      className={`text-sm font-semibold ${error ? "text-red-600" : "text-[#24364B]"
+        }`}
     >
       {label} <span className="text-red-500">*</span>
     </label>
@@ -45,9 +44,8 @@ const FormField = React.forwardRef<
           ).current = el;
         }
       },
-      className: `${children.props.className || ""} ${
-        error ? "border-red-500 ring-1 ring-red-500 bg-red-50" : ""
-      }`,
+      className: `${children.props.className || ""} ${error ? "border-red-500 ring-1 ring-red-500 bg-red-50" : ""
+        }`,
     } as React.HTMLAttributes<HTMLElement>)}
     {error && (
       <p className="text-xs text-red-500 mt-1">Kolom ini wajib diisi.</p>
@@ -63,7 +61,7 @@ const textareaStyle = "w-full bg-gray-50 border border-gray-300 text-gray-900 te
 type JenisPelayananFormData = Partial<
   Omit<
     JenisPelayanan,
-    "id_jenis_pelayanan" | "created_at" | "opd" | "validator_pemda"
+    "id_jenis_pelayanan" | "identifikasi_layanan" | "created_at" | "opd" | "validator_pemda"
   >
 >;
 
@@ -91,11 +89,17 @@ const numberInputStyle = `
   input[type=number] { -moz-appearance: textfield; }
 `;
 
+const formatRupiah = (angka: string) => {
+  if (!angka) return "";
+  const clean = angka.replace(/\D/g, ""); // Hapus karakter selain angka
+  return "Rp " + clean.replace(/\B(?=(\d{3})+(?!\d))/g, "."); // Tambah titik
+};
+
 export default function FormPengajuanLayanan() {
   // [PERUBAHAN] Menghapus useLayananStore dan isTableVisible
 
   const [formData, setFormData] = useState<JenisPelayananFormData>({
-    id_opd: 0, nama_standar: "", identifikasi_layanan: "", dasar_hukum: "",  persyaratan: "", 
+    id_opd: 0, nama_standar: "", dasar_hukum: "",  persyaratan: "", 
     sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", 
     produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", 
     jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "",
@@ -103,7 +107,7 @@ export default function FormPengajuanLayanan() {
 
   const [selectedPdfFiles, setSelectedPdfFiles] = useState<File[]>([]);
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
@@ -115,7 +119,7 @@ export default function FormPengajuanLayanan() {
   const inputRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-  
+
   const fieldToStepMap: Record<string, number> = {
     nama_standar: 1, dasar_hukum: 1, persyaratan: 1, waktu_pelayanan: 1, biaya_tarif: 1, produk_pelayanan: 1,
     fasilitas: 2, kompetensi_pelaksana: 2, pengawasan_internal: 2, jumlah_pelaksana: 2,
@@ -138,11 +142,13 @@ export default function FormPengajuanLayanan() {
 
   useEffect(() => {
     const userData = Cookies.get("user_info");
+    console.log("Isi Cookie user_info:", userData);
     if (userData) {
       try {
         const parsed: UserCookie = JSON.parse(userData);
+        console.log("Parsed Data:", parsed);
         if (parsed.id_opd) {
-          setFormData((prev) => ({ ...prev, id_opd: parsed.id_opd }));
+          setFormData((prev) => ({ ...prev, id_opd: Number(parsed.id_opd) }));
         }
       } catch (err) {
         console.error("Gagal parse cookie user_info:", err);
@@ -257,6 +263,44 @@ export default function FormPengajuanLayanan() {
     if (imageInputRef.current) imageInputRef.current.value = "";
   };
 
+  // [KODE BARU] Handler Khusus Biaya Tarif (Validasi & Format)
+  const handleBiayaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    // 1. Jika kosong, biarkan kosong
+    if (value === "") {
+      setFormData((prev) => ({ ...prev, biaya_tarif: "" }));
+      if (errors.biaya_tarif) setErrors((prev) => ({ ...prev, biaya_tarif: false }));
+      return;
+    }
+
+    // 2. Ambil angka saja
+    const cleanValue = value.replace(/\D/g, "");
+    const numericVal = parseInt(cleanValue, 10);
+
+    // 3. Validasi Angka Aneh
+    // Error jika: Angka > 0 TAPI < 500 (misal 1 perak s/d 499 perak)
+    // Angka 0 (Gratis) DI-SKIP/DIBOLEHKAN
+    if (!isNaN(numericVal) && numericVal > 0 && numericVal < 500) {
+      setErrors((prev) => ({ ...prev, biaya_tarif: true }));
+    } else {
+      setErrors((prev) => ({ ...prev, biaya_tarif: false }));
+    }
+
+    // 4. Format Rupiah
+    setFormData((prev) => ({ ...prev, biaya_tarif: formatRupiah(cleanValue) }));
+  };
+
+  // [KODE BARU] Handler Saat Pindah Kolom (Otomatis jadi Gratis)
+  const handleBiayaBlur = () => {
+    // HAPUS LOGIKA AUTO "Rp 0"
+    // Kita hanya perlu memastikan sisa sampah "Rp " dibersihkan jadi kosong
+    if (formData.biaya_tarif === "Rp ") {
+      setFormData((prev) => ({ ...prev, biaya_tarif: "" }));
+      // Jangan hapus error disini, biarkan validasi Submit yang bekerja
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     if (errors[name]) {
@@ -292,7 +336,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 
   // --- [BAGIAN 1: Field 1 sampai 9 (String)] ---
   const fieldsBeforeNumber: { key: keyof JenisPelayananFormData; label: string }[] = [
-    { key: "nama_standar", label: "Nama Standar" }, { key: "identifikasi_layanan", label: "Identifikasi Layanan" }, { key: "dasar_hukum", label: "Dasar Hukum" },
+    { key: "nama_standar", label: "Nama Standar" }, { key: "dasar_hukum", label: "Dasar Hukum" },
     { key: "persyaratan", label: "Persyaratan" }, { key: "waktu_pelayanan", label: "Waktu Pelayanan" },
     { key: "biaya_tarif", label: "Biaya Tarif" }, { key: "produk_pelayanan", label: "Produk Pelayanan" },
     { key: "fasilitas", label: "Fasilitas" }, { key: "kompetensi_pelaksana", label: "Kompetensi Pelaksana" },
@@ -414,7 +458,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       false
     );
 
-    setFormData({ id_opd: formData.id_opd, nama_standar: "", dasar_hukum: "", persyaratan: "", sistem_mekanisme_prosedur_path: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "", });
+    setFormData({ id_opd: formData.id_opd, nama_standar: "", dasar_hukum: "", persyaratan: "", waktu_pelayanan: "", biaya_tarif: "", produk_pelayanan: "", fasilitas: "", kompetensi_pelaksana: "", pengawasan_internal: "", jumlah_pelaksana: 0, jaminan_pelayanan: "", saran_dan_masukan: "", jaminan_keamanan: "", evaluasi_kinerja: "" });
     setSelectedPdfFiles([]);
     setSelectedImageFile(null);
     if (imageInputRef.current) imageInputRef.current.value = "";
@@ -466,7 +510,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
-                 Tambah Layanan
+                Tambah Layanan
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -501,7 +545,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                   {step === 1 ? "Informasi Dasar" : step === 2 ? "Standar Internal & Pelaksana" : step === 3 ? "Jaminan & Evaluasi" : "Lampiran Opsional"}
                 </span>
               </div>
-              
+
               <div className="w-full bg-gray-200 rounded-full h-2.5">
                 <div
                   className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-out"
@@ -530,48 +574,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                         <h3 className="text-xl font-bold text-gray-800">
                           Informasi Dasar
                         </h3>
-
-                        <div className="w-full md:w-72 relative group">
-  
-  {/* 1. IKON KIRI (Berubah Sesuai Pilihan) */}
-  <div className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors duration-300 ${
-    formData.identifikasi_layanan === 'Internal' ? 'text-purple-600' : 
-    formData.identifikasi_layanan === 'Eksternal' ? 'text-blue-600' : 'text-gray-400'
-  }`}>
-    {formData.identifikasi_layanan === "Internal" ? (
-      <Building2 className="w-5 h-5" />
-    ) : (
-      <Globe className="w-5 h-5" />
-    )}
-  </div>
-
-  {/* 2. ELEMENT SELECT (Dropdown Utama) */}
-  <select 
-    name="identifikasi_layanan" 
-    value={formData.identifikasi_layanan} 
-    onChange={handleChange} 
-    className={`
-      w-full appearance-none rounded-xl border-2 
-      pl-10 pr-10 py-2.5 text-sm font-semibold cursor-pointer outline-none transition-all duration-200
-      ${formData.identifikasi_layanan === 'Internal' 
-        ? 'bg-purple-50 border-purple-200 text-purple-900 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10' 
-        : formData.identifikasi_layanan === 'Eksternal' 
-        ? 'bg-blue-50 border-blue-200 text-blue-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10' 
-        : 'bg-gray-50 border-gray-200 text-gray-500 focus:border-blue-400 focus:bg-white'
-      }
-    `}
-  >
-    <option value="" className="text-gray-400">-- Pilih Identifikasi Layanan --</option>
-    <option value="Eksternal" className="font-medium text-gray-900 bg-white py-2">Eksternal (Masyarakat Umum)</option>
-    <option value="Internal" className="font-medium text-gray-900 bg-white py-2">Internal (Khusus Pegawai / NIP)</option>
-  </select>
-
-  {/* 3. IKON KANAN (Chevron Custom) */}
-  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 group-hover:text-gray-600 transition-colors">
-    <ChevronDown className="w-4 h-4" />
-  </div>
-
-                        </div>
+                        {/* Seluruh blok div w-full md:w-96 (Dropdown) di sini SUDAH DIHAPUS */}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="md:col-span-2">
@@ -603,11 +606,16 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                             </FormField>
                             <p className="text-xs text-gray-500 mt-1.5">Contoh: 3 Hari Kerja</p>
                         </div>
-                        <div>
-                            <FormField label="5. Biaya Tarif" error={errors.biaya_tarif} name="biaya_tarif" ref={(el) => { if (el) inputRefs.current["biaya_tarif"] = el; }}>
-                                <input type="text" name="biaya_tarif" value={formData.biaya_tarif} onChange={handleChange} className={inputStyle} placeholder="Masukkan Biaya Tarif" />
-                            </FormField>
-                            <p className="text-xs text-gray-500 mt-1.5">Contoh: Ketik 0 jika gratis</p>
+                        <div className="space-y-1">
+                          <label className={`text-sm font-semibold ${errors.biaya_tarif ? "text-red-600" : "text-[#24364B]"}`}>5. Biaya Tarif <span className="text-red-500">*</span></label>
+                          <input ref={(el) => { if (el) inputRefs.current["biaya_tarif"] = el; }} type="text" name="biaya_tarif" value={formData.biaya_tarif} onChange={handleBiayaChange} onBlur={handleBiayaBlur} className={`${inputStyle} ${errors.biaya_tarif ? "border-red-500 ring-1 ring-red-500 bg-red-50" : ""}`} placeholder="Ketik 0 jika Gratis" />
+                          {errors.biaya_tarif ? (
+                            <p className="text-xs text-red-500 mt-1">Nominal tidak valid (Min Rp 500).</p>
+                          ) : (
+                            <p className="text-xs text-gray-500 mt-1.5">
+                              Wajib diisi. Ketik angka <b>0</b> jika Gratis.
+                            </p>
+                          )}
                         </div>
                           <div className="md:col-span-2">
                             <FormField label="6. Produk Pelayanan" error={errors.produk_pelayanan} name="produk_pelayanan" ref={(el) => { if (el) inputRefs.current["produk_pelayanan"] = el; }}>
@@ -699,16 +707,15 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                           <label className="text-sm font-semibold text-[#24364B]">
                             15. Sistem, Mekanisme, dan Prosedur (Opsional)
                           </label>
-                          
+
                           {selectedPdfFiles.length === 0 ? (
                             <div
                               onDragOver={handleDragOverPdf}
                               onDragLeave={handleDragLeavePdf}
                               onDrop={handleDropPdf}
                               onClick={() => document.getElementById("pdf-file-upload")?.click()}
-                              className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${
-                                dragActivePdf ? "border-[#67A1CA] bg-blue-50" : "border-gray-300"
-                              }`}
+                              className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${dragActivePdf ? "border-[#67A1CA] bg-blue-50" : "border-gray-300"
+                                }`}
                             >
                               <div className="flex flex-col items-center justify-center pt-2 pb-3">
                                 <UploadCloud className="w-8 h-8 mb-2 text-gray-400" />
@@ -727,7 +734,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                               />
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50"> 
+                            <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50">
                               <div className="flex items-center space-x-3 overflow-hidden w-full">
                                 <div className="p-2 bg-red-100 rounded-lg flex-shrink-0">
                                   <FileText className="w-5 h-5 text-red-600" />
@@ -764,9 +771,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                               onDragLeave={handleDragLeaveImage}
                               onDrop={handleDropImage}
                               onClick={() => document.getElementById("image-file-upload")?.click()}
-                              className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${
-                                dragActiveImage ? "border-[#67A1CA] bg-blue-50" : "border-gray-300"
-                              }`}
+                              className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100 ${dragActiveImage ? "border-[#67A1CA] bg-blue-50" : "border-gray-300"
+                                }`}
                             >
                               <div className="flex flex-col items-center justify-center pt-2 pb-3">
                                 <ImageIcon className="w-8 h-8 mb-2 text-gray-400" />
@@ -799,7 +805,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                                   className="p-2 text-blue-600 bg-blue-50 rounded-full hover:bg-blue-100 transition-colors"
                                   title="Lihat Gambar"
                                 >
-                                   <Eye className="w-5 h-5" />
+                                  <Eye className="w-5 h-5" />
                                 </button>
                                 <button
                                   type="button"
@@ -839,11 +845,10 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                       type="submit"
                       disabled={isSubmitting || !!timeLeft}
                       className={`group flex items-center justify-center px-6 h-12 font-bold transition-all duration-300 min-w-[150px] rounded-lg hover:scale-[1.02]
-                      ${
-                        isSubmitting || !!timeLeft
+                      ${isSubmitting || !!timeLeft
                           ? "bg-gray-300 cursor-not-allowed text-gray-500 shadow-none"
                           : "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.6)] hover:shadow-[0_0_35px_rgba(37,99,235,0.9)]"
-                      }`}
+                        }`}
                     >
                       {isSubmitting ? (
                         <>

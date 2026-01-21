@@ -8,8 +8,6 @@ import toast, { Toaster } from "react-hot-toast";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useLayananStore } from "@/types/layananStore";
-import { format } from "date-fns";
-import { id } from "date-fns/locale";
 import { DateRange } from "react-day-picker";
 
 // Icons
@@ -22,8 +20,6 @@ import {
   House,
   ChevronDown,
   Download,
-  Building2,
-  Globe,
 } from "lucide-react";
 
 // UI Components
@@ -58,15 +54,6 @@ interface UserCookie {
   id_opd: number;
 }
 
-interface MasterOpdDetail {
-  id: number;
-  nama_perangkat_daerah: string;
-  alamat_kantor: string;
-  alamat_website: string;
-  nomor_telepon: string;
-  email?: string;
-  kode_pos?: string; // Kalau ada
-}
 // Update Type Data (Sesuaikan dengan response JSON dari backend)
 type LaporanData = JenisPelayanan & {
   validator_nama?: string | null;
@@ -76,7 +63,6 @@ type LaporanData = JenisPelayanan & {
 };
 
 type StatusFilter = "Disetujui" | "Ditolak" | "Menunggu Validasi" | null;
-type TipeFilter = "Internal" | "Eksternal" | null; 
 
 const getStatusColor = (status: StatusFilter) => {
   switch (status) {
@@ -99,13 +85,12 @@ const getStatusDotColor = (status: StatusFilter) => {
 export default function LaporanPage() {
   const router = useRouter();
   
-  const { isTableVisible, selectedDate, selectedOpd } = useLayananStore();
+  const { isTableVisible, selectedDate } = useLayananStore();
 
   const [data, setData] = useState<LaporanData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const [filterStatus, setFilterStatus] = useState<StatusFilter>(null);
-  const [filterTipe, setFilterTipe] = useState<TipeFilter>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -132,14 +117,6 @@ export default function LaporanPage() {
   const handleStatusChange = (status: StatusFilter) => {
     setIsManualLoading(true);
     setFilterStatus(status);
-    setTimeout(() => {
-      setIsManualLoading(false);
-    }, 800);
-  };
-
-  const handleTipeChange = (tipe: TipeFilter) => {
-    setIsManualLoading(true);
-    setFilterTipe(tipe);
     setTimeout(() => {
       setIsManualLoading(false);
     }, 800);
@@ -257,13 +234,6 @@ export default function LaporanPage() {
       });
     }
 
-    if (filterTipe) {
-      result = result.filter((item) => {
-        const tipe = item.identifikasi_layanan || "Eksternal"; 
-        return tipe === filterTipe;
-      });
-    }
-
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter((item) =>
@@ -272,7 +242,7 @@ export default function LaporanPage() {
     }
 
     return result;
-  }, [data, filterStatus, filterTipe, searchQuery]);
+  }, [data, filterStatus, searchQuery]);
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -289,61 +259,31 @@ export default function LaporanPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterStatus, filterTipe]);
+  }, [searchQuery, filterStatus]);
 
   // [PDF DOWNLOAD LOGIC]
   const handleDownloadPDF = async (item: LaporanData) => {
-    const toastId = toast.loading("Mengambil data Kop Surat...");
+    const toastId = toast.loading("Menyiapkan dokumen...");
 
     try {
-      // ---------------------------------------------------------
-      // 1. TARIK DATA DARI MASTER DATA (BERDASARKAN NAMA OPD)
-      // ---------------------------------------------------------
-      let masterOpd: MasterOpdDetail | null = null;
-      
-      if (selectedOpd?.nama_opd) {
-        try {
-          // Panggil API detail yang sudah kita buat di backend
-          // Gunakan 'nama' dari selectedOpd untuk mencari di tabel master_opd
-          const resp = await axios.get<{ data: MasterOpdDetail }>(
-            `${apiUrl}/master-opd/detail?nama=${encodeURIComponent(selectedOpd.nama_opd)}`,
-            { withCredentials: true }
-          );
-          
-          if (resp.data?.data) {
-            masterOpd = resp.data.data;
-          }
-        } catch (error) {
-          console.warn("Master data tidak ditemukan, menggunakan data default.", error);
-        }
-      }
-
-      toast.loading("Membuat PDF...", { id: toastId });
-
-      // ---------------------------------------------------------
-      // 2. SETUP PDF & LAYOUT KOP SURAT
-      // ---------------------------------------------------------
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const margin = 20; 
       const startY = 10;
 
-      // --- A. LOGO (Kiri) ---
+      // --- 1. LOGO PEMKOT (Sisi Kiri) ---
       const logoWidth = 22; 
       let logoHeight = 25;
-
       try {
-          const logoUrl = '/bpd/madiun.png'; // Pastikan file ini ada di folder public/bpd/
+          const logoUrl = '/bpd/madiun.png'; 
           const response = await fetch(logoUrl);
           if (response.ok) {
               const logoBlob = await response.blob();
-              const logoBase64 = await new Promise<string>((resolve, reject) => {
+              const logoBase64 = await new Promise<string>((resolve) => {
                   const reader = new FileReader();
                   reader.onloadend = () => resolve(reader.result as string);
-                  reader.onerror = reject;
                   reader.readAsDataURL(logoBlob);
               });
-
               const imgProps = doc.getImageProperties(logoBase64);
               logoHeight = (imgProps.height * logoWidth) / imgProps.width;
               doc.addImage(logoBase64, "PNG", margin, startY, logoWidth, logoHeight); 
@@ -352,81 +292,60 @@ export default function LaporanPage() {
           console.error("Gagal load logo:", err);
       }
 
-      // --- B. TEKS KOP SURAT (Tengah) - DATA DARI MASTER DATA ---
+      // --- 2. KOP SURAT (Dinamis dari backend models.OPD) ---
       doc.setFont("times", "normal");
       const centerX = pageWidth / 2;
-      // Geser teks sedikit ke kanan agar seimbang dengan logo
-      // Atau biarkan benar-benar tengah halaman (centerX)
       
-      // Baris 1: PEMERINTAH KOTA MADIUN
+      // Baris 1: Pemerintah Kota
       doc.setFontSize(14);
       doc.text("PEMERINTAH KOTA MADIUN", centerX, startY + 6, { align: "center" });
 
-      // Baris 2: NAMA PERANGKAT DAERAH (Dari Master Data)
+      // Baris 2: Nama OPD (Contoh: BADAN PERENCANAAN PEMBANGUNAN DAERAH)
       doc.setFont("times", "bold");
       doc.setFontSize(16);
       
-      // Logika: Jika ada di Master Data pakai itu, jika tidak pakai nama dari Login
-      const namaDinas = masterOpd?.nama_perangkat_daerah 
-        ? masterOpd.nama_perangkat_daerah.toUpperCase() 
-        : (selectedOpd?.nama_opd?.toUpperCase() || "DINAS TERKAIT");
+      // Menggunakan item.opd.nama_opd dari models.go
+      const namaDinas = item.opd?.nama_opd 
+        ? item.opd.nama_opd.toUpperCase() 
+        : "DINAS TERKAIT";
       
-      // Split teks jika terlalu panjang
       const splitNama = doc.splitTextToSize(namaDinas, pageWidth - (margin * 2) - 30);
       doc.text(splitNama, centerX, startY + 13, { align: "center" });
 
-      // Baris 3: ALAMAT KANTOR (Dari Master Data)
-      // Hitung posisi Y berdasarkan panjang judul dinas
+      // Baris 3: Alamat (Menggunakan item.opd.alamat_opd dari models.go)
       const textAfterTitleY = startY + 13 + (splitNama.length * 7); 
-      
       doc.setFont("times", "normal");
       doc.setFontSize(10);
       
-      const alamat = masterOpd?.alamat_kantor || "Alamat belum dilengkapi di Master Data";
+      const alamat = item.opd?.alamat_opd || "Alamat Instansi Terkait";
       doc.text(alamat, centerX, textAfterTitleY, { align: "center" });
 
-      // Baris 4: KONTAK (Telp & Website)
-      const telp = masterOpd?.nomor_telepon ? `Telp. ${masterOpd.nomor_telepon}` : "";
-      const web = masterOpd?.alamat_website || "";
+      // Baris 4: Kontak (Menggunakan telepon & email dari models.go)
+      const telp = item.opd?.telepon ? `Telp. ${item.opd.telepon}` : "Telp. -";
+      const email = item.opd?.email ? `Email: ${item.opd.email}` : "";
+      const singkatan = item.opd?.singkatan ? `(${item.opd.singkatan})` : "";
       
-      // Gabung string kontak
-      let kontakLine = "Kota Madiun - Jawa Timur"; // Default suffix
-      if (telp || web) {
-         kontakLine = "";
-         if (telp) kontakLine += telp;
-         if (web) kontakLine += (kontakLine ? " | " : "") + web;
-      }
-      
+      let kontakLine = `${telp} ${email ? " | " + email : ""} ${singkatan}`;
       doc.text(kontakLine, centerX, textAfterTitleY + 5, { align: "center" });
 
-      // --- C. GARIS PEMISAH (Double Line) ---
+      // --- 3. GARIS PEMISAH KOP ---
       const lineY = textAfterTitleY + 10;
       doc.setLineWidth(0.5);
-      doc.line(margin, lineY, pageWidth - margin, lineY); // Garis tipis
+      doc.line(margin, lineY, pageWidth - margin, lineY);
       doc.setLineWidth(1.5);
-      doc.line(margin, lineY + 1.5, pageWidth - margin, lineY + 1.5); // Garis tebal
+      doc.line(margin, lineY + 1.5, pageWidth - margin, lineY + 1.5);
 
-      // ---------------------------------------------------------
-      // 3. ISI LAPORAN (DATA STANDAR PELAYANAN)
-      // ---------------------------------------------------------
+      // --- 4. ISI STANDAR PELAYANAN ---
       const contentStartY = lineY + 15;
-
-      // Judul Laporan
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("STANDAR PELAYANAN PUBLIK", centerX, contentStartY, { align: "center" });
-      
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text(`(Jenis Layanan: ${item.identifikasi_layanan || "Eksternal"})`, centerX, contentStartY + 5, { align: "center" });
 
-      // Format Rupiah
       const formattedBiaya =
         item.biaya_tarif && item.biaya_tarif !== "Gratis"
           ? `Rp ${Number(item.biaya_tarif.replace(/[^0-9]/g, "")).toLocaleString("id-ID")}`
           : item.biaya_tarif || "Gratis";
 
-      // Tabel
       autoTable(doc, {
         startY: contentStartY + 10,
         head: [["No", "Komponen", "Uraian"]],
@@ -447,32 +366,13 @@ export default function LaporanPage() {
           ["14", "Evaluasi Kinerja", item.evaluasi_kinerja],
         ],
         theme: "grid",
-        headStyles: {
-          fillColor: [255, 255, 255],
-          textColor: 0,
-          fontStyle: "bold",
-          halign: "center",
-          valign: "middle",
-          lineWidth: 0.1,
-          lineColor: [0, 0, 0]
-        },
-        styles: {
-          textColor: 0,
-          fontSize: 10,
-          cellPadding: 3,
-          lineWidth: 0.1,
-          lineColor: [0, 0, 0],
-          valign: "top",
-          fontStyle: "normal"
-        },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 15 },
-          1: { cellWidth: 50 },
-        },
+        headStyles: { fillColor: [255, 255, 255], textColor: 0, fontStyle: "bold", halign: "center", valign: "middle", lineWidth: 0.1, lineColor: [0, 0, 0] },
+        styles: { textColor: 0, fontSize: 10, cellPadding: 3, lineWidth: 0.1, lineColor: [0, 0, 0], valign: "top", fontStyle: "normal" },
+        columnStyles: { 0: { halign: "center", cellWidth: 15 }, 1: { cellWidth: 50 } },
       });
 
       // ---------------------------------------------------------
-      // 4. LAMPIRAN (GAMBAR/ALUR)
+      // 3. LAMPIRAN (GAMBAR/ALUR)
       // ---------------------------------------------------------
       const imagePath = item.gambar_alur_path || item.sistem_mekanisme_prosedur_path;
 
@@ -480,7 +380,6 @@ export default function LaporanPage() {
         doc.addPage();
         let currentY = 20;
 
-        // Kop Kecil di Halaman Lampiran (Opsional, biar rapi)
         doc.setFont("times", "italic");
         doc.setFontSize(9);
         doc.text(`Lampiran - ${namaDinas}`, margin, 15);
@@ -488,30 +387,24 @@ export default function LaporanPage() {
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(12);
-        doc.text("Lampiran: Alur Pelayanan", centerX, currentY + 10, { align: "center" });
+        doc.text("Lampiran Alur Mekanisme", centerX, currentY + 10, { align: "center" });
         currentY += 20;
 
         try {
           let imgUrl = imagePath;
           if (!imgUrl.startsWith("http")) {
-            const baseUrl = apiUrl.replace(/\/api\/?$/, ""); 
-            const fileName = imagePath.split(/[/\\]/).pop(); 
-            imgUrl = `${baseUrl}/uploads/${fileName}`;
+            const cleanPath = imagePath.replace(/^(\.\/|\/)/, "").replace(/^uploads\//, ""); 
+            imgUrl = `${apiUrl}/file/${cleanPath}`;
           }
 
-          const response = await fetch(imgUrl, { 
-            mode: 'cors',
-            headers: { "Bypass-Tunnel-Reminder": "true" } 
-          });
-
-          if (!response.ok) throw new Error("Gagal fetch file");
+          const response = await fetch(imgUrl, { credentials: 'include' });
+          if (!response.ok) throw new Error(`Gagal ambil gambar!`);
+          
           const blob = await response.blob();
-
           if (blob.type.startsWith("image/")) {
             const base64Img = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
               reader.onloadend = () => resolve(reader.result as string);
-              reader.onerror = reject;
               reader.readAsDataURL(blob);
             });
 
@@ -532,16 +425,9 @@ export default function LaporanPage() {
 
             const xPos = (pageWidth - finalW) / 2;
             doc.addImage(base64Img, blob.type.includes("png") ? "PNG" : "JPEG", xPos, currentY, finalW, finalH);
-            
-          } else if (blob.type === "application/pdf") {
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(11);
-            doc.setTextColor(60, 60, 60);
-            doc.text("Lampiran tersedia dalam format PDF.", centerX, currentY + 15, { align: "center" });
-            doc.text("Silakan lihat melalui tombol 'Detail' di aplikasi.", centerX, currentY + 23, { align: "center" });
           }
-        } catch (err) {
-          console.error("Gagal muat lampiran:", err);
+        } catch (imgErr) {
+          console.error("Gagal muat lampiran:", imgErr);
         }
       }
 
@@ -554,7 +440,7 @@ export default function LaporanPage() {
       toast.error("Gagal membuat PDF", { id: toastId });
     }
   };
-
+  
   const statusOptions = [
     { key: null as StatusFilter, label: "Semua Status", count: data.length },
     {
@@ -575,12 +461,6 @@ export default function LaporanPage() {
       label: "Ditolak",
       count: data.filter((item) => item.status_validasi === "Ditolak").length,
     },
-  ];
-
-  const tipeOptions = [
-    { key: null as TipeFilter, label: "Semua Tipe", count: data.length },
-    { key: "Internal" as TipeFilter, label: "Internal", count: data.filter((item) => item.identifikasi_layanan === "Internal").length, },
-    { key: "Eksternal" as TipeFilter, label: "Eksternal", count: data.filter((item) => (item.identifikasi_layanan || "Eksternal") === "Eksternal").length, },
   ];
 
   const columns: Columns<LaporanData>[] = [
@@ -676,38 +556,11 @@ export default function LaporanPage() {
       },
     },
     {
-      fieldId: "identifikasi_layanan",
-      label: "TIPE LAYANAN",
-      // [FIX] Fit content (mentok ke isi)
-      className: "w-[1%] whitespace-nowrap",
-      render: (item) => {
-        const tipe = item.identifikasi_layanan || "Eksternal";
-        const isInternal = tipe === "Internal";
-        
-        return (
-          <div className="flex justify-start w-full">
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border
-              ${isInternal 
-                ? "bg-purple-100 text-purple-700 border-purple-200" 
-                : "bg-blue-100 text-blue-700 border-blue-200"
-              }`}
-            >
-              {isInternal 
-                ? <Building2 className="w-3 h-3 mr-1.5" /> 
-                : <Globe className="w-3 h-3 mr-1.5" />
-              }
-              {tipe}
-            </span>
-          </div>
-        );
-      },
-    },
-    {
       fieldId: "aksi",
       label: "AKSI",
       className: "w-[1%] whitespace-nowrap",
       render: (item) => {
-        // 1. Cek statusnya dulu
+        // [LOGIC BARU] Cek apakah status sudah Disetujui
         const isApproved = item.status_validasi === "Disetujui";
 
         return (
@@ -726,7 +579,7 @@ export default function LaporanPage() {
               Detail
             </Button>
 
-            {/* Tombol Unduh SELALU AKTIF */}
+            {/* Tombol Unduh: Disabled jika belum disetujui */}
             <Button
               variant="outline"
               size="sm"
@@ -751,13 +604,12 @@ export default function LaporanPage() {
     if (!isTableVisible) {
       return "Pilih Tanggal pada menu atas, dan klik tombol Aktifkan untuk melihat laporan.";
     }
-    
-    if (filterStatus || filterTipe) {
-      return "Tidak ada data yang cocok dengan filter yang dipilih.";
+    if (filterStatus && filteredData.length === 0) {
+      return `Tidak ada standar pelayanan dengan status "${filterStatus}" untuk periode ini.`;
     }
 
     return "Tidak ada data standar pelayanan untuk periode ini.";
-  }, [filterStatus, filterTipe, searchQuery, filteredData.length, isTableVisible]);
+  }, [filterStatus, searchQuery, filteredData.length, isTableVisible]);
 
   return (
     <div className="p-2 min-h-screen w-full">
@@ -811,38 +663,6 @@ export default function LaporanPage() {
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-              <DropdownMenu
-              open={isTableVisible ? undefined : false}>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    disabled={!isTableVisible}
-                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-all min-w-[150px] justify-between disabled:cursor-not-allowed disabled:pointer-events-auto disabled:opacity-50"
-                  >
-                    <span className="font-medium">
-                      {filterTipe || "Semua Tipe"}
-                    </span>
-                    <ChevronDown className="w-4 h-4 text-gray-500" />
-                  </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent className="w-56" align="end">
-                  {tipeOptions.map((option) => (
-                    <DropdownMenuItem
-                      key={option.label}
-                      onClick={() => handleTipeChange(option.key)}
-                      className={`flex items-center justify-between py-2 px-3 cursor-pointer transition-colors ${
-                        filterTipe === option.key ? "bg-blue-50 text-blue-700" : "hover:bg-gray-50"
-                      }`}
-                    >
-                      <span className="font-medium">{option.label}</span>
-                      <span className="px-2 py-0.5 text-xs bg-gray-200 text-gray-700 rounded-full font-medium">
-                        {option.count}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
 
               <DropdownMenu
               open={isTableVisible ? undefined : false}

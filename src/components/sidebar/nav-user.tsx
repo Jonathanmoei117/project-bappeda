@@ -9,7 +9,6 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -24,11 +23,12 @@ import {
 import Cookies from "js-cookie"
 
 import { useLayananStore } from "@/types/layananStore";
+import { UserRole } from "@/types/layanan"
 
 type User = {
   nama: string
   jabatan: string
-  role: "pemda" | "opd"
+  role: UserRole
   opd: string 
 }
 
@@ -37,22 +37,34 @@ export function NavUser({ user }: { user: User }) {
   const clearAllSelection = useLayananStore((state) => state.clearAllSelection);
 
   const handleLogout = async () => {
-    try {
-      localStorage.removeItem("layanan-storage"); 
-      clearAllSelection();
+  try {
+    // 1. Bersihkan State Internal & LocalStorage
+    localStorage.removeItem("layanan-storage"); 
+    clearAllSelection();
 
-      // Hubungi backend
-      await fetch("http://localhost:8080/api/logout", {
-        method: "POST",
-        credentials: "include",
-      })
-    } catch (error) {
-      console.error("Gagal menghubungi server logout:", error)
-    } finally {
-      Cookies.remove("user_info")
-      window.location.href = "/login"
+    // 2. Panggil API Backend untuk menghapus HttpOnly Cookies
+    // Ini langkah paling krusial untuk keamanan
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/logout`, {
+      method: "POST",
+      credentials: "include", // Wajib agar browser mengirim & menerima instruksi cookie
+    });
+
+    if (!response.ok) {
+      console.warn("Server gagal membersihkan sesi, tapi pembersihan lokal tetap berlanjut.");
     }
+
+  } catch (error) {
+    console.error("Gagal menghubungi server logout:", error);
+  } finally {
+    // 3. Hapus data pendukung di klien
+    // user_info biasanya hanya berisi nama/nip untuk UI, bukan untuk auth
+    Cookies.remove("user_info", { path: '/' });
+    
+    // 4. Hard Redirect (Lebih aman daripada router.push untuk logout)
+    // Menjamin semua memory state benar-benar bersih
+    window.location.href = "/login";
   }
+}
 
   return (
     <SidebarMenu>
@@ -72,7 +84,7 @@ export function NavUser({ user }: { user: User }) {
                   suppressHydrationWarning
                 >
                   <span className="truncate font-medium text-sm">{user.nama}</span>
-                  <span className="truncate font-normal text-sm text-black">{user.opd}</span>
+                  <span className="truncate font-normal text-sm text-black">{user.role}</span>
                 </div>
               </div>
               
@@ -93,23 +105,20 @@ export function NavUser({ user }: { user: User }) {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{user.nama}</span>
                   <span className="text-muted-foreground truncate text-xs">
+                    {user.opd}
+                  </span>
+                   <span className="text-muted-foreground truncate text-xs">
                     {user.jabatan}
                   </span>
                 </div>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <IconUserCircle />
-                Account
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 focus:bg-red-50 focus:text-red-600">
                 <IconLogout className="mr-2"/>
                 Keluar
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

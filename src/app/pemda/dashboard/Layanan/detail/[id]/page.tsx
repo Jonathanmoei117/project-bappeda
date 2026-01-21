@@ -266,9 +266,15 @@ export default function DetailLayananPage() {
         </div>
       );
 
-    const rawPath = data.sistem_mekanisme_prosedur_path;
-    const fileName = rawPath.split("/").pop() || "";
-    const fileUrl = `${apiUrl}/uploads/${fileName}`;
+    let rawPath = data.sistem_mekanisme_prosedur_path;
+    rawPath = rawPath.replace(/\\/g, "/");
+    const cleanPath = rawPath.startsWith("uploads/")
+      ? rawPath.replace("uploads/", "")
+      : rawPath;
+    const backendBaseUrl = "http://localhost:8080";
+    const fileUrl = `${backendBaseUrl}/uploads/${cleanPath}`;
+
+    const fileName = cleanPath.split("/").pop() || "";
     const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName);
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
 
@@ -280,6 +286,7 @@ export default function DetailLayananPage() {
             alt={fileName}
             width={1200}
             height={800}
+            unoptimized
             className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
           />
         </div>

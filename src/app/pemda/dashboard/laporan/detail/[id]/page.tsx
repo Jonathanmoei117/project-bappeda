@@ -141,75 +141,78 @@ export default function DetailLaporanPage() {
       </div>
     );
 
-  const renderFile = () => {
-    if (!data.sistem_mekanisme_prosedur_path)
-      return (
-        <div className="w-full flex items-center justify-center h-[200px]">
-          <p className="italic text-gray-500 text-center text-lg ">
-            Tidak ada file diunggah.
-          </p>
-        </div>
-      );
-
-    const rawPath = data.sistem_mekanisme_prosedur_path;
-    const fileName = rawPath.split("/").pop() || "";
-    const fileUrl = `${apiUrl}/uploads/${fileName}`;
-    const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName);
-    const isPdf = fileName.toLowerCase().endsWith(".pdf");
-
-    if (isImage)
-      return (
-        <div className="flex justify-center items-center w-full">
-          <Image
-            src={fileUrl}
-            alt={fileName}
-            width={1200}
-            height={800}
-            className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
-          />
-        </div>
-      );
-    if (isPdf)
-      return (
-        <div className="flex justify-center items-center w-full">
-          <object
-            data={fileUrl}
-            type="application/pdf"
-            className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
-          >
-            <p className="p-4 text-lg text-gray-700 text-center">
-              Browser tidak bisa menampilkan PDF.{" "}
-              <a
-                href={fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#007991] font-semibold hover:underline"
-              >
-                Klik untuk unduh file.
-              </a>
-            </p>
-          </object>
-        </div>
-      );
-
-
-    return (
-      <div className="flex justify-center items-center w-full">
-        <a
-          href={fileUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
-        >
-          Unduh File {fileName}
-        </a>
-      </div>
-    );
-  };
-
-
-
-
+ const renderFile = () => {
+     if (!data.sistem_mekanisme_prosedur_path)
+       return (
+         <div className="w-full flex items-center justify-center h-[200px]">
+           <p className="italic text-gray-500 text-center text-lg ">
+             Tidak ada file diunggah.
+           </p>
+         </div>
+       );
+ 
+     let rawPath = data.sistem_mekanisme_prosedur_path;
+     rawPath = rawPath.replace(/\\/g, "/");
+     const cleanPath = rawPath.startsWith("uploads/")
+       ? rawPath.replace("uploads/", "")
+       : rawPath;
+     const backendBaseUrl = "http://localhost:8080";
+     const fileUrl = `${backendBaseUrl}/uploads/${cleanPath}`;
+ 
+     const fileName = cleanPath.split("/").pop() || "";
+     const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName);
+     const isPdf = fileName.toLowerCase().endsWith(".pdf");
+ 
+     if (isImage)
+       return (
+         <div className="flex justify-center items-center w-full">
+           <Image
+             src={fileUrl}
+             alt={fileName}
+             width={1200}
+             height={800}
+             unoptimized
+             className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
+           />
+         </div>
+       );
+ 
+     if (isPdf)
+       return (
+         <div className="flex justify-center items-center w-full">
+           <object
+             data={fileUrl}
+             type="application/pdf"
+             className="w-[90vw] h-[90vh] border rounded-xl shadow-xl"
+           >
+             <p className="p-4 text-lg text-gray-700 text-center">
+               Browser tidak bisa menampilkan PDF.{" "}
+               <a
+                 href={fileUrl}
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 className="text-[#007991] font-semibold hover:underline"
+               >
+                 Klik untuk unduh file.
+               </a>
+             </p>
+           </object>
+         </div>
+       );
+ 
+     return (
+       <div className="flex justify-center items-center w-full">
+         <a
+           href={fileUrl}
+           target="_blank"
+           rel="noopener noreferrer"
+           className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
+         >
+           Unduh File {fileName}
+         </a>
+       </div>
+     );
+   };
 
 
   return (

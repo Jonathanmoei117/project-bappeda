@@ -1,10 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   ClipboardCheck,
   BarChart3,
-  House,
   BookOpenText,
   Database,
   Building2,
@@ -13,188 +12,191 @@ import {
   ArrowRightLeft,
   Users,
   FilePlus2,
-  Server,
   History,
-} from "lucide-react"
+  HomeIcon,
+  Building,
+} from "lucide-react";
 
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
-} from "@/app/ui/sidebar"
-
-import { NavMain } from "@/components/sidebar/nav-main"
-import { NavUser } from "@/components/sidebar/nav-user"
-import { Navdashboard } from "./nav-dashboard"
-import { Navopd } from "@/components/sidebar/nav-opd"
-import { NavData } from "./nav-data"
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarFooter,
+} from "@/app/ui/sidebar";
+import { NavDashboard } from "@/components/sidebar/nav-dashboard";
+import { NavData } from "@/components/sidebar/nav-data";
+import { NavMain } from "@/components/sidebar/nav-main";
+import { NavUser } from "@/components/sidebar/nav-user";
+import { UserRole } from "@/types/layanan";
 
 type User = {
-  nama: string
-  jabatan: string
-  role: "pemda" | "opd"
-  opd: string
-}
+  nama: string;
+  jabatan: string;
+  role: UserRole;
+  opd: string;
+};
 
 export function AppSidebar({
   user,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { user: User }) {
-  
-  // --- Dashboard Link ---
-  const dashboardHref = user?.role === "pemda" ? "/pemda/dashboard" : "/opd/dashboard"
-  
-  const dashboardNav = [
-    {
-      title: "Dashboard",
-      href: dashboardHref,
-      icon: House,
-    },
-  ]
+}: { user: User } & React.ComponentProps<typeof Sidebar>) {
+  const role = user?.role;
 
-  // --- Data Master (Khusus Pemda) ---
+  // 1. Link Dashboard Utama
+  const dashboardHref = role?.includes("pemda")
+    ? "/pemda/dashboard"
+    : "/opd/dashboard";
+
+  // 2. Seksi Data Master (Hanya untuk Superadmin Pemda)
   const navDataItems = React.useMemo(() => {
-    if (user?.role === "pemda") {
+    if (role === "superadminpemda") {
       return [
         {
-          title: "Data",
-          href: "#",
+          title: "Data Master",
+          url: "#",
           icon: Database,
+          isActive: true,
           items: [
-            { title: "Data Opd", href: "/pemda/dashboard/opd", icon: Building2 },
+            { title: "Data OPD", url: "/pemda/dashboard/opd", icon: Building },
           ],
         },
-      ]
+      ];
     }
-    return []
-  }, [user]) 
+    return [];
+  }, [role]);
 
-  // --- Menu Utama (Khusus Pemda) ---
+  // 3. Seksi Menu Utama (NavMain) - Berdasarkan Role
   const navItems = React.useMemo(() => {
-    if (user?.role === "pemda") {
+    // --- LOGIKA PEMDA ---
+    if (role?.includes("pemda")) {
       return [
         {
           title: "Pelayanan OPD",
-          href: "#",
+          url: "#",
           icon: ClipboardCheck,
           items: [
-            { title: "Validasi Standar Pelayanan", href: "/pemda/dashboard/Layanan", icon: ClipboardList },
-            { title: "Laporan Standar Pelayanan", href: "/pemda/dashboard/laporan", icon: BarChart3 },
-          ],
-        },
-      ]
-    }
-    return []
-  }, [user])
-
-  // ========================================================
-  // 🔥 MENU OPD🔥
-  // ========================================================
-  const opdNavItems = React.useMemo(() => {
-    if (user?.role === "opd") {
-      return [
-        // MENU DATA MASTER
-        {
-          groupLabel: "Data Master",
-          title: "Data Master",
-          icon: Database,
-          items: [
+            ...(role === "superadminpemda"
+              ? [
+                  {
+                    title: "Validasi Standar Pelayanan",
+                    url: "/pemda/dashboard/Layanan",
+                    icon: ClipboardList,
+                  },
+                ]
+              : []),
             {
-              title: "Master Data",
-              href: "/opd/dashboard/master-data", 
-              icon: Server, 
+              title: "Laporan Standar Pelayanan",
+              url: "/pemda/dashboard/laporan",
+              icon: BarChart3,
             },
           ],
         },
-        // 1. STANDAR PELAYANAN (Urusan OPD ke Pemda)
+      ];
+    }
+
+    // --- LOGIKA OPD ---
+    if (role?.includes("opd")) {
+      return [
+
+        // Group: Standar Pelayanan
         {
-          groupLabel: "Standar Pelayanan Publik",
           title: "Standar Pelayanan",
+          url: "#",
           icon: BookOpenText,
           items: [
+            ...(role === "superadminopd"
+              ? [
+                  {
+                    title: "Pengajuan Standar",
+                    url: "/opd/dashboard/layanan",
+                    icon: FilePlus2,
+                  },
+                ]
+              : []),
             {
-              title: "Pengajuan Standar", // Form Input Standar
-              href: "/opd/dashboard/layanan",
-              icon: FilePlus2,
-            },
-            {
-              title: "Laporan Pengajuan", // Tabel Standar
-              href: "/opd/dashboard/laporan",
+              title: "Laporan Pengajuan",
+              url: "/opd/dashboard/laporan",
               icon: ClipboardList,
             },
           ],
         },
-        // 2. LAYANAN INSTANSI (Urusan OPD ke OPD Lain)
+        // Group: Layanan Instansi
         {
-          groupLabel: "Layanan Antar Instansi",
           title: "Layanan Instansi",
+          url: "#",
           icon: Building2,
           items: [
             {
               title: "Form Pengajuan",
-              href: "/opd/dashboard/form-pengajuan",
+              url: "/opd/dashboard/form-pengajuan",
               icon: FilePlus2,
             },
             {
-              title: "Daftar Pengajuan", 
-              href: "/opd/dashboard/pengajuan-internal",
+              title: "Daftar Pengajuan",
+              url: "/opd/dashboard/pengajuan-internal",
               icon: ArrowRightLeft,
             },
             {
               title: "Riwayat Validasi",
-              href: "/opd/dashboard/riwayat-validasi",
+              url: "/opd/dashboard/riwayat-validasi",
               icon: History,
             },
           ],
         },
-
-        // 3. LAYANAN PUBLIK (Urusan OPD ke Warga)
+        // Group: Layanan Masyarakat
         {
-          groupLabel: "Layanan Masyarakat",
           title: "Layanan Publik",
+          url: "#",
           icon: Users,
           items: [
             {
-              title: "Verifikasi Permohonan", // Tabel dari Warga
-              href: "/opd/dashboard/verifikasi-permohonan",
+              title: "Verifikasi Permohonan",
+              url: "/opd/dashboard/verifikasi-permohonan",
               icon: Globe2,
             },
             {
-              title: "Laporan Pelayanan", // Tabel dari Warga
-              href: "/opd/dashboard/laporan-pelayanan",
+              title: "Laporan Pelayanan",
+              url: "/opd/dashboard/laporan-pelayanan",
               icon: ClipboardList,
             },
           ],
         },
       ];
     }
-    return []
-  }, [user]);
 
-  // Pengecekan Null
-  if (!user) return null
+    return [];
+  }, [role]);
 
   return (
-    <Sidebar collapsible="icon" className="peer" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <NavUser user={user} />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            {/* NavUser diletakkan di Header atau Footer sesuai desain */}
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
+
       <SidebarContent>
-        <Navdashboard items={dashboardNav} />
-        
-        {/* Render Menu Sesuai Role */}
-        {user.role === "pemda" ? (
-          <>
-            <NavData items={navDataItems} />
-            <NavMain items={navItems} />
-          </>
-        ) : (
-          // Render Menu OPD Lengkap
-          <Navopd items={opdNavItems} />
-        )}
+        {/* Seksi Dashboard */}
+        <NavDashboard
+          items={[{ title: "Dashboard", url: dashboardHref, icon: HomeIcon }]}
+        />
+
+        {/* Seksi Data Master Pemda */}
+        {navDataItems.length > 0 && <NavData items={navDataItems} />}
+
+        {/* Seksi Menu Utama (OPD/Pemda) */}
+        <NavMain items={navItems} />
       </SidebarContent>
-      <SidebarFooter />
+
+      <SidebarFooter>
+        <NavUser user={user} />
+      </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
-  )
+  );
 }

@@ -38,7 +38,6 @@ import { AlertQuestion, AlertNotification } from "@/app/ui/Alert";
 interface FormPemohon {
   id: number;
   nama_lengkap: string;
-  nik: string;
   alamat: string;
   nomor_hp: string;
   email: string;
@@ -151,34 +150,52 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
   };
 
   const renderFileContent = () => {
-    if (!data?.dokumen) return <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">Tidak ada dokumen.</p>;
-    const BASE_URL = "http://localhost:8080";
-    const rawPath = data.dokumen;
-    
-    const fileUrl = rawPath.startsWith("http") 
-        ? rawPath 
-        : (rawPath.replace(/^\\+|\\+$/g, '').replace(/^\/+|\/+$/g, '').startsWith("uploads") 
-            ? `${BASE_URL}/${rawPath}` 
-            : `${BASE_URL}/uploads/${rawPath}`);
-    const fileName = fileUrl.split("/").pop() || "dokumen";
+    if (!data?.dokumen) return <p className="italic text-gray-500 text-center mt-4">Tidak ada dokumen.</p>;
+
+    // Backend sudah mengirim nama file bersih (karena pakai saveSecureFile)
+    // Jadi langsung saja tempel ke URL API
+    const fileUrl = `${apiUrl}/file/${data.dokumen}`;
+    const fileName = data.dokumen; // Nama file asli (UUID)
+
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
 
-    if (isImage) return (
-        <div className="flex justify-center w-full col-span-2">
-            <div className="relative w-full h-[50vh] md:h-[80vh]">
-                <Image 
-                  src={fileUrl} 
-                  alt={fileName} 
-                  fill 
-                  className="object-contain rounded-2xl shadow-2xl border" 
-                  unoptimized 
-                />
-            </div>
+    if (isImage) {
+      return (
+        <div className="flex justify-center w-full mt-4">
+          <div className="relative w-full h-[60vh]">
+            <Image 
+              src={fileUrl} 
+              alt="Dokumen" 
+              fill 
+              className="object-contain rounded-lg border bg-gray-50" 
+              unoptimized 
+            />
+          </div>
         </div>
+      );
+    }
+
+    if (isPdf) {
+      return (
+        <div className="flex justify-center w-full mt-4">
+          <object data={fileUrl} type="application/pdf" className="w-full h-[80vh] rounded-lg border bg-gray-50">
+            <div className="flex flex-col items-center justify-center h-full space-y-3">
+               <p>Browser tidak mendukung preview PDF.</p>
+               <a href={fileUrl} target="_blank" className="text-blue-600 font-bold underline">Download PDF</a>
+            </div>
+          </object>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex justify-center mt-6">
+        <a href={fileUrl} target="_blank" className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 flex items-center gap-2">
+          <Download className="w-5 h-5" /> Download Dokumen
+        </a>
+      </div>
     );
-    if (isPdf) return <div className="flex justify-center w-full col-span-2"><object data={fileUrl} type="application/pdf" className="w-full h-[80vh] rounded-2xl shadow-2xl border"><p className="p-4 text-center">Browser tidak support PDF. <a href={fileUrl} target="_blank" className="text-blue-600 hover:underline">Download di sini</a>.</p></object></div>;
-    return <div className="flex justify-center w-full col-span-2"><a href={fileUrl} target="_blank" className="px-8 py-5 text-xl text-white bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl flex gap-3"><Download /> Unduh {fileName}</a></div>;
   };
 
   // [UPDATED] Menggunakan Loading style sesuai permintaan
@@ -243,7 +260,6 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
         <div className="space-y-6">
           <AccordionSection title="Identitas Pemohon" icon={<User />} defaultOpen>
             <DetailItem label="Nama Lengkap" value={data.nama_lengkap} />
-            <DetailItem label="NIK" value={data.nik} />
             <DetailItem label="Alamat" value={data.alamat} fullWidth />
             <DetailItem label="Nomor HP" value={data.nomor_hp} />
             <DetailItem label="Email" value={data.email} />

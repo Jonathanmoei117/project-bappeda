@@ -19,7 +19,6 @@ import {
   House,
   FileInput,
   AlertCircle,
-  Send,
   History,
 } from "lucide-react";
 import { FormPengajuan } from "@/types/layanan"; 
@@ -40,6 +39,10 @@ interface DetailPengajuan extends FormPengajuan {
   tanggal_validasi?: string;
   catatan?: string;
   keterangan_validasi?: string;
+  
+  // Memastikan properti ini terbaca
+  periode_mulai: string | null; 
+  periode_selesai: string | null;
 }
 
 // =======================================================
@@ -132,7 +135,6 @@ const formatDate = (dateString?: string | null): string => {
   }
 };
 
-// 2. Helper: Format HANYA Tanggal (Wajib ada untuk Periode Mulai & Selesai)
 const formatDateSimple = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
@@ -153,8 +155,6 @@ const getStatusColor = (status: string | null) => {
       return "bg-gradient-to-r from-[#1f4037] to-[#61E786] text-white border-none";
     case "Ditolak":
       return "bg-gradient-to-r from-[#dd1818] to-[#333333] text-white border-none";
-    case "Baru":
-      return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
     default: 
       return "bg-gradient-to-r from-[#fdbb2b] to-[#22c1c3] text-white border-none";
   }
@@ -174,7 +174,6 @@ export default function DetailRiwayatPage({
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-  const baseBackendUrl = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "") || "http://localhost:8080";
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
@@ -186,18 +185,10 @@ export default function DetailRiwayatPage({
       }
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const response = await axios.get<DetailPengajuan>( 
           `${apiUrl}/pengajuan/${id}`, 
           { withCredentials: true }
         );
-
-        // 🔥 TAMBAHKAN DEBUGGING INI 🔥
-        console.log("=== DEBUG DATA API ===");
-        console.log("Status:", response.data.status_proses);
-        console.log("Updated At:", response.data.updated_at); 
-        console.log("Full Data:", response.data);
-        // ==============================
 
         setData(response.data);
 
@@ -211,7 +202,7 @@ export default function DetailRiwayatPage({
     return () => clearTimeout(timer);
   }, [id, apiUrl]);
 
-  // --- RENDER FILE SEBAGAI PREVIEW ---
+  // --- RENDER FILE PREVIEW [VERSI BARU - KE API AMAN] ---
   const renderFileContent = () => {
     if (!data?.dokumen_pengajuan_path) 
       return (
@@ -227,8 +218,10 @@ export default function DetailRiwayatPage({
     if (rawPath.startsWith("http")) {
         fileUrl = rawPath;
     } else {
+        // [UPDATE] Arahkan ke /api/file/ bukan /uploads/
         const cleanPath = rawPath.replace(/^(\.\/|\/)/, "").replace(/^uploads\//, "");
-        fileUrl = `${baseBackendUrl}/uploads/${cleanPath}`;
+        // Gunakan apiUrl (http://localhost:8080/api) + /file/ + namafile
+        fileUrl = `${apiUrl}/file/${cleanPath}`;
     }
 
     const fileName = fileUrl.split("/").pop() || "dokumen";
@@ -290,7 +283,6 @@ export default function DetailRiwayatPage({
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
 
-      {/* Breadcrumb */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -336,13 +328,8 @@ export default function DetailRiwayatPage({
           </p>
         </div>
 
-        {/* === LAYOUT GRID UTAMA (Sama Persis) === */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* --- KOLOM KIRI (Status & Tanggal) --- */}
           <div className="space-y-4">
-            
-            {/* 1. KARTU STATUS */}
             <div
               className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-md min-h-[160px] ${getStatusColor(
                 data.status_proses
@@ -365,10 +352,7 @@ export default function DetailRiwayatPage({
               </div>
             </div>
 
-            {/* 2. KARTU TANGGAL GABUNGAN */}
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
-              
-              {/* Baris 1: Tanggal Dibuat */}
               <div className="flex justify-between items-center border-b border-gray-200 pb-2">
                 <span className="text-sm text-gray-500">Tanggal Dibuat</span>
                 <span className="font-medium text-gray-800">
@@ -376,30 +360,28 @@ export default function DetailRiwayatPage({
                 </span>
               </div>
               
-              {/* Baris 2: Tanggal Validasi */}
-              {/* Kita cek: Apakah ada tanggal_validasi? ATAU apakah ada updated_at? */}
-              {(data.tanggal_validasi || data.updated_at) && (
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-500">Tanggal Validasi</span>
-                  <span className="font-medium text-gray-800">
-                    {/* Prioritas: Ambil tanggal_validasi dulu, kalau kosong baru ambil updated_at */}
-                    {formatDate(data.tanggal_validasi || data.updated_at)}
-                  </span>
-                </div>
-              )}              
+              {/* [PERBAIKAN] Logika Tanggal Validasi */}
+              {/* Selalu render kolom ini, tapi isinya kondisional */}
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-500">Tanggal Validasi</span>
+                <span className="font-medium text-gray-800">
+                  {/* Jika status SUDAH Final (Selesai/Ditolak), tampilkan tanggal. Jika belum, tampilkan strip (-) */}
+                  {(data.status_proses === "Selesai" || data.status_proses === "Ditolak") 
+                    ? formatDate(data.tanggal_validasi || data.updated_at)
+                    : "-"
+                  }
+                </span>
+              </div>             
             </div>
           </div>
 
-          {/* --- KOLOM KANAN (KETERANGAN) --- */}
           <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm flex flex-col">
             <label className="flex items-center gap-2 text-sm font-bold text-gray-600 mb-3 uppercase tracking-wider">
               <FileText className="w-4 h-4" />
               Keterangan / Catatan
             </label>
             <div className="bg-gray-50 rounded-xl p-5 flex-1 text-gray-700 whitespace-pre-line leading-relaxed font-medium border border-gray-100 flex items-start">
-               {/* @ts-ignore */}
                {data.catatan || data.keterangan_validasi ? (
-                 /* @ts-ignore */
                  <span>{data.catatan || data.keterangan_validasi}</span>
                ) : (
                  <span className="italic text-gray-400 font-normal mt-1">
@@ -410,22 +392,16 @@ export default function DetailRiwayatPage({
           </div>
         </div>
 
-        {/* --- DETAIL ACCORDION --- */}
         <div className="space-y-6">
-          
-          {/* GRUP 1: IDENTITAS & WAKTU */}
           <AccordionSection title="Identitas Pengirim & Waktu" icon={<User />} defaultOpen>
              <DetailItem label="1. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
              <DetailItem label="2. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
              <DetailItem label="3. Nama Lengkap" value={data.nama_pemohon_lengkap} />
              <DetailItem label="4. Instansi / OPD" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
-             
-             {/* Info Tambahan */}
              {data.nomor_hp_pemohon && <DetailItem label="Nomor HP" value={data.nomor_hp_pemohon} />}
              {data.email_pemohon && <DetailItem label="Email" value={data.email_pemohon} />}
           </AccordionSection>
 
-          {/* GRUP 2: DETAIL LAYANAN */}
           <AccordionSection title="Detail Layanan" icon={<FileText />}>
             <DetailItem 
                label="5. Layanan OPD Tujuan" 
@@ -436,13 +412,11 @@ export default function DetailRiwayatPage({
             <DetailItem label="7. Deskripsi / Keperluan" value={data.deskripsi_singkat} fullWidth />
           </AccordionSection>
 
-          {/* GRUP 3: BERKAS */}
           <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
              {renderFileContent()}
           </AccordionSection>
         </div>
 
-        {/* Footer: HANYA Tombol Kembali */}
         <div className="flex justify-start items-center pt-8 border-t border-gray-100">
           <Button
             onClick={() => router.back()}
