@@ -25,6 +25,7 @@ export default function LayananPage() {
   const [itemsPerPage] = useState(5);
   const router = useRouter();
 
+
   // Filter data berdasarkan search query
   const filteredLayananData = layananData.filter(layanan =>
     layanan.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -99,7 +100,7 @@ export default function LayananPage() {
   useEffect(() => {
     async function fetchLayananData() {
       const idOpd = selectedOpd?.id_opd;
-      const year = selectedDate?.from ? new Date(selectedDate.from).getFullYear() : null;
+      const year = selectedDate ? new Date(selectedDate).getFullYear() : null;
 
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);

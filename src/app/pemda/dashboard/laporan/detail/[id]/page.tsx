@@ -141,164 +141,197 @@ export default function DetailLaporanPage() {
       </div>
     );
 
- const renderFile = () => {
-     if (!data.sistem_mekanisme_prosedur_path)
-       return (
-         <div className="w-full flex items-center justify-center h-[200px]">
-           <p className="italic text-gray-500 text-center text-lg ">
-             Tidak ada file diunggah.
-           </p>
-         </div>
-       );
- 
-     let rawPath = data.sistem_mekanisme_prosedur_path;
-     rawPath = rawPath.replace(/\\/g, "/");
-     const cleanPath = rawPath.startsWith("uploads/")
-       ? rawPath.replace("uploads/", "")
-       : rawPath;
-     const backendBaseUrl = "http://localhost:8080";
-     const fileUrl = `${backendBaseUrl}/uploads/${cleanPath}`;
- 
-     const fileName = cleanPath.split("/").pop() || "";
-     const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName);
-     const isPdf = fileName.toLowerCase().endsWith(".pdf");
- 
-     if (isImage)
-       return (
-         <div className="flex justify-center items-center w-full">
-           <Image
-             src={fileUrl}
-             alt={fileName}
-             width={1200}
-             height={800}
-             unoptimized
-             className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
-           />
-         </div>
-       );
- 
-     if (isPdf)
-       return (
-         <div className="flex justify-center items-center w-full">
-           <object
-             data={fileUrl}
-             type="application/pdf"
-             className="w-[90vw] h-[90vh] border rounded-xl shadow-xl"
-           >
-             <p className="p-4 text-lg text-gray-700 text-center">
-               Browser tidak bisa menampilkan PDF.{" "}
-               <a
-                 href={fileUrl}
-                 target="_blank"
-                 rel="noopener noreferrer"
-                 className="text-[#007991] font-semibold hover:underline"
-               >
-                 Klik untuk unduh file.
-               </a>
-             </p>
-           </object>
-         </div>
-       );
- 
-     return (
-       <div className="flex justify-center items-center w-full">
-         <a
-           href={fileUrl}
-           target="_blank"
-           rel="noopener noreferrer"
-           className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
-         >
-           Unduh File {fileName}
-         </a>
-       </div>
-     );
-   };
+  const renderFile = () => {
+    if (!data.sistem_mekanisme_prosedur_path)
+      return (
+        <div className="w-full flex items-center justify-center h-[200px]">
+          <p className="italic text-gray-500 text-center text-lg ">
+            Tidak ada file diunggah.
+          </p>
+        </div>
+      );
+
+    let rawPath = data.sistem_mekanisme_prosedur_path;
+    rawPath = rawPath.replace(/\\/g, "/");
+    const cleanPath = rawPath.startsWith("uploads/")
+      ? rawPath.replace("uploads/", "")
+      : rawPath;
+    const backendBaseUrl = "http://localhost:8080";
+    const fileUrl = `${backendBaseUrl}/uploads/${cleanPath}`;
+
+    const fileName = cleanPath.split("/").pop() || "";
+    const isImage = /\.(jpe?g|png|gif|webp|svg)$/i.test(fileName);
+    const isPdf = fileName.toLowerCase().endsWith(".pdf");
+
+    if (isImage)
+      return (
+        <div className="flex justify-center items-center w-full">
+          <Image
+            src={fileUrl}
+            alt={fileName}
+            width={1200}
+            height={800}
+            unoptimized
+            className="w-screen h-auto max-h-screen object-contain rounded-2xl shadow-2xl border border-gray-200"
+          />
+        </div>
+      );
+
+    if (isPdf)
+      return (
+        <div className="flex justify-center items-center w-full">
+          <object
+            data={fileUrl}
+            type="application/pdf"
+            className="w-[90vw] h-[90vh] border rounded-xl shadow-xl"
+          >
+            <p className="p-4 text-lg text-gray-700 text-center">
+              Browser tidak bisa menampilkan PDF.{" "}
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#007991] font-semibold hover:underline"
+              >
+                Klik untuk unduh file.
+              </a>
+            </p>
+          </object>
+        </div>
+      );
+
+    return (
+      <div className="flex justify-center items-center w-full">
+        <a
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-3 px-8 py-5 text-xl text-white font-semibold bg-gradient-to-r from-[#007991] to-[#56CCF2] rounded-2xl shadow-xl hover:scale-105 transition-transform duration-300"
+        >
+          Unduh File {fileName}
+        </a>
+      </div>
+    );
+  };
 
 
   return (
-    <div className="p-2">
-      <div className="mb-12 -mt-2">
+    <div className="p-2 min-h-screen w-full">
+      {/* --- BREADCRUMB --- */}
+      <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink
                 href="/pemda/dashboard"
-                className="flex items-center gap-2 text-gray-700 hover:text-black transition-colors duration-200"
+                className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
               >
-                <House className="w-6 h-6 text-gray-600 hover:text-black transition-colors duration-200" />
+                <House className="w-5 h-5" /> Dashboard
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <button
                 onClick={handleNavigateToLayanan}
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
-                Laporan
+                Layanan
               </button>
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
-              <BreadcrumbPage className="text-gray-500">
-                DetailLayanan
+              <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
+                Detail Laporan
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
 
+      {/* --- MAIN CONTENT CARD --- */}
       <motion.div
-        className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8"
+        className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", duration: 0.6 }}
       >
-        {/* Judul Tengah */}
-        <div className="text-center space-y-2">
-          <h1 className="text-4xl font-bold text-[#004e5d]">
+        {/* HEADER JUDUL */}
+        <div className="text-center space-y-3 pb-6 border-b border-gray-100">
+          <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight capitalize">
             {data.nama_standar}
           </h1>
-          <p className="text-base text-gray-600">Detail Laporan Pelayanan</p>
+          <p className="text-lg text-gray-500">
+            Detail Laporan Pelayanan Publik
+          </p>
         </div>
 
-        {/* Status Validasi */}
-        <div className="space-y-3">
-          {/* Bar Status */}
-          <div
-            className={`p-4 rounded-lg flex items-center gap-4 border shadow-sm ${getStatusColor(
-              data.status_validasi
-            )}`}
-          >
-            {data.status_validasi === "Disetujui" ? (
-              <CheckCircle className="w-7 h-7" />
-            ) : data.status_validasi === "Ditolak" ? (
-              <XCircle className="w-7 h-7" />
-            ) : (
-              <Clock className="w-7 h-7" />
-            )}
-            <h3 className="font-semibold text-lg">
-              {data.status_validasi || "Menunggu Validasi"}
-            </h3>
+        {/* --- GRID INFORMASI (Status & Keterangan) --- */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          {/* KOLOM KIRI: STATUS & TANGGAL */}
+          <div className="lg:col-span-1 space-y-4">
+            {/* Kartu Status */}
+            <div
+              className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-lg ${getStatusColor(
+                data.status_validasi
+              )}`}
+            >
+              {data.status_validasi === "Disetujui" ? (
+                <CheckCircle className="w-10 h-10" />
+              ) : data.status_validasi === "Ditolak" ? (
+                <XCircle className="w-10 h-10" />
+              ) : (
+                <Clock className="w-10 h-10" />
+              )}
+              <div>
+                <p className="text-xs uppercase tracking-widest opacity-90 mb-1">
+                  Status Validasi
+                </p>
+                <h3 className="font-bold text-xl">
+                  {data.status_validasi || "Menunggu Validasi"}
+                </h3>
+              </div>
+            </div>
+
+            {/* Info Tanggal */}
+            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
+              <div className="flex justify-between items-center border-b border-gray-200 pb-2">
+                <span className="text-sm text-gray-500">Tanggal Dibuat</span>
+                <span className="font-medium text-gray-800">
+                  {/* Menampilkan tanggal jika ada, jika tidak strip */}
+                  {data.created_at ? new Date(data.created_at).toLocaleDateString("id-ID") : "-"}
+                </span>
+              </div>
+              {data.tanggal_validasi && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-500">Tanggal Validasi</span>
+                  <span className="font-medium text-gray-800">
+                    {new Date(data.tanggal_validasi).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Keterangan Validasi (terpisah) */}
-          <div className="border border-gray-200 rounded-lg bg-gray-50 p-4">
-            <label className="block text-sm font-medium text-gray-600 mb-1">
+          {/* KOLOM KANAN: KETERANGAN VALIDATOR */}
+          <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+            <label className="flex items-center gap-2 text-sm font-bold text-gray-600 mb-3 uppercase tracking-wider">
+              <FileText className="w-4 h-4" />
               Keterangan Validasi
             </label>
-            <p className="text-gray-800 text-base whitespace-pre-wrap break-words">
-              {data.keterangan_validasi || "Belum ada keterangan validasi."}
-            </p>
+            <div className="bg-gray-50 rounded-xl p-5 min-h-[120px] text-gray-700 whitespace-pre-line leading-relaxed">
+              {data.keterangan_validasi || (
+                <span className="italic text-gray-400">
+                  Belum ada keterangan validasi.
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Accordion Sections */}
-        <div className="space-y-5">
-          <AccordionSection
-            title="Dasar & Proses Layanan"
-            icon={<FileText />}
-            defaultOpen
-          >
+        {/* --- ACCORDION SECTIONS --- */}
+        <div className="space-y-6">
+          <AccordionSection title="Dasar & Persyaratan" icon={<FileText />} defaultOpen>
             <DetailItem number={1} label="Nama Standar" value={data.nama_standar} />
             <DetailItem number={2} label="Dasar Hukum" value={data.dasar_hukum} />
             <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
@@ -321,31 +354,25 @@ export default function DetailLaporanPage() {
             <DetailItem number={14} label="Saran dan Masukan" value={data.saran_dan_masukan} />
           </AccordionSection>
 
-          <AccordionSection
-            title="Sistem, Mekanisme, dan Prosedur"
-            icon={<BarChart2 />}
-            defaultOpen
-          >
-            <div className="w-full flex justify-center ml-50">
-              <div className="w-[1440px] h-[400px] flex flex-col items-center justify-center gap-6 bg-white rounded-lg shadow-sm">
-                <h3 className="font-semibold text-lg text-gray-700 text-center">
-                  15. File Mekanisme
-                </h3>
-                {renderFile()}
-              </div>
+          <AccordionSection title="Sistem, Mekanisme & Prosedur" icon={<BarChart2 />}>
+            <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
+              <h3 className="font-semibold text-lg text-gray-700 text-center">File Mekanisme / Alur</h3>
+              {/* Pastikan menggunakan fungsi render yang tersedia (renderFile atau renderFileContent) */}
+              {typeof renderFile === 'function' ? renderFile() : null}
             </div>
           </AccordionSection>
         </div>
 
-        {/* Tombol kembali */}
-        <div className="flex justify-end pt-6">
+        {/* --- FOOTER BUTTON (Hanya Kembali) --- */}
+        <div className="flex justify-end pt-8 border-t border-gray-100">
           <Button
             onClick={() => router.back()}
-            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-4 py-2 rounded-lg shadow-md hover:from-blue-600 hover:to-blue-800 flex items-center gap-2"
+            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-blue-600 hover:to-blue-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
           >
-            <ArrowLeft className="w-4 h-4" /> Kembali
+            <ArrowLeft className="w-5 h-5" /> Kembali
           </Button>
         </div>
+
       </motion.div>
     </div>
   );

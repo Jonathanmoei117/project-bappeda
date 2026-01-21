@@ -90,7 +90,7 @@ export default function LaporanPage() {
   useEffect(() => {
     async function fetchLayananData() {
       const idOpd = selectedOpd?.id_opd;
-      const year = selectedDate?.from ? new Date(selectedDate.from).getFullYear() : null;
+      const year = selectedDate ? new Date(selectedDate).getFullYear() : null;
 
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);

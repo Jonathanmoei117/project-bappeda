@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { DateRange } from "react-day-picker"; // [PENTING] Import DateRange
 import { OPD, JenisPelayanan } from './layanan';
 
 interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
-  selectedDate: DateRange | undefined; // [UBAH] Tipe data jadi DateRange
+  selectedDate: Date | undefined; // [UBAH] Menggunakan Date, bukan DateRange
   selectedYear: number | null;
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
@@ -18,7 +17,7 @@ interface LayananState {
 
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
-  setSelectedDate: (date: DateRange | undefined) => void; // [UBAH] Parameter jadi DateRange
+  setSelectedDate: (date: Date | undefined) => void; // [UBAH] Action menerima Date
   setSelectedYear: (year: number | null) => void;
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
@@ -38,7 +37,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedDate: undefined, // [UBAH] Default: jika logout, tanggal akan ke reset
+      selectedDate: new Date(), // [UBAH] Default hari ini
       selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
@@ -57,12 +56,12 @@ export const useLayananStore = create<LayananState>()(
           filteredJenisLayanan: [],
         }),
 
-        setSelectedYear: (year) =>
+      setSelectedYear: (year) =>
         set({
           selectedYear: year,
         }),
         
-      // [UBAH] Action Set Date Range
+      // [UBAH] Action Set Date sesuai tipe Date
       setSelectedDate: (date) =>
         set({
           selectedDate: date,
@@ -97,7 +96,7 @@ export const useLayananStore = create<LayananState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         selectedOpd: state.selectedOpd,
-        // selectedDate: state.selectedDate, <--- SAYA COMMENT/HAPUS AGAR RESET SAAT REFRESH
+        selectedDate: state.selectedDate, // [UBAH] Simpan date agar tidak hilang saat refresh
       }),
     }
   )
