@@ -80,7 +80,7 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
             side="right"
             align="start"
             sideOffset={12}
-            className="w-fit min-w-[220px] bg-[#001F33]/95 backdrop-blur-md border-white/10 text-white p-3 shadow-2xl rounded-xl overflow-visible"
+            className="w-fit min-w-[220px] bg-[#001F33]/80 backdrop-blur-xl border-white/20 text-white p-3 shadow-2xl rounded-xl overflow-visible"
           >
             {/* JUDUL MENU UTAMA */}
             {/* [UBAH] pl-2 jadi pl-0 (atau hapus class pl) agar teks mundur ke kiri */}
@@ -159,8 +159,8 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
           <SidebarMenuButton
             className={`flex w-full items-center justify-between rounded-md transition-all duration-300 p-2 z-10 relative
             ${isChildActive 
-                ? "bg-white text-black font-semibold shadow-md hover:!bg-white hover:!text-black"
-                : "text-white hover:!bg-white hover:!text-black" 
+                ? "bg-white/40 backdrop-blur-md text-black font-bold shadow-lg"
+                : "bg-white/10 backdrop-blur-sm text-white hover:bg-white/30 hover:text-white" 
             }`}
           >
             <div className="flex items-center space-x-2">
@@ -190,19 +190,15 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                       key={idx}
                       asChild
                       isActive={isActive}
-                      className={`relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible
+                      /* --- PERUBAHAN DI SINI: text-[13px] dan px-2 --- */
+                      className={`relative flex items-center text-[13px] font-bold rounded-md px-2 py-2 transition-all duration-200 overflow-visible
                       
                       before:content-[''] 
                       before:absolute 
                       
                       /* FIX ALIGNMENT PARENT ICON */
-                      /* Geser garis vertikal jauh ke kiri (-36px) agar lurus dengan Icon Parent */
                       before:-left-[36px] 
-                      
-                      /* Perlebar garis horizontal (36px) agar nyambung kembali ke teks submenu */
                       before:w-[36px] 
-                      
-                      /* Posisi Vertikal & Tinggi (Tetap tinggi agar nyambung ke parent) */
                       before:top-[-73px]
                       before:h-[90px]
                       
@@ -212,17 +208,21 @@ function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
                       before:transition-all 
                       before:duration-300
                       
-                      /* Penyesuaian khusus anak pertama (agar tidak tembus ke atas header) */
                       ${idx === 0 ? "before:top-[-62px] before:h-[82px]" : ""}
                       
                       ${isActive
-                        ? "bg-white text-black font-medium shadow-sm before:border-white hover:!bg-white hover:!text-black"
-                        : "bg-gray-200/30 backdrop-blur-sm text-white/80 before:border-white/20 hover:!bg-white hover:!text-black hover:font-medium hover:before:border-white"
+                        ? "bg-white/60 backdrop-blur-md text-black shadow-md before:border-white"
+                        : "bg-white/10 backdrop-blur-sm text-white/90 before:border-white/20 hover:bg-white/30 hover:text-white"
                       }`}
                     >
-                      <Link href={subItem.href}>
-                        {subItem.icon && <subItem.icon className="w-4 h-4 mr-2" />}
-                        <span className="group-data-[collapsible=icon]:hidden">{subItem.title}</span>
+                      <Link href={subItem.href} className="flex items-center w-full min-w-0">
+                        {/* --- TAMBAHKAN shrink-0 AGAR IKON TIDAK GEPENG --- */}
+                        {subItem.icon && <subItem.icon className="w-4 h-4 mr-2 shrink-0" />}
+                        
+                        {/* --- TAMBAHKAN truncate AGAR TEKS RAPI DI DALAM --- */}
+                        <span className="truncate whitespace-nowrap group-data-[collapsible=icon]:hidden">
+                          {subItem.title}
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   );

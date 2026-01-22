@@ -94,7 +94,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Jika tabel tidak aktif atau tanggal belum dipilih (from kosong), hentikan loading
-    if (!isTableVisible || !selectedDate || !selectedDate.from) {
+    if (!isTableVisible || !selectedDate) {
       setIsLoading(false);
       return;
     }
@@ -118,14 +118,10 @@ export default function DashboardPage() {
             axios.get<FormPengajuan[]>(`${apiUrl}/my-opd/pengajuan?tujuan_opd=${idOpd}`, { withCredentials: true }),
             axios.get<ApiResponse<FormPemohon>>(`${apiUrl}/form-pemohon/opd/${idOpd}`, { withCredentials: true })
           ]);
-
-          // 2. Siapkan Rentang Tanggal (Gunakan Casting DateRange, bukan any)
-          const range = selectedDate as DateRange;
-          if (!range.from) return;
-
-          const startDate = new Date(range.from);
+          const startDate = new Date(selectedDate);
           startDate.setHours(0, 0, 0, 0);
-          const endDate = range.to ? new Date(range.to) : new Date(startDate);
+
+          const endDate = new Date(selectedDate);
           endDate.setHours(23, 59, 59, 999);
 
           // 3. Helper Filter Berdasarkan Tanggal (Tipe Data Filterable)

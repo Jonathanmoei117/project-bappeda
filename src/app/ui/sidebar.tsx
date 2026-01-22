@@ -180,7 +180,7 @@ function Sidebar({
           src="/bpd/IMG1.png"
           alt="Sidebar Background"
           fill
-          className="object-cover object-left absolute inset-0 z-0"
+          className="object-cover object-left md:object-[20%_center] absolute inset-0 z-0"
           priority
         />
         <div className="relative z-10 flex h-full flex-col">{children}</div>
@@ -231,38 +231,47 @@ function Sidebar({
       data-side={side}
       data-slot="sidebar"
     >
+      {/* Sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-[var(--sidebar-width)] bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
             ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
-            : "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]"
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         )}
       />
+
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-[var(--sidebar-width)] transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)] group-data-[side=left]:border-r group-data-[side=right]:border-l",
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
           className
         )}
         {...props}
       >
+        {/* 🎨 Background Sidebar dengan gambar */}
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          // Tambahkan relative & overflow-hidden
-          className="relative flex h-full w-full flex-col overflow-hidden group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm"
+          className={cn(
+            "bg-gradient-to-br from-blue-800 to-sky-400 text-white",
+            "group-data-[variant=floating]:border-sidebar-border",
+            "flex h-full w-full flex-col",
+            "group-data-[variant=floating]:rounded-lg",
+            "group-data-[variant=floating]:border",
+            "group-data-[variant=floating]:shadow-sm"
+          )}
         >
-          {/* IMAGE BACKGROUND DESKTOP */}
+          {/* Gambar latar belakang */}
           <Image
             src="/bpd/IMG1.png"
             alt="Sidebar Background"
@@ -285,7 +294,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar , open  } = useSidebar()
+  const { toggleSidebar, open } = useSidebar()
 
   return (
     <Button
@@ -300,7 +309,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-     {open ? (
+      {open ? (
         <PanelLeftClose className="w-12 h-12" />
       ) : (
         <PanelRightClose className="w-12 h-12" />
@@ -436,10 +445,21 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        // PERUBAHAN: w-fit agar sesuai teks, rounded (lebih kecil dari rounded-md), dan py-0.5 agar lebih ramping
-        "w-fit px-2 py-0.5 rounded sm:rounded-sm bg-gradient-to-r from-gray-100 to-gray-300 text-black ring-sidebar-ring flex items-center text-[10px] font-bold outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-3 [&>svg]:shrink-0",
+        // --- Layout & Typography Dasar ---
+        "w-fit px-2 py-0.5 rounded sm:rounded-sm flex items-center text-[10px] mb-1 ml-1",
+        "outline-hidden transition-[margin,opacity] duration-200 ease-linear",
+        "focus-visible:ring-2 ring-sidebar-ring",
+        "[&>svg]:size-3 [&>svg]:shrink-0",
+
+        // --- WARNA & STYLE BARU (Sesuai Request) ---
+        "bg-gradient-to-r from-gray-200 to-gray-300", // Gradient lebih gelap sedikit dari sebelumnya
+        "text-black font-medium",
+        "shadow-sm",
+        "before:bg-gray-600", // Class ini ditambahkan, tapi butuh 'before:content' jika ingin muncul sebagai elemen visual
+
+        // --- Logika Sidebar Collapsible ---
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
-        "mb-1 ml-1", // Tambahan margin agar tidak terlalu menempel ke tepi
+        
         className
       )}
       {...props}
@@ -508,29 +528,31 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-all duration-200 ease-in-out disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-all duration-200 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
         default: [
-          // 🌈 Default: gradasi biru → cyan terang
-          "bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-sm",
-          // 🌊 Hover: versi gelapnya
-          "hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:shadow-md",
-          // 📍 Aktif / terbuka: sama dengan hover
-          "data-[active=true]:from-blue-700 data-[active=true]:to-cyan-600 data-[active=true]:text-white data-[active=true]:font-medium",
-          "data-[state=open]:from-blue-700 data-[state=open]:to-cyan-600 data-[state=open]:text-white",
+          // 🎨 Background Gradient & Border Dasar
+          "bg-gradient-to-r from-gray-100 to-gray-300 text-gray-700 border border-gray-200 shadow-sm",
+          
+          // ✨ Efek Hover (Gradient berubah lebih gelap)
+          "hover:from-gray-200 hover:to-gray-400 hover:text-gray-900 hover:shadow-md hover:border-gray-300",
+          
+          // 📍 State Aktif (Ketika menu dipilih)
+          "data-[active=true]:from-gray-200 data-[active=true]:to-gray-400 data-[active=true]:text-gray-900 data-[active=true]:font-bold data-[active=true]:border-gray-400",
+          
+          // 📂 State Open (Ketika dropdown terbuka)
+          "data-[state=open]:from-gray-200 data-[state=open]:to-gray-400 data-[state=open]:text-gray-900",
         ],
-        outline: [
-          // 🔲 Outline variant (kalau dibutuhkan)
-          "bg-transparent border border-blue-400 text-blue-700",
-          "hover:bg-gradient-to-r hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:border-transparent",
-        ],
+
+        outline:
+          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-white hover:text-black hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
-        default: "h-9 text-sm",
+        default: "h-9 text-sm", // Sedikit lebih tinggi agar shadow & border terlihat bagus
         sm: "h-7 text-xs",
-        lg: "h-12 text-base group-data-[collapsible=icon]:p-0!",
+        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },
     },
     defaultVariants: {
@@ -538,7 +560,7 @@ const sidebarMenuButtonVariants = cva(
       size: "default",
     },
   }
-);
+)
 
 
 function SidebarMenuButton({
@@ -719,11 +741,11 @@ function SidebarMenuSubButton({
   className,
   ...props
 }: React.ComponentProps<"a"> & {
-  asChild?: boolean
-  size?: "sm" | "md"
-  isActive?: boolean
+  asChild?: boolean;
+  size?: "sm" | "md";
+  isActive?: boolean;
 }) {
-  const Comp = asChild ? Slot : "a"
+  const Comp = asChild ? Slot : "a";
 
   return (
     <Comp
@@ -732,28 +754,32 @@ function SidebarMenuSubButton({
       data-size={size}
       data-active={isActive}
       className={cn(
-        // 🌈 Default gradient
-        "flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sm font-medium transition-all duration-200 ease-in-out outline-hidden",
-        "bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-sm",
-        // 🌀 Hover & Active = gradasi lebih gelap
-        "hover:from-blue-700 hover:to-cyan-600 hover:text-white hover:shadow-md",
-        "active:from-blue-700 active:to-cyan-600 active:text-white",
-        "data-[active=true]:from-blue-700 data-[active=true]:to-cyan-600 data-[active=true]:text-white data-[active=true]:shadow-inner",
-        // 🧩 Icon style
-        "[&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-current",
-        // 📏 Size variants
-        size === 'sm' && 'h-6 text-xs',
-        size === 'md' && 'h-7 text-sm',
-        // 🧠 Accessibility & layout
-        "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[collapsible=icon]:hidden",
+        // Base classes & Transition
+        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-3 outline-hidden ring-sidebar-ring transition-all duration-200 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+        
+        // 🎨 1. Warna Dasar (Gradient Abu-abu Lembut & Border)
+        "bg-gradient-to-r from-gray-50 to-gray-200 text-gray-600 border border-gray-200/50 shadow-xs",
+        "[&>svg]:text-gray-500",
+
+        // ✨ 2. Efek Hover
+        "hover:from-gray-200 hover:to-gray-300 hover:text-gray-900 hover:border-gray-300 hover:shadow-sm",
+        "hover:[&>svg]:text-gray-900",
+        
+        // 📍 3. Tombol Aktif
+        "data-[active=true]:from-gray-200 data-[active=true]:to-gray-400 data-[active=true]:text-gray-900 data-[active=true]:font-bold data-[active=true]:border-gray-400 data-[active=true]:shadow-inner",
+        "data-[active=true]:[&>svg]:text-gray-900",
+
+        // Variasi Ukuran
+        size === "sm" && "text-xs h-6",
+        size === "md" && "text-sm h-8",
+        
+        "group-data-[collapsible=icon]:hidden",
         className
       )}
       {...props}
     />
-  )
+  );
 }
-
-
 
 export {
   Sidebar,

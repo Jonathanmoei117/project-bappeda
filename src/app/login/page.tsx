@@ -57,10 +57,10 @@ export default function LoginPage() {
           {/* Judul & subjudul di bawah logo */}
           <div>
             <h1 className="text-5xl font-bold text-black mb-2 drop-shadow-sm">
-              SISPP
+              SIPP
             </h1>
             <p className="text-lg text-gray-900 font-medium">
-              Sistem Informasi Standar Pelayanan Publik
+              Sistem Informasi Pelayanan Publik
             </p>
           </div>
         </div>

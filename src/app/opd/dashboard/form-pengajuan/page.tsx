@@ -154,20 +154,22 @@ export default function FormPengajuanLayanan() {
     }
 
     const fetchLayanan = async () => {
-  setIsLoadingLayanan(true);
-  try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-    const response = await axios.get<JenisPelayanan[]>(`${apiUrl}/standar-pelayanan`);
-    
-    // === LOGIKA DIPERBARUI: MENGHAPUS FILTERING IDENTIFIKASI_LAYANAN ===
-    // Karena properti sudah dihapus dari interface, kita tidak melakukan filter di sini lagi.
-    setLayananList(response.data);
-  } catch (error) {
-    console.error("Gagal mengambil data layanan:", error);
-  } finally {
-    setIsLoadingLayanan(false);
-  }
-};
+      setIsLoadingLayanan(true);
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+        
+        const response = await axios.get<JenisPelayanan[]>(
+          `${apiUrl}/layanan-pengajuan`, 
+          { withCredentials: true } // [WAJIB TAMBAH INI]
+        );
+        
+        setLayananList(response.data);
+      } catch (error) {
+        console.error("Gagal mengambil data layanan antar OPD:", error);
+      } finally {
+        setIsLoadingLayanan(false);
+      }
+    };
 
     fetchLayanan();
   }, []);
@@ -175,9 +177,8 @@ export default function FormPengajuanLayanan() {
   const groupedLayanan = useMemo(() => {
   const groups: Record<string, JenisPelayanan[]> = {};
   const filtered = layananList.filter((item) => {
-    // Hanya filter berdasarkan pencarian saja
     const matchesSearch = item.nama_standar.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          item.opd?.nama_opd.toLowerCase().includes(searchQuery.toLowerCase());
+                          item.opd?.nama_opd.toLowerCase().includes(searchQuery.toLowerCase());    
     return matchesSearch;
   });
   
@@ -349,12 +350,12 @@ export default function FormPengajuanLayanan() {
 
       try {
         await axios.post(`${apiUrl}/pengajuan`, formDataSubmit, { withCredentials: true });
-        AlertNotification("Berhasil!", "Pengajuan terkirim.", "success");
+        AlertNotification("Berhasil!", "Pengajuan terkirim.", "success", 750, false);
         setForm({ tipe_layanan: "", id_jenis_pelayanan: 0, id_opd_tujuan: 0, judul_pengajuan: "", deskripsi_singkat: "", periode_mulai: "", periode_selesai: "", nama_pemohon_lengkap: "", instansi_pemohon: "" });
         setFileBerkas(null); setStep(1);
       } catch (err) {
         const error = err as ApiError;
-        AlertNotification("Gagal", error.response?.data?.error || "Terjadi kesalahan.", "error");
+        AlertNotification("Gagal", error.response?.data?.error || "Terjadi kesalahan.", "error", 3000, false);
       } finally { setIsSubmitting(false); }
     }
   };

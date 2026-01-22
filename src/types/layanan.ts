@@ -80,9 +80,23 @@ export interface JenisPelayanan {
   validator_pemda?: UserPemda;
 }
 
-// ==============================================================================
-// 2. TRANSAKSI & FORM
-// ==============================================================================
+export interface Penilaian {
+  id_penilaian: number;
+  
+  id_opd: number;
+  id_jenis_pelayanan: number;
+
+  opd?: OPD; 
+  jenis_pelayanan?: JenisPelayanan;
+
+  nama_pengisi: string;
+  rating: number;
+  saran: string;
+  masukan: string;
+ 
+  created_at: string;
+}
+
 
 /**
  * Master Data Pemohon (NIK dihapus sesuai model Go)
