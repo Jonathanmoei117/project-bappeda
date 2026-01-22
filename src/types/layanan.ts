@@ -82,18 +82,14 @@ export interface JenisPelayanan {
 
 export interface Penilaian {
   id_penilaian: number;
-  
   id_opd: number;
   id_jenis_pelayanan: number;
-
   opd?: OPD; 
   jenis_pelayanan?: JenisPelayanan;
-
   nama_pengisi: string;
   rating: number;
   saran: string;
   masukan: string;
- 
   created_at: string;
 }
 
@@ -113,7 +109,7 @@ export interface FormPemohon {
   judul: string;
   deskripsi: string;
   dokumen_path: string; // Di Backend menggunakan 'dokumen_path'
-  
+  status_validasi: string;
   created_at: string;
 
   // Relasi
@@ -126,30 +122,24 @@ export interface FormPemohon {
  */
 export interface FormPengajuan {
   id_form_pengajuan: number;
+  kategori_lingkup: 'INTERNAL' | 'EKSTERNAL' | string;
+  asal_bidang: string | null; 
   id_opd: number;
   id_jenis_pelayanan: number;
-  id_user_opd: number;
-
-  // Data Pemohon Ringkas
+  id_user_opd: number | null; 
   nama_pemohon: string;
-  nip_pemohon: string; // Pengganti NIK
+  nip_pemohon: string;
   nomor_hp_pemohon: string;
   email_pemohon: string;
-
-  // Detail Pengajuan
   judul_pengajuan: string;
   deskripsi_singkat: string;
-  dokumen_pengajuan_path: string | null;
+  dokumen_pengajuan_path: string | null; 
   is_agreed: boolean;
-
-  periode_mulai: string | null; // ISO Date String
-  periode_selesai: string | null;
-  
-  status_proses: string; // 'Baru', 'Diproses', 'Selesai'
+  periode_mulai: string | null;   
+  periode_selesai: string | null; 
+  status_proses: string; 
   created_at: string;
-
-  // Relasi
   opd?: OPD;
   jenis_pelayanan?: JenisPelayanan;
-  user_opd?: UserOPD;
+  user_opd?: UserOPD | null; 
 }

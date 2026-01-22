@@ -57,7 +57,7 @@ export function OpdCombobox() {
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-[250px] justify-between text-gray-700 overflow-hidden"
+          className="w-[250px] justify-between text-gray-700 bg-gray-50 border-gray-300 overflow-hidden"
         >
           {selectedOpd ? (
             <span title={selectedOpd.nama_opd}>

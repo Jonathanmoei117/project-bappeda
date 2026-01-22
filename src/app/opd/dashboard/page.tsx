@@ -235,45 +235,6 @@ export default function DashboardPage() {
               iconColor="text-rose-500/20"
             />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-[1200px] mx-auto w-full px-4">
-            <MenuCard
-              title="Laporan Standar Pelayanan"
-              desc="Kelola data standar pelayanan OPD, lihat status validasi, dan perbaikan."
-              icon={<FileText className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/laporan"
-              gradient="from-blue-500 to-blue-700"
-              badge={
-                stats.totalLayanan > 0
-                  ? `${stats.totalLayanan} Total`
-                  : undefined
-              }
-            />
-            <MenuCard
-              title="Pengajuan Masuk"
-              desc="Daftar permohonan layanan yang masuk dari instansi lain atau internal."
-              icon={<Inbox className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/pengajuan-internal"
-              gradient="from-emerald-500 to-emerald-700"
-              badge={
-                stats.totalPengajuan > 0
-                  ? `${stats.totalPengajuan} Baru`
-                  : undefined
-              }
-            />
-            <MenuCard
-              title="Layanan Publik"
-              desc="Kotak masuk aspirasi dan permohonan dari masyarakat umum."
-              icon={<Users className="w-8 h-8 text-white" />}
-              link="/opd/dashboard/verifikasi-permohonan"
-              gradient="from-violet-500 to-violet-700"
-              badge={
-                stats.totalPermohonan > 0
-                ? `${stats.totalPermohonan} baru`
-                : undefined
-              }
-            />
-          </div>
         </motion.div>
       )}
     </div>

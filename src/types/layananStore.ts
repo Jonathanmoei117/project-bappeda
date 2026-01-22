@@ -1,11 +1,12 @@
 import { create } from 'zustand';
+import { DateRange } from "react-day-picker";
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { OPD, JenisPelayanan } from './layanan';
 
 interface LayananState {
   // === State ===
   selectedOpd: OPD | null;
-  selectedDate: Date | undefined; // [UBAH] Jadi satu variable Date
+  selectedDate: DateRange | undefined; // [UBAH] Jadi satu variable Date
   selectedYear: number | null;
   selectedJenisLayanan: JenisPelayanan | null;
   filteredJenisLayanan: JenisPelayanan[];
@@ -17,11 +18,11 @@ interface LayananState {
 
   // === Actions ===
   setSelectedOpd: (opd: OPD | null) => void;
-  setSelectedDate: (date: Date | undefined) => void; // [UBAH] Action Date
+  setSelectedDate: (range: DateRange | undefined) => void;// [UBAH] Action Date
   setSelectedYear: (year: number | null) => void;
   setSelectedJenisLayanan: (jenisLayanan: JenisPelayanan | null) => void;
   setFilteredJenisLayanan: (jenisLayanan: JenisPelayanan[]) => void;
-
+  setIsTableVisible: (visible: boolean) => void;
   toggleTableVisibility: () => void;
   setTableVisibility: (isVisible: boolean) => void;
 
@@ -37,7 +38,7 @@ export const useLayananStore = create<LayananState>()(
     (set) => ({
       // === Initial State ===
       selectedOpd: null,
-      selectedDate: new Date(), // Default hari ini
+      selectedDate: undefined, // Default hari ini
       selectedYear: null,
       selectedJenisLayanan: null,
       filteredJenisLayanan: [],
@@ -63,10 +64,11 @@ export const useLayananStore = create<LayananState>()(
         }),
         
       // [UBAH] Action Set Date
-      setSelectedDate: (date) =>
+     setSelectedDate: (date) =>
         set({
           selectedDate: date,
-          isTableVisible: false, // Reset tabel jika Tanggal ganti
+          // Kita tidak mereset tabel di sini agar user bisa pilih tanggal dulu baru klik Aktifkan
+          // isTableVisible: false, 
         }),
 
       setSelectedJenisLayanan: (jenis) => set({ selectedJenisLayanan: jenis }),
@@ -76,7 +78,7 @@ export const useLayananStore = create<LayananState>()(
         set((state) => ({ isTableVisible: !state.isTableVisible })),
 
       setTableVisibility: (isVisible) => set({ isTableVisible: isVisible }),
-
+      setIsTableVisible: (isVisible) => set({ isTableVisible: isVisible }),
       setShouldRefetchLayanan: (val) => set({ shouldRefetchLayanan: val }),
       setShouldRefetchDashboard: (val) => set({ shouldRefetchDashboard: val }),
 

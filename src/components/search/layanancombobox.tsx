@@ -19,7 +19,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/app/
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-export function JenisLayananCombobox() {
+interface JenisLayananComboboxProps {
+  isDisabled?: boolean;
+}
+
+export function JenisLayananCombobox({ isDisabled }: JenisLayananComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [jenisLayananList, setJenisLayananList] = React.useState<JenisPelayanan[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -90,8 +94,8 @@ export function JenisLayananCombobox() {
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-[250px] justify-between text-gray-700"
-          disabled={!selectedOpd || loading}
+          className="w-full justify-between text-gray-700 bg-gray-50 border-gray-300"
+          disabled={isDisabled || loading}
         >
           <span className="truncate block text-left flex-1">
             {loading
@@ -152,8 +156,8 @@ export function JenisLayananCombobox() {
                             </span>
                           </CommandItem>
                         </TooltipTrigger>
-                        <TooltipContent 
-                          side="right" 
+                        <TooltipContent
+                          side="right"
                           align="center"
                           className="max-w-xs bg-gray-900 text-white"
                         >

@@ -81,11 +81,11 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
     // Siapkan items untuk Group 1 (karena ada logic superadmin)
     const standarItems = [];
     if (role === "superadminopd") {
-      standarItems.push({ title: "Pengajuan Standar", url: "/opd/dashboard/Layanan", icon: FilePlus2 });
+      standarItems.push({ title: "Pengajuan Standar", url: "/opd/dashboard/Standar-layanan", icon: FilePlus2 });
     }
-    standarItems.push({ title: "Laporan Pengajuan", url: "/opd/dashboard/laporan", icon: ClipboardList });
+    standarItems.push({ title: "Laporan Pengajuan", url: "/opd/dashboard/Standar-laporan", icon: ClipboardList });
 
-    // Return Array dengan struktur lengkap
+    
     return [
       // GROUP 1
       {
@@ -98,26 +98,26 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
       },
       // GROUP 2
       {
-        groupLabel: "Layanan Antar Instansi",
-        title: "Layanan Instansi",
+        groupLabel: "Pelayanan OPD",
+        title: "Layanan OPD",
         url: "#",
         icon: Building2,
         isActive: true,
         items: [
-          { title: "Form Pengajuan", url: "/opd/dashboard/form-pengajuan", icon: FilePlus2 },
+          { title: "Form Pengajuan", url: "/opd/dashboard/pengajuan", icon: FilePlus2 },
           { title: "Daftar Pengajuan", url: "/opd/dashboard/pengajuan-internal", icon: ArrowRightLeft },
         ],
       },
       // GROUP 3
       {
-        groupLabel: "Layanan Masyarakat",
-        title: "Layanan Masyarakat",
+        groupLabel: "Permohonan Layanan Masyarakat",
+        title: "Pelayanan Masyarakat",
         url: "#",
         icon: Users,
         isActive: true,
         items: [
-          { title: "Verifikasi Permohonan", url: "/opd/dashboard/verifikasi-permohonan", icon: Globe2 },
-          { title: "Laporan Pelayanan", url: "/opd/dashboard/laporan-pelayanan", icon: ClipboardList },
+          { title: "layanan masyarakat", url: "/opd/dashboard/layanan-masyarakat", icon: Globe2 },
+          { title: "Laporan masyarakat", url: "/opd/dashboard/laporan-masyarakat", icon: ClipboardList },
         ],
       },
     ];

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, UploadCloud, X, ArrowLeft, Loader2, House, Clock } from "lucide-react";
+import { CheckCircle, UploadCloud,  ArrowLeft, Loader2, House, Clock, ImageIcon, Eye, FileText, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { OpdCombobox } from "@/components/search/combobox";
@@ -16,14 +16,14 @@ import { Label } from "@radix-ui/react-label";
 import ReCAPTCHA from "react-google-recaptcha";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 export default function Pemohon() {
   const [step, setStep] = useState<1 | 2>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLocked, setIsLocked] = useState(false)
-  const [file, setFile] = useState<File | null>(null);
+  const [isLocked] = useState(false)
+  const [files, setFiles] = useState<File[]>([]);
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
   const router = useRouter();
 
@@ -50,18 +50,18 @@ export default function Pemohon() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    const lastSubmission = localStorage.getItem("last_submission_timestamp");
-    if (lastSubmission) {
-      const lastDate = parseInt(lastSubmission);
-      const now = new Date().getTime();
-      const oneDay = 24 * 60 * 60 * 1000;
+  // useEffect(() => {
+  //   const lastSubmission = localStorage.getItem("last_submission_timestamp");
+  //   if (lastSubmission) {
+  //     const lastDate = parseInt(lastSubmission);
+  //     const now = new Date().getTime();
+  //     const oneDay = 24 * 60 * 60 * 1000;
 
-      if (now - lastDate < oneDay) {
-        setIsLocked(true);
-      }
-    }
-  }, []);
+  //     if (now - lastDate < oneDay) {
+  //       setIsLocked(true);
+  //     }
+  //   }
+  // }, []);
 
 
   const validateStep1 = () => {
@@ -115,11 +115,39 @@ export default function Pemohon() {
   };
 
   const processFile = (f: File) => {
+    // 1. Cek Ukuran
     if (f.size > MAX_FILE_SIZE) {
-      toast.error("Ukuran file maksimal 5MB");
+      toast.error(`File ${f.name} terlalu besar (Maksimal 5MB)`);
       return;
     }
-    setFile(f);
+
+    // 2. Cek Duplikasi (Agar tidak upload file yang sama persis dua kali)
+    const isDuplicate = files.some(existingFile =>
+      existingFile.name === f.name && existingFile.size === f.size
+    );
+
+    if (isDuplicate) {
+      toast.error(`File ${f.name} sudah ditambahkan.`);
+      return;
+    }
+
+    // 3. Tambahkan ke state
+    setFiles((prev) => [...prev, f]);
+
+    // Reset value input agar bisa upload file lain dengan nama sama jika diperlukan nanti
+    const inputElement = document.getElementById("file") as HTMLInputElement;
+    if (inputElement) inputElement.value = "";
+  };
+
+  // [UBAH 3] Fungsi Hapus File
+  const removeFile = (indexToRemove: number) => {
+    setFiles((prev) => prev.filter((_, index) => index !== indexToRemove));
+  };
+
+  // [UBAH 4] Fungsi Preview File
+  const handlePreview = (fileToPreview: File) => {
+    const url = URL.createObjectURL(fileToPreview);
+    window.open(url, "_blank");
   };
 
   const handleSubmit = async () => {
@@ -139,7 +167,11 @@ export default function Pemohon() {
     );
     body.append("g-recaptcha-response", captchaToken);
     Object.entries(formData).forEach(([k, v]) => body.append(k, v));
-    if (file) body.append("dokumen_path", file);
+    if (files.length > 0) {
+      files.forEach((file) => {
+        body.append("dokumen_path", file);
+      });
+    }
 
     try {
       const res = await fetch(`${apiUrl}/form-pemohon`, {
@@ -148,7 +180,6 @@ export default function Pemohon() {
       });
       if (!res.ok) throw new Error();
       localStorage.setItem("last_submission_timestamp", new Date().getTime().toString());
-      AlertNotification("Berhasil", "Pengajuan berhasil dikirim", "success");
       setIsSubmitted(true);
       setStep(1);
       setFormData({
@@ -159,7 +190,7 @@ export default function Pemohon() {
         judul: "",
         deskripsi: "",
       });
-      setFile(null);
+      setFiles([]);
       setSelectedOpd(null);
       setSelectedJenisLayanan(null);
     } catch {
@@ -191,35 +222,35 @@ export default function Pemohon() {
   }
 
   if (isSubmitted) {
-  return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md text-center space-y-8 animate-in fade-in zoom-in duration-500">
-        <div className="bg-green-50 w-24 h-24 rounded-full flex items-center justify-center mx-auto shadow-inner">
-          <CheckCircle className="w-12 h-12 text-green-500" />
-        </div>
-        <div className="space-y-3">
-          <h2 className="text-3xl font-bold text-gray-900">Berhasil Terkirim!</h2>
-          <p className="text-gray-500 text-base leading-relaxed">
-            Permohonan Anda telah kami terima dan akan segera diproses oleh tim terkait
-          </p>
-          <p className="text-xs text-amber-600 bg-amber-50 py-2 px-3 rounded-md border border-amber-100 mt-4">
-            Catatan: Anda hanya dapat mengirimkan satu permohonan dalam 24 jam.
-          </p>
-        </div>
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md text-center space-y-8 animate-in fade-in zoom-in duration-500">
+          <div className="bg-green-50 w-24 h-24 rounded-full flex items-center justify-center mx-auto shadow-inner">
+            <CheckCircle className="w-12 h-12 text-green-500" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-3xl font-bold text-gray-900">Berhasil Terkirim!</h2>
+            <p className="text-gray-500 text-base leading-relaxed">
+              Permohonan Anda telah kami terima dan akan segera diproses oleh tim terkait
+            </p>
+            <p className="text-xs text-amber-600 bg-amber-50 py-2 px-3 rounded-md border border-amber-100 mt-4">
+              Catatan: Anda hanya dapat mengirimkan satu permohonan dalam 24 jam.
+            </p>
+          </div>
 
-        <div className="pt-4">
-          <Button
-            onClick={() => router.push("/")}
-            className="w-full h-12 bg-blue-600 text-white hover:bg-blue-700 shadow-md transition-all flex items-center justify-center gap-2"
-          >
-            <House className="w-5 h-5" />
-            Kembali ke Halaman Utama
-          </Button>
+          <div className="pt-4">
+            <Button
+              onClick={() => router.push("/")}
+              className="w-full h-12 bg-blue-600 text-white hover:bg-blue-700 shadow-md transition-all flex items-center justify-center gap-2"
+            >
+              <House className="w-5 h-5" />
+              Kembali ke Halaman Utama
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-6 py-8 relative">
@@ -494,54 +525,75 @@ export default function Pemohon() {
                 </div>
 
                 {/* File Upload */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">
-                      3
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center">3</div>
+                      <Label htmlFor="file" className="text-sm font-semibold text-gray-700">Lampiran Pendukung (tidak wajib)</Label>
                     </div>
-                    <Label htmlFor="file" className="text-sm font-semibold text-gray-700">
-                      Lampiran Pendukung (tidak wajib)
-                    </Label>
-                  </div>
-                  <div
-                    className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/20 transition-colors"
-                    onClick={() => document.getElementById("file")?.click()}
-                  >
-                    <div className="bg-blue-50 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <UploadCloud className="text-blue-500" size={22} />
-                    </div>
-                    <p className="font-medium text-gray-800">Klik untuk Unggah Berkas</p>
-                    <p className="text-sm text-gray-500 mt-1">PDF, PNG, atau JPG (Maksimal 5 MB)</p>
-                    <input
-                      id="file"
-                      type="file"
-                      hidden
-                      onChange={(e) => e.target.files && processFile(e.target.files[0])}
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
 
-                {file && (
-                  <div className="flex items-center justify-between bg-gray-50 p-4 rounded-lg border">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-blue-100 rounded flex items-center justify-center font-medium text-xs text-blue-600">
-                        {file.name.split('.').pop()}
-                      </div>
-                      <span className="text-sm font-medium truncate max-w-xs">
-                        {file.name}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => setFile(null)}
-                      className="p-1 hover:bg-gray-200 rounded transition-colors"
-                      disabled={isLoading}
+                    <div
+                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/20 transition-colors"
+                      onClick={() => document.getElementById("file")?.click()}
                     >
-                      <X size={18} />
-                    </button>
+                      <div className="bg-blue-50 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <UploadCloud className="text-blue-500" size={22} />
+                      </div>
+                      <p className="font-medium text-gray-800">Klik untuk Unggah Berkas</p>
+                      <p className="text-sm text-gray-500 mt-1">PDF, PNG, atau JPG (Maksimal 5 MB per file)</p>
+                      <input
+                        id="file"
+                        type="file"
+                        hidden
+                        // Reset value biar onChange mentrigger ulang jika file sama dipilih
+                        onClick={(e) => (e.currentTarget.value = "")}
+                        onChange={(e) => e.target.files && processFile(e.target.files[0])}
+                        disabled={isLoading}
+                      />
+                    </div>
                   </div>
-                )}
-
+                 {files.length > 0 && (
+                    <div className="grid gap-2">
+                      {files.map((f, index) => (
+                        <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded-md border border-gray-200">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            {/* Icon lebih kecil & rounded-md */}
+                            <div className={`w-8 h-8 rounded-md flex items-center justify-center font-medium text-xs flex-shrink-0 ${f.type.includes('image') ? 'bg-purple-100 text-purple-600' : 'bg-red-100 text-red-600'}`}>
+                              {f.type.includes('image') ? <ImageIcon size={16} /> : <FileText size={16} />}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-700 truncate leading-tight">{f.name}</p>
+                              <p className="text-[10px] text-gray-500">{(f.size / 1024 / 1024).toFixed(2)} MB</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex gap-1 flex-shrink-0">
+                            {/* Tombol Preview */}
+                            <button
+                              type="button"
+                              onClick={() => handlePreview(f)}
+                              className="p-1.5 hover:bg-blue-100 text-blue-600 rounded-md transition-colors"
+                              title="Lihat File"
+                              disabled={isLoading}
+                            >
+                              <Eye size={16} />
+                            </button>
+                            {/* Tombol Hapus */}
+                            <button
+                              type="button"
+                              onClick={() => removeFile(index)}
+                              className="p-1.5 hover:bg-red-100 text-red-600 rounded-md transition-colors"
+                              title="Hapus File"
+                              disabled={isLoading}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex justify-center mb-6">
                   <ReCAPTCHA

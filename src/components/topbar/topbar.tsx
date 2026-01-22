@@ -12,7 +12,7 @@ import { AlertNotification } from "@/app/ui/Alert";
 export default function Topbar() {
   const {
     selectedOpd,
-    selectedDate,
+    selectedYear,
     toggleTableVisibility,
     isTableVisible,
     setTableVisibility,
@@ -20,17 +20,12 @@ export default function Topbar() {
 
   useEffect(() => {
     setTableVisibility(false);
-  }, [selectedOpd, selectedDate, setTableVisibility]);
+  }, [selectedOpd, selectedYear, setTableVisibility]);
 
-  
-  const getDisplayYear = () => {
-    if (!selectedDate) return null;
-    return new Date(selectedDate).getFullYear();
-  };
 
   const handleAktivasiClick = () => {
     // [PERBAIKAN] Cek selectedDate bukan selectedYear
-    if (!selectedOpd || !selectedDate) {
+    if (!selectedOpd || !selectedYear) {
       AlertNotification(
         "Peringatan",
         "Silakan pilih OPD dan Tahun terlebih dahulu sebelum mengaktifkan tabel.",
@@ -43,16 +38,15 @@ export default function Topbar() {
 
     // Simpan state yang akan terjadi
     const willBeVisible = !isTableVisible;
-    
     // Lakukan toggle
     toggleTableVisibility();
 
-    const displayYear = getDisplayYear();
+    
 
     if (willBeVisible) {
       AlertNotification(
         "Berhasil!",
-        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${displayYear} berhasil diaktifkan. Data sedang dimuat...`,
+        `Tabel standar layanan untuk ${selectedOpd.nama_opd} tahun ${selectedYear} berhasil diaktifkan. Data sedang dimuat...`,
         "success",
         2000,
         false
@@ -86,7 +80,7 @@ export default function Topbar() {
           variant="outline"
           onClick={handleAktivasiClick}
           // [PERBAIKAN] Disabled jika OPD atau Date belum dipilih
-          disabled={!selectedOpd || !selectedDate}
+          disabled={!selectedOpd || !selectedYear}
           className={`transition-colors duration-200 ${
             isActive
               ? "bg-green-100 border-green-500 text-green-700 hover:bg-green-200 hover:text-green-800"

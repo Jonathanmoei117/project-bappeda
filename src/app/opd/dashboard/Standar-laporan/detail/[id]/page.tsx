@@ -20,7 +20,6 @@ import {
   House,
   XCircle,
   Download,
-  // [FIX] FileInput dihapus karena tidak dipakai
 } from "lucide-react";
 
 // [FIX] StatusValidasi dihapus karena tidak dipakai
@@ -37,19 +36,11 @@ import {
 } from "@/app/ui/breadcrumb";
 import { AlertNotification } from "@/app/ui/Alert";
 
-// =======================================================
-// --- TIPE DATA ---
-// =======================================================
-
-// [FIX] UserCookie dihapus karena tidak dipakai di logic useEffect
 
 type LaporanData = JenisPelayanan & {
   validator_nama: string | null;
 };
 
-// =======================================================
-// --- KOMPONEN UI BANTUAN ---
-// =======================================================
 
 const DetailItem = ({
   label,
@@ -299,34 +290,30 @@ useEffect(() => {
     );
   };
 
-  if (isLoading || !minTimeElapsed || !data) {
+  if (!data || !minTimeElapsed || !isLoading)
     return (
-      <div className="flex flex-col items-center justify-center h-screen text-gray-600 space-y-4 bg-white">
-        <div className="w-16 h-16 border-4 border-[#004e5d] border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[#004e5d] text-lg font-medium">
-          {isLoading ? "Memuat detail..." : "Data tidak ditemukan"}
-        </p>
+      <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
+        <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-blue-400 text-lg font-medium">Memuat data...</p>
       </div>
     );
-  }
 
   return (
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
 
-      {/* Breadcrumb */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink href="/opd/dashboard" className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200">
-                <House className="w-5 h-5" /> Dashboard
+                <House className="w-5 h-5" /> 
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <Link
-                href="/opd/dashboard/laporan"
+                href="/opd/dashboard/Standar-laporan"
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                 Laporan

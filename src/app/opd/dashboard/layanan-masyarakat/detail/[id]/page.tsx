@@ -134,7 +134,7 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
     if (!result.isConfirmed) return;
     setIsProcessing(true);
     try {
-        await axios.put(`${apiUrl}/form-pemohon/${id}`, { status_validasi: statusBaru }, { withCredentials: true });
+        await axios.put(`${apiUrl}/form-pemohon/opd/${id}`, { status_validasi: statusBaru }, { withCredentials: true });
         AlertNotification(
           "Berhasil!",
           `Permohonan berhasil ${isApprove ? "Disetujui" : "Ditolak"}.`,

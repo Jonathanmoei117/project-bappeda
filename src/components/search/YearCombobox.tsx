@@ -11,27 +11,21 @@ import { useLayananStore } from "@/types/layananStore";
 export function YearCombobox() {
   const [open, setOpen] = React.useState(false);
   
-  const { selectedDate, setSelectedDate } = useLayananStore();
+  // [PERUBAHAN] Ambil selectedYear & setSelectedYear, bukan selectedDate
+  const { selectedYear, setSelectedYear } = useLayananStore();
 
   const currentYear = new Date().getFullYear();
+  // Generate array 5 tahun ke belakang (misal: 2026, 2025, 2024, 2023, 2022)
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-  // [PERBAIKAN UTAMA DI SINI]
-  // Cek apakah selectedDate ada, jika ada ubah string menjadi object Date
-  const dateObject = selectedDate ? new Date(selectedDate) : undefined;
-  
-  // Ambil tahun dari object Date yang sudah aman
-  const selectedYear = dateObject ? dateObject.getFullYear() : undefined;
-
+  // [PERUBAHAN] Handler lebih sederhana, langsung set angka tahun
   const handleSelect = (yearValue: number) => {
     if (selectedYear === yearValue) {
-      // Jika tahun yang sama diklik, reset
-      setSelectedDate(undefined);
+      // Jika tahun yang sama diklik, reset (jadi null)
+      setSelectedYear(null);
     } else {
-      // Gunakan dateObject yang sudah dikonversi, atau buat Date baru jika kosong
-      const newDate = dateObject ? new Date(dateObject) : new Date();
-      newDate.setFullYear(yearValue);
-      setSelectedDate(newDate);
+      // Set tahun baru
+      setSelectedYear(yearValue);
     }
     setOpen(false);
   };
@@ -39,7 +33,17 @@ export function YearCombobox() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open} className="w-[150px] justify-between text-gray-700">
+        <Button 
+          variant="outline" 
+          role="combobox" 
+          aria-expanded={open} 
+          className={cn(
+            "w-[150px] justify-between bg-gray-50 border-gray-300",
+            // Cek selectedYear (bukan dateObject)
+            !selectedYear ? "text-gray-500 font-bold" : "text-gray-900 bg-gray-50"
+          )}
+        >
+          {/* Tampilkan Tahun langsung */}
           {selectedYear ? selectedYear : "Pilih Tahun..."}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -56,7 +60,12 @@ export function YearCombobox() {
                   value={String(year)}
                   onSelect={() => handleSelect(year)}
                 >
-                  <Check className={cn("mr-2 h-4 w-4", selectedYear === year ? "opacity-100" : "opacity-0")} />
+                  <Check 
+                    className={cn(
+                      "mr-2 h-4 w-4", 
+                      selectedYear === year ? "opacity-100" : "opacity-0"
+                    )} 
+                  />
                   {year}
                 </CommandItem>
               ))}

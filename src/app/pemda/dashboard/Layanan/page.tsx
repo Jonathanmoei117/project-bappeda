@@ -17,7 +17,7 @@ import Search from "@/components/search/search";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 export default function LayananPage() {
-  const { selectedOpd, selectedDate, isTableVisible } = useLayananStore();
+  const { selectedOpd, selectedYear, isTableVisible } = useLayananStore();
   const [layananData, setLayananData] = useState<JenisPelayanan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -100,7 +100,7 @@ export default function LayananPage() {
   useEffect(() => {
     async function fetchLayananData() {
       const idOpd = selectedOpd?.id_opd;
-      const year = selectedDate ? new Date(selectedDate).getFullYear() : null;
+      const year = selectedYear;
 
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
@@ -140,7 +140,7 @@ export default function LayananPage() {
     }
 
     fetchLayananData();
-  }, [isTableVisible, selectedOpd, selectedDate]);
+  }, [isTableVisible, selectedOpd, selectedYear]);
 
   return (
     <div className="p-2">

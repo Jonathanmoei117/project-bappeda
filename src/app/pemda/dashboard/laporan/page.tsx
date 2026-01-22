@@ -60,7 +60,7 @@ export default function LaporanPage() {
   const [activeFilter, setActiveFilter] = useState<FilterStatus>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(5);
-  const { selectedOpd, selectedDate, isTableVisible } = useLayananStore();
+  const { selectedOpd, selectedYear, isTableVisible } = useLayananStore();
   const router = useRouter();
 
 
@@ -90,7 +90,7 @@ export default function LaporanPage() {
   useEffect(() => {
     async function fetchLayananData() {
       const idOpd = selectedOpd?.id_opd;
-      const year = selectedDate ? new Date(selectedDate).getFullYear() : null;
+      const year = selectedYear;
 
       if (!isTableVisible || !idOpd || !year) {
         setLayananData([]);
@@ -130,7 +130,7 @@ export default function LaporanPage() {
     }
 
     fetchLayananData();
-  }, [isTableVisible, selectedOpd, selectedDate]);
+  }, [isTableVisible, selectedOpd, selectedYear]);
 
 
   const indexOfLastItem = currentPage * itemsPerPage;
