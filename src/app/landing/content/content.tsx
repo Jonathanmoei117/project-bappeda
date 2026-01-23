@@ -2,12 +2,6 @@
 
 import React from "react";
 import { easeInOut, motion } from "framer-motion";
-import {
-  Archive,
-  FileText,
-  Shield,
-  Clock,
-} from "lucide-react";
 import PolygonBackground from "@/app/ui/PolygonBackground";
 import { Card, CardHeader, CardTitle } from "@/app/ui/card";
 import Image from "next/image";

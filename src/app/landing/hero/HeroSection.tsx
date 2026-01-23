@@ -3,9 +3,21 @@
 import Image from "next/image"
 import { useEffect, useState } from "react"
 
+
+const messages = [
+        "Selamat datang di Laman Resmi Pelayanan Publik Pemerintah Kota Madiun",
+        "Bersama Membangun Kota Pendekar yang Maju dan Sejahtera",
+        "Transparan, Inovatif, dan Melayani Masyarakat",
+    ]
+const images = ["/bpd/BG1.png", "/bpd/blabla.png", "/bpd/blibli.png"]
+
 export default function HeroSection() {
-    const images = ["/bpd/BG1.png", "/bpd/blabla.png", "/bpd/blibli.png"]
+   
     const [currentIndex, setCurrentIndex] = useState(0)
+    const [text, setText] = useState("")
+    const [msgIndex, setMsgIndex] = useState(0)
+    const [charIndex, setCharIndex] = useState(0)
+    const [isVisible, setIsVisible] = useState(true)
 
     // Logika Slider (TETAP SAMA)
     useEffect(() => {
@@ -13,21 +25,10 @@ export default function HeroSection() {
             setCurrentIndex((prevIndex) => (prevIndex === images.length - 1 ? 0 : prevIndex + 1))
         }, 4000)
         return () => clearInterval(interval)
-    }, [images.length])
+    }, [])
 
-    // Logika Typing Effect (TETAP SAMA)
-    const messages = [
-        "Selamat datang di Laman Resmi Pelayanan Publik Pemerintah Kota Madiun",
-        "Bersama Membangun Kota Pendekar yang Maju dan Sejahtera",
-        "Transparan, Inovatif, dan Melayani Masyarakat",
-    ]
 
-    const [text, setText] = useState("")
-    const [msgIndex, setMsgIndex] = useState(0)
-    const [charIndex, setCharIndex] = useState(0)
-    const [isVisible, setIsVisible] = useState(true)
-
-    useEffect(() => {
+   useEffect(() => {
         const currentMessage = messages[msgIndex]
 
         if (charIndex < currentMessage.length) {
@@ -48,7 +49,7 @@ export default function HeroSection() {
             }, 2000)
             return () => clearTimeout(pauseTimeout)
         }
-    }, [charIndex, msgIndex, messages])
+    }, [charIndex, msgIndex])
 
     return (
         <section id="home" className="relative w-full overflow-hidden">

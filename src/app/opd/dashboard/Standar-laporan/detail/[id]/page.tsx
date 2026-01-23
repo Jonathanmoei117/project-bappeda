@@ -155,65 +155,58 @@ export default function DetailLaporanPage({
   const router = useRouter();
   
   const [data, setData] = useState<LaporanData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 useEffect(() => {
-  const timer = setTimeout(() => setMinTimeElapsed(true), 600);
-  const fetchData = async () => {
-    setIsLoading(true);
-    const userInfoCookie = Cookies.get("user_info");
-    if (!userInfoCookie) {
-      setIsLoading(false);
-      return;
-    }
+    const fetchData = async () => {
+      // Tidak perlu setIsLoading(true) karena data awalnya null
+      
+      const userInfoCookie = Cookies.get("user_info");
+      if (!userInfoCookie) {
+        return;
+      }
 
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const response = await axios.get<any>(
-        `${apiUrl}/standar-pelayanan/${id}`,
-        { withCredentials: true }
-      );
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const response = await axios.get<any>(
+          `${apiUrl}/standar-pelayanan/${id}`,
+          { withCredentials: true }
+        );
 
-      const rawData = response.data;
-      let realData: JenisPelayanan | null = null;
+        const rawData = response.data;
+        let realData: JenisPelayanan | null = null;
 
-      if (rawData && typeof rawData === "object") {
-        if ("data" in rawData && typeof rawData.data === "object") {
-          realData = rawData.data as JenisPelayanan;
-        } else {
-          realData = rawData as JenisPelayanan;
+        if (rawData && typeof rawData === "object") {
+          if ("data" in rawData && typeof rawData.data === "object") {
+            realData = rawData.data as JenisPelayanan;
+          } else {
+            realData = rawData as JenisPelayanan;
+          }
         }
-      }
 
-      if (realData && realData.id_jenis_pelayanan) {
-        const processedData: LaporanData = {
-          ...realData,
-          validator_nama: realData.validator_pemda?.nama || null,
-        };
-        setData(processedData);
-      } else {
-        console.warn("Struktur data tidak dikenali", rawData);
-        AlertNotification("Gagal", "Struktur data tidak valid.", "error");
-      }
-    } catch (error) {
-      console.error("Gagal mengambil detail:", error);
+        if (realData && realData.id_jenis_pelayanan) {
+          const processedData: LaporanData = {
+            ...realData,
+            validator_nama: realData.validator_pemda?.nama || null,
+          };
+          setData(processedData); // Saat ini di-set, UI akan otomatis re-render menampilkan konten
+        } else {
+          console.warn("Struktur data tidak dikenali", rawData);
+          AlertNotification("Gagal", "Struktur data tidak valid.", "error");
+        }
+      } catch (error) {
+        console.error("Gagal mengambil detail:", error);
+        const err = error as { response?: { status?: number } };
+        if (err.response?.status !== 404) {
+          AlertNotification("Gagal", "Gagal mengambil data detail.", "error");
+        }
+      } 
+      
+    };
 
-      // [PERBAIKAN 2] HAPUS komentar eslint-disable yang ada di sini sebelumnya
-      const err = error as { response?: { status?: number } };
-
-      if (err.response?.status !== 404) {
-        AlertNotification("Gagal", "Gagal mengambil data detail.", "error");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  fetchData();
-  return () => clearTimeout(timer);
-}, [id, apiUrl]);
+    fetchData();
+   
+  }, [id, apiUrl]);
 
   // --- LOGIC RENDER FILE MEKANISME ---
   const renderFileContent = () => {
@@ -290,7 +283,7 @@ useEffect(() => {
     );
   };
 
-  if (!data || !minTimeElapsed || !isLoading)
+  if (!data)
     return (
       <div className="flex flex-col items-center justify-center h-screen text-white space-y-4">
         <div className="w-16 h-16 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
