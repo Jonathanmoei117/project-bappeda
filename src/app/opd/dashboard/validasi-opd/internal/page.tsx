@@ -161,33 +161,28 @@ export default function ValidasiInternalPage() {
       )
     },
     { fieldId: "nama_pemohon", label: "Pemohon" },
-    {
-      fieldId: "Status-validasi",
-      label: "Status",
-      className: "text-center",
+     {
+      fieldId: "status_validasi",
+      label: "Status Validasi",
       render: (item) => {
-        const displayStatus = item.status_validasi === "Baru" ? "Menunggu Validasi" : item.status_validasi;
-
-        let color = "";
-        let icon = null;
-
-        if (item.id_validator_opd === null) {
-          color = "bg-yellow-100 text-yellow-700 border border-yellow-200";
-          icon = <Clock className="w-4 h-4" />;
-        } else if (item.keterangan_validasi === "DITOLAK") {
-          color = "bg-red-100 text-red-700 border border-red-200";
-          icon = <XCircle className="w-4 h-4" />;
+        const status = item.status_validasi || "Menunggu Validasi";
+        let color, icon;
+        if (status === "Disetujui") {
+          color = "bg-green-300 text-green-800";
+          icon = <CheckCircle className="w-4 h-4 mr-1.5" />;
+        } else if (status === "Ditolak") {
+          color = "bg-red-300 text-red-800";
+          icon = <XCircle className="w-4 h-4 mr-1.5" />;
         } else {
-          color = "bg-green-100 text-green-700 border border-green-200";
-          icon = <CheckCircle className="w-4 h-4" />;
+          color = "bg-yellow-300 text-yellow-800";
+          icon = <Clock className="w-4 h-4 mr-1.5" />;
         }
-
         return (
           <span
             className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-semibold ${color} gap-2 min-w-[120px] justify-center`}
           >
             {icon}
-            {displayStatus}
+            {status}
           </span>
         );
       },
