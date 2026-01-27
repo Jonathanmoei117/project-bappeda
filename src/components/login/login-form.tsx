@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState ,useRef} from "react"
 import { useRouter } from "next/navigation"
 import Cookies from "js-cookie"
 import Image from "next/image"
@@ -30,36 +30,90 @@ export function LoginForm({
   const [status, setStatus] = useState<FormStatus>("idle")
   const [showPassword, setShowPassword] = useState(false)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+
+    // 1. Cek apakah Captcha sudah dicentang sebelum request
     if (!captchaToken) {
-      AlertNotification("Peringatan", "Silakan selesaikan Captcha terlebih dahulu", "warning", 2000, true)
-      return
+        AlertNotification("Peringatan", "Silakan selesaikan Captcha terlebih dahulu", "warning", 2000, true)
+        return
     }
+
     setStatus("submitting")
+
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL
-      const response = await fetch(`${apiUrl}/login`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nip, password, "g-recaptcha-response": captchaToken }),
-      })
-      const data = await response.json()
-      if (response.ok && data.success && data.redirect) {
-        AlertNotification("Login Berhasil", "Anda akan diarahkan...", "success", 3000, false)
-        Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 })
-        setTimeout(() => router.push(data.redirect), 1500)
-      } else {
-        AlertNotification("Login Gagal", data.message || "Terjadi kesalahan saat login.", "error", 2000, true)
-      }
-    } catch {
-      AlertNotification("Gagal Terhubung", "Tidak dapat menghubungi server.", "error", 2000, true)
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL
+        
+        const response = await fetch(`${apiUrl}/login`, {
+            method: "POST",
+            credentials: "include", // Penting jika pakai cookies/session
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+                nip, 
+                password, 
+                "g-recaptcha-response": captchaToken
+            }), 
+        })
+        
+        const data = await response.json()
+
+        if (response.ok && data.success) {
+            // --- LOGIN SUKSES ---
+            AlertNotification("Login Berhasil", "Anda akan diarahkan...", "success", 3000, false)
+            Cookies.set("user_info", JSON.stringify(data.user), { expires: 1 })
+            
+            if (data.redirect) {
+                setTimeout(() => router.push(data.redirect), 1500)
+            }
+        } else {
+            // --- LOGIN GAGAL (API Merespon, tapi NIP/Pass salah) ---
+            
+            // A. Reset Captcha (Wajib, agar user tidak bisa spam tombol login)
+            if (recaptchaRef.current) {
+                recaptchaRef.current.reset();
+            }
+            setCaptchaToken(null); 
+
+            // B. Tentukan Pesan Error Spesifik berdasarkan 'code' dari Backend
+            let pesanError = "Terjadi kesalahan pada sistem.";
+
+            if (data.code === "NIP_NOT_FOUND") {
+                pesanError = "NIP yang Anda masukkan tidak terdaftar.";
+            } else if (data.code === "WRONG_PASSWORD") {
+                pesanError = "Password yang Anda masukkan salah.";
+            } else {
+                // Fallback jika backend mengirim error lain (misal: akun terkunci, dll)
+                pesanError = data.error || data.message || "NIP atau Password salah.";
+            }
+
+            AlertNotification(
+                "Login Gagal", 
+                pesanError, 
+                "error", 
+                2000, 
+                true
+            )
+        }
+
+    } catch (error) {
+        // --- ERROR JARINGAN / SERVER MATI (Fetch gagal total) ---
+        console.error("Login Error:", error);
+
+        // Reset Captcha juga di sini
+        if (recaptchaRef.current) {
+            recaptchaRef.current.reset();
+        }
+        setCaptchaToken(null);
+
+        AlertNotification("Gagal Terhubung", "Tidak dapat menghubungi server. Periksa koneksi internet Anda.", "error", 2000, true)
+    
     } finally {
-      setStatus("idle")
+        setStatus("idle")
     }
-  }
+}
+
 
   return (
     <form
@@ -125,6 +179,7 @@ export function LoginForm({
         </Field>
         <div className="flex justify-center my-2">
           <ReCAPTCHA
+            ref={recaptchaRef}
             sitekey="6LdvJT8sAAAAAOtz0A5fF8nb4KEh7jP7GlihyU0g"
             onChange={(token) => setCaptchaToken(token)}
           />

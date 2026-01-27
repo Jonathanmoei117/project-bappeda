@@ -31,10 +31,7 @@ export function DateFilter({ date, setDate }: DateFilterProps) {
             id="date"
             variant={"outline"}
             className={cn(
-              // [UBAH DI SINI] 
-              // Dari: "w-[300px] ..." -> Menjadi: "w-auto min-w-[240px] ..."
-              // w-auto: Lebar ngikutin teks
-              // min-w-[240px]: Supaya kalau kosong ("Pilih Rentang...") gak kekecilan
+              // Styling agar lebar menyesuaikan konten tapi tidak terlalu kecil
               "w-auto min-w-[240px] justify-start text-left font-normal border-gray-200 shadow-sm hover:bg-gray-50",
               !date && "text-muted-foreground"
             )}
@@ -61,7 +58,7 @@ export function DateFilter({ date, setDate }: DateFilterProps) {
             defaultMonth={date?.from}
             selected={date}
             onSelect={setDate}
-            numberOfMonths={2}
+            numberOfMonths={2} // Menampilkan 2 bulan sekaligus
             locale={id}
             captionLayout="dropdown" // Navigasi Tahun
             fromYear={2020}

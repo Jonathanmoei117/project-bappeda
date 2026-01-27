@@ -20,35 +20,33 @@ export function OpdCombobox() {
   const { selectedOpd, setSelectedOpd, refreshTrigger } = useLayananStore();
 
   const fetchOPD = React.useCallback(async () => {
-  try {
-    setLoading(true);
-    const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
-    if (!response.ok) throw new Error("Gagal mengambil data OPD dari server");
+    try {
+      setLoading(true);
+      const response = await fetch(`${apiUrl}/opd`, { credentials: 'include' });
+      if (!response.ok) throw new Error("Gagal mengambil data OPD dari server");
 
-    const result = await response.json();
+      const result = await response.json();
 
-    // Kalau backend mengembalikan { data: [...] } → ambil result.data
-    const data = Array.isArray(result) ? result : result.data || [];
+      // Kalau backend mengembalikan { data: [...] } → ambil result.data
+      const data = Array.isArray(result) ? result : result.data || [];
 
-    setOpdList(data);
-  } catch (error) {
-    console.error("Error fetching OPD:", error);
-    setOpdList([]); // fallback agar tidak error map
-  } finally {
-    setLoading(false);
-  }
-}, []);
-
+      setOpdList(data);
+    } catch (error) {
+      console.error("Error fetching OPD:", error);
+      setOpdList([]); 
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     fetchOPD();
-  }, [fetchOPD, refreshTrigger]); // Tambah refreshTrigger sebagai dependency
+  }, [fetchOPD, refreshTrigger]);
 
   const truncateText = (text: string, maxLength: number = 35) => {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength) + "...";
   };
-
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -57,7 +55,8 @@ export function OpdCombobox() {
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-[250px] justify-between text-gray-700 overflow-hidden"
+          // [UPDATED] Penyesuaian Style: Tambah bg-gray-50 dan border-gray-300
+          className="w-[250px] justify-between text-gray-700 bg-gray-50 border-gray-300 overflow-hidden"
         >
           {selectedOpd ? (
             <span title={selectedOpd.nama_opd}>
@@ -103,7 +102,6 @@ export function OpdCombobox() {
           </CommandList>
         </Command>
       </PopoverContent>
-
     </Popover>
   );
 }

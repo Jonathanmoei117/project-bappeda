@@ -98,10 +98,10 @@ export default function DetailLaporanPelayananPage({ params }: { params: Promise
   }, [id, apiUrl]);
 
   const renderFileContent = () => {
-    if (!data?.dokumen) return <p className="italic text-gray-500 text-center mt-4">Tidak ada dokumen.</p>;
+    if (!data?.dokumen_path) return <p className="italic text-gray-500 text-center mt-4">Tidak ada dokumen.</p>;
     
-    const fileUrl = `${apiUrl}/file/${data.dokumen}`;
-    const fileName = data.dokumen; 
+    const fileUrl = `${apiUrl}/file/${data.dokumen_path}`;
+    const fileName = data.dokumen_path;
     const isPdf = fileName.toLowerCase().endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
 

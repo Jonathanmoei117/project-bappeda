@@ -150,7 +150,8 @@ export default function LaporanPublikPage() {
   };
 
   const handleDetail = (item: FormPemohon) => {
-    router.push(`/opd/dashboard/laporan-masyarakat/detail/${item.id}`); 
+    // Gunakan id_form_pemohon sesuai tipe data baru
+    router.push(`/opd/dashboard/laporan-masyarakat/detail/${item.id_form_pemohon}`);
   };
 
   // ============================================================================
@@ -250,10 +251,10 @@ export default function LaporanPublikPage() {
     },
     // Kolom 3: Jenis Layanan
     {
-      fieldId: "jenis_layanan", label: "JENIS LAYANAN",
+      fieldId: "id_jenis_pelayanan", label: "JENIS LAYANAN",
       render: (data) => (
         <div className="text-left font-normal text-base">
-          <span className="text-base text-black">{data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.jenis_layanan}`}</span>
+          <span className="text-base text-black">{data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.id_jenis_pelayanan}`}</span>
         </div>
       ),
     },

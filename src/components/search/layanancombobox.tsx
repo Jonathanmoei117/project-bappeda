@@ -19,7 +19,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/app/
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
-export function JenisLayananCombobox() {
+// [TAMBAHAN] Interface props agar bisa menerima isDisabled
+interface JenisLayananComboboxProps {
+  isDisabled?: boolean;
+}
+
+export function JenisLayananCombobox({ isDisabled }: JenisLayananComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [jenisLayananList, setJenisLayananList] = React.useState<JenisPelayanan[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -40,8 +45,7 @@ export function JenisLayananCombobox() {
 
     try {
       setLoading(true);
-      console.log("Fetching jenis layanan untuk OPD:", selectedOpd.id_opd);
-
+      
       const response = await fetch(
         `${apiUrl}/standar-pelayanan/opd/${selectedOpd.id_opd}/publik`,
         { credentials: "include" }
@@ -52,8 +56,7 @@ export function JenisLayananCombobox() {
       }
 
       const result = await response.json();
-      console.log("Data diterima:", result);
-
+      
       // Ambil data dari response
       const rawData = result.data || result || [];
 
@@ -62,7 +65,6 @@ export function JenisLayananCombobox() {
         (item: JenisPelayanan) => item.status_validasi === "Disetujui"
       );
 
-      console.log("Data setelah filter:", approvedData);
       setJenisLayananList(approvedData);
     } catch (error) {
       console.error("Error fetching jenis layanan:", error);
@@ -90,8 +92,9 @@ export function JenisLayananCombobox() {
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-[250px] justify-between text-gray-700"
-          disabled={!selectedOpd || loading}
+          // [UPDATE STYLE] w-full, bg-gray-50, border-gray-300
+          className="w-full justify-between text-gray-700 bg-gray-50 border-gray-300"
+          disabled={isDisabled || loading}
         >
           <span className="truncate block text-left flex-1">
             {loading
@@ -104,7 +107,7 @@ export function JenisLayananCombobox() {
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-[350px] p-0"> {/* Diperlebar menjadi 350px */}
+      <PopoverContent className="w-[350px] p-0"> 
         <Command>
           <CommandInput
             placeholder="Cari Jenis Layanan..."
@@ -136,11 +139,11 @@ export function JenisLayananCombobox() {
                               );
                               setOpen(false);
                             }}
-                            className="flex items-start py-2" // Tambah padding vertikal
+                            className="flex items-start py-2" 
                           >
                             <Check
                               className={cn(
-                                "mr-2 h-4 w-4 flex-shrink-0 mt-0.5", // Margin top untuk alignment
+                                "mr-2 h-4 w-4 flex-shrink-0 mt-0.5", 
                                 selectedJenisLayanan?.id_jenis_pelayanan ===
                                   jenisLayanan.id_jenis_pelayanan
                                   ? "opacity-100"
@@ -152,8 +155,8 @@ export function JenisLayananCombobox() {
                             </span>
                           </CommandItem>
                         </TooltipTrigger>
-                        <TooltipContent 
-                          side="right" 
+                        <TooltipContent
+                          side="right"
                           align="center"
                           className="max-w-xs bg-gray-900 text-white"
                         >

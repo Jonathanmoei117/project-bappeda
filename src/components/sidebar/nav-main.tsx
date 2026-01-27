@@ -9,7 +9,6 @@ import {
 } from "@/app/ui/collapsible"
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -43,11 +42,6 @@ export function NavMain({ items }: { items: NavItem[] }) {
       <SidebarMenu>
         {items.map((item, index) => (
           <React.Fragment key={item.title + index}>
-            {item.groupLabel && (
-              <SidebarGroupLabel>
-                {item.groupLabel}
-              </SidebarGroupLabel>
-            )}
             {!item.items || item.items.length === 0 ? (
               // Menu Tanpa Sub-item
               <SidebarMenuItem>

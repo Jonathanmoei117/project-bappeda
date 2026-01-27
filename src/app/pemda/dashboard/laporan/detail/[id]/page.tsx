@@ -98,8 +98,7 @@ export default function DetailLaporanPage() {
   const router = useRouter();
   const [data, setData] = useState<JenisPelayanan | null>(null);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
@@ -217,7 +216,6 @@ export default function DetailLaporanPage() {
 
   return (
     <div className="p-2 min-h-screen w-full">
-      {/* --- BREADCRUMB --- */}
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -226,7 +224,7 @@ export default function DetailLaporanPage() {
                 href="/pemda/dashboard"
                 className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
               >
-                <House className="w-5 h-5" /> Dashboard
+                <House className="w-5 h-5" />
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
@@ -235,7 +233,7 @@ export default function DetailLaporanPage() {
                 onClick={handleNavigateToLayanan}
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
-                Layanan
+                Laporan
               </button>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
@@ -270,7 +268,6 @@ export default function DetailLaporanPage() {
 
           {/* KOLOM KIRI: STATUS & TANGGAL */}
           <div className="lg:col-span-1 space-y-4">
-            {/* Kartu Status */}
             <div
               className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-lg ${getStatusColor(
                 data.status_validasi
@@ -337,7 +334,21 @@ export default function DetailLaporanPage() {
             <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
             <DetailItem number={4} label="Produk Pelayanan" value={data.produk_pelayanan} />
             <DetailItem number={5} label="Waktu Pelayanan" value={data.waktu_pelayanan} />
-            <DetailItem number={6} label="Biaya / Tarif" value={data.biaya_tarif ? `Rp ${Number(data.biaya_tarif).toLocaleString("id-ID")}` : "-"} />
+            <DetailItem
+              number={6}
+              label="Biaya / Tarif"
+              value={(() => {
+                const tarif = data.biaya_tarif;
+                if (!tarif || tarif === "0" || tarif.trim() === "") {
+                  return "Gratis";
+                }
+                const num = Number(tarif);
+                if (!isNaN(num)) {
+                  return `Rp ${new Intl.NumberFormat("id-ID").format(num)}`;
+                }
+                return tarif;
+              })()}
+            />
           </AccordionSection>
 
           <AccordionSection title="Fasilitas & Pelaksana" icon={<Users />}>

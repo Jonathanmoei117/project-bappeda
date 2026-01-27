@@ -1,288 +1,125 @@
-"use client";
+"use client"
 
-import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ChevronRight, type LucideIcon } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-
+import { ChevronRight } from "lucide-react"
+import Link from "next/link"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/app/ui/collapsible";
-
+} from "@/app/ui/collapsible"
 import {
   SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar, 
-} from "@/app/ui/sidebar";
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "@/app/ui/sidebar"
+import * as React from "react"
+import { usePathname } from "next/navigation"
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/app/ui/dropdown-menu";
 
-export type NavOpdItemType = {
-  title: string;
-  href?: string;
-  icon?: LucideIcon;
-  groupLabel?: string;
+export type NavItem = {
+  title: string
+  url: string
+  icon?: React.ElementType
+  groupLabel?: string 
+  isActive?: boolean
   items?: {
-    title: string;
-    href: string;
-    icon?: LucideIcon;
-  }[];
-};
-
-function NavOpdSubMenu({ item }: { item: NavOpdItemType }) {
-  const pathname = usePathname();
-  const { state, isMobile } = useSidebar(); 
-  const Icon = item.icon;
-  
-  const isChildActive = item.items?.some((subItem) => pathname === subItem.href) ?? false;
-  const [open, setOpen] = React.useState(isChildActive);
-
-  React.useEffect(() => {
-    if (isChildActive) setOpen(true);
-  }, [pathname, isChildActive]);
-
-  // ========================================================
-  // 1. MODE COLLAPSED (DROPDOWN)
-  // ========================================================
-  // ========================================================
-  // 1. MODE COLLAPSED (DROPDOWN / MINI SIDEBAR) - FINAL FIX V2
-  // ========================================================
-  if (state === "collapsed" && !isMobile) {
-    return (
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              tooltip={item.title}
-              className={`flex items-center justify-center rounded-md p-2 transition-all ${
-                isChildActive 
-                  ? "bg-white text-black shadow-md hover:!bg-white hover:!text-black"
-                  : "text-white hover:!bg-white hover:!text-black" 
-              }`}
-            >
-              {Icon && <Icon className="w-4 h-4" />}
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          
-          <DropdownMenuContent
-            side="right"
-            align="start"
-            sideOffset={12}
-            className="w-fit min-w-[220px] bg-[#001F33]/80 backdrop-blur-xl border-white/20 text-white p-3 shadow-2xl rounded-xl overflow-visible"
-          >
-            {/* JUDUL MENU UTAMA */}
-            {/* [UBAH] pl-2 jadi pl-0 (atau hapus class pl) agar teks mundur ke kiri */}
-            <div className="relative mb-2 pl-0 border-b border-white/10 pb-2">
-              <div className="text-[11px] font-extrabold text-white tracking-widest uppercase">
-                {item.title}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1 pl-4">
-              {item.items?.map((subItem, idx) => {
-                const isActive = pathname === subItem.href;
-                return (
-                  <DropdownMenuItem key={idx} asChild className="focus:bg-transparent p-0 relative focus:outline-none">
-                    <Link
-                      href={subItem.href}
-                      // Tetap pertahankan ml-3 agar tombol ada jarak dari garis L
-                      className={`ml-3 group relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible focus:outline-none
-                        
-                        /* === GARIS KONEKTOR (L-SHAPE) === */
-                        before:content-[''] 
-                        before:absolute 
-                        
-                        /* POSISI: left -20px, lebar 20px */
-                        before:left-[-20px] 
-                        before:w-[20px] 
-                        
-                        /* LOGIKA TINGGI (CHAINING) */
-                        ${idx === 0 
-                           ? "before:top-[-12px] before:h-[32px]" 
-                           : idx === 1
-                             ? "before:top-[-56px] before:h-[76px]"
-                             : "before:top-[-100px] before:h-[120px]"
-                        }
-                        
-                        before:border-l-2 
-                        before:border-b-2 
-                        before:rounded-bl-lg
-                        before:transition-all 
-                        before:duration-300
-
-                        ${isActive
-                          ? "bg-white text-black font-bold shadow-md before:border-white hover:!bg-white hover:!text-black"
-                          : "text-white bg-white/10 before:border-white/30 hover:!bg-white hover:!text-black hover:shadow-md hover:before:border-white"
-                        }
-                      `}
-                    >
-                      <div className="flex items-center gap-2 z-10">
-                        {subItem.icon && (
-                          <subItem.icon 
-                            className={`w-4 h-4 shrink-0 transition-colors ${
-                              isActive ? "text-black" : "text-white group-hover:text-black"
-                            }`} 
-                          />
-                        )}
-                        <span className="whitespace-nowrap">{subItem.title}</span>
-                      </div>
-                    </Link>
-                  </DropdownMenuItem>
-                );
-              })}
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    );
-  }
-
-  // ========================================================
-  // 2. MODE EXPANDED (TAMPILAN UTAMA) - UPDATE DISINI
-  // ========================================================
-  return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <SidebarMenuItem>
-        <CollapsibleTrigger asChild>
-          <SidebarMenuButton
-            className={`flex w-full items-center justify-between rounded-md transition-all duration-300 p-2 z-10 relative
-            ${isChildActive 
-                ? "bg-white/40 backdrop-blur-md text-black font-bold shadow-lg"
-                : "bg-white/10 backdrop-blur-sm text-white hover:bg-white/30 hover:text-white" 
-            }`}
-          >
-            <div className="flex items-center space-x-2">
-              {Icon && <Icon className="w-4 h-4" />}
-              <span>{item.title}</span>
-            </div>
-            <motion.div animate={{ rotate: open ? 90 : 0 }}>
-              <ChevronRight className="w-4 h-4 opacity-70" />
-            </motion.div>
-          </SidebarMenuButton>
-        </CollapsibleTrigger>
-        
-        <AnimatePresence initial={false}>
-          {open && (
-            <CollapsibleContent asChild forceMount>
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
-                className="overflow-hidden ml-4 mt-1 space-y-1 pl-9 group-data-[collapsible=icon]:hidden"
-              >
-                {item.items?.map((subItem, idx) => {
-                  const isActive = pathname === subItem.href;
-                  return (
-                    <SidebarMenuButton
-                      key={idx}
-                      asChild
-                      isActive={isActive}
-                      /* --- PERUBAHAN DI SINI: text-[13px] dan px-2 --- */
-                      className={`relative flex items-center text-[13px] font-bold rounded-md px-2 py-2 transition-all duration-200 overflow-visible
-                      
-                      before:content-[''] 
-                      before:absolute 
-                      
-                      /* FIX ALIGNMENT PARENT ICON */
-                      before:-left-[36px] 
-                      before:w-[36px] 
-                      before:top-[-73px]
-                      before:h-[90px]
-                      
-                      before:border-l-2 
-                      before:border-b-2 
-                      before:rounded-bl-lg 
-                      before:transition-all 
-                      before:duration-300
-                      
-                      ${idx === 0 ? "before:top-[-62px] before:h-[82px]" : ""}
-                      
-                      ${isActive
-                        ? "bg-white/60 backdrop-blur-md text-black shadow-md before:border-white"
-                        : "bg-white/10 backdrop-blur-sm text-white/90 before:border-white/20 hover:bg-white/30 hover:text-white"
-                      }`}
-                    >
-                      <Link href={subItem.href} className="flex items-center w-full min-w-0">
-                        {/* --- TAMBAHKAN shrink-0 AGAR IKON TIDAK GEPENG --- */}
-                        {subItem.icon && <subItem.icon className="w-4 h-4 mr-2 shrink-0" />}
-                        
-                        {/* --- TAMBAHKAN truncate AGAR TEKS RAPI DI DALAM --- */}
-                        <span className="truncate whitespace-nowrap group-data-[collapsible=icon]:hidden">
-                          {subItem.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  );
-                })}
-              </motion.div>
-            </CollapsibleContent>
-          )}
-        </AnimatePresence>
-      </SidebarMenuItem>
-    </Collapsible>
-  );
+    title: string
+    url: string
+    icon?: React.ElementType
+  }[]
 }
 
-// Navopd Utama
-export function Navopd({ items }: { items: NavOpdItemType[] }) {
-  const pathname = usePathname();
-  const { state } = useSidebar();
+
+export function NavOpd({ items }: { items: NavItem[] }) {
+  const pathname = usePathname()
 
   return (
     <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-4">
-        {items.map((item, index) => {
-          const hasSubmenu = item.items && item.items.length > 0;
-          const Icon = item.icon;
-
-          return (
-            <div key={item.title + index} className="flex flex-col gap-1">
-              {item.groupLabel && state === "expanded" && (
-                <SidebarGroupLabel className="px-0 py-2 text-sm font-semibold text-white">
-                  {item.groupLabel}
-                </SidebarGroupLabel>
-              )}
-
-              <SidebarMenu>
-                {hasSubmenu ? (
-                  <NavOpdSubMenu item={item} />
-                ) : (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={state === "collapsed" ? item.title : undefined}
-                      isActive={pathname === item.href}
-                      className={`rounded-md transition-all duration-300 p-2
-                      ${pathname === item.href 
-                        ? "bg-white text-black font-semibold hover:!bg-white hover:!text-black"
-                        : "text-white hover:!bg-white hover:!text-black"
-                      }`}
-                    >
-                      <Link href={item.href!}>
-                        {Icon && <Icon className="w-4 h-4 mr-2" />}
-                        <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
-                      </Link>
+      <SidebarMenu>
+        {items.map((item, index) => (
+          <React.Fragment key={item.title + index}>
+            {!item.items || item.items.length === 0 ? (
+              // Menu Tanpa Sub-item
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip={item.title} isActive={pathname === item.url}>
+                  <Link href={item.url}>
+                    {item.icon && <item.icon className="size-4" />}
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ) : (
+              // Menu Dengan Sub-item (Collapsible)
+              <Collapsible
+                asChild
+                defaultOpen={item.isActive || item.items.some(sub => pathname === sub.url)}
+                className="group/collapsible"
+              >
+                <SidebarMenuItem>
+                  <CollapsibleTrigger asChild>
+                    <SidebarMenuButton tooltip={item.title}>
+                      {item.icon && <item.icon className="size-4" />}
+                      <span>{item.title}</span>
+                      <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
-              </SidebarMenu>
-            </div>
-          );
-        })}
-      </SidebarGroupContent>
+                  </CollapsibleTrigger>
+                 <CollapsibleContent>
+                  <SidebarMenuSub className="border-none ml-4 pl-0">
+                    {item.items.map((subItem) => {
+                      const isActive = pathname === subItem.url;
+
+                      return (
+                        <SidebarMenuSubItem key={subItem.title} className="list-none">
+                          <SidebarMenuSubButton asChild className="p-0 hover:bg-transparent">
+                            <Link
+                              href={subItem.url}
+                              className={`group relative flex items-center text-sm rounded-md px-3 py-2 transition-all duration-200 overflow-visible focus:outline-none ml-5
+                              
+                              /* === INDIKATOR TITIK (DOT) === */
+                              before:content-[''] 
+                              before:absolute 
+                              before:left-[-14px]           
+                              before:top-1/2                
+                              before:-translate-y-1/2      
+                              before:w-1.5                  
+                              before:h-1.5                 
+                              before:rounded-full          
+                              before:transition-all 
+                              before:duration-300
+
+                          
+                              ${isActive
+                                ? "bg-gradient-to-r from-gray-200 to-gray-300 text-black font-bold shadow-sm before:bg-gray-600"
+                                : "text-gray-500 bg-transparent before:bg-gray-300 hover:bg-gray-100 hover:text-black hover:before:bg-gray-600"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 z-10">
+                                {subItem.icon && (
+                                  <subItem.icon 
+                                    className={`w-4 h-4 shrink-0 transition-colors ${
+                                      isActive ? "text-black" : "text-gray-400 group-hover:text-black"
+                                    }`} 
+                                  />
+                                )}
+                                <span className="whitespace-nowrap">{subItem.title}</span>
+                              </div>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      );
+                    })}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+                </SidebarMenuItem>
+              </Collapsible>
+            )}
+          </React.Fragment>
+        ))}
+      </SidebarMenu>
     </SidebarGroup>
-  );
+  )
 }

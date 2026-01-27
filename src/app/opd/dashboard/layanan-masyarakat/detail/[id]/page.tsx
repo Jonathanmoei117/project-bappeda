@@ -119,10 +119,15 @@ export default function DetailPublikPage({ params }: { params: Promise<{ id: str
   };
 
   const renderFileContent = () => {
-    if (!data?.dokumen) return <p className="italic text-gray-500 text-center mt-4">Tidak ada dokumen lampiran.</p>;
+    // Ubah .dokumen menjadi .dokumen_path
+    if (!data?.dokumen_path) return <p className="italic text-gray-500 text-center mt-4">Tidak ada dokumen lampiran.</p>;
     
-    const fileUrl = `${apiUrl}/file/${data.dokumen}`;
-    const fileName = data.dokumen.toLowerCase();
+    // Ubah .dokumen menjadi .dokumen_path
+    const fileUrl = `${apiUrl}/file/${data.dokumen_path}`;
+    
+    // Ubah .dokumen menjadi .dokumen_path
+    const fileName = data.dokumen_path.toLowerCase();
+    
     const isPdf = fileName.endsWith(".pdf");
     const isImage = /\.(jpe?g|png|gif|webp)$/i.test(fileName);
 

@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader } from "@/app/ui/card";
 import { Star, StarHalf, MoreHorizontal, ChevronLeft, ChevronRight, Filter, Check, Home, Calendar as CalendarIcon} from "lucide-react"; 
 import api from "@/lib/axios";
-import { Penilaian, OfficerSummary } from "@/types/layanan";
+import { Penilaian } from "@/types/layanan";
 import Search from "@/components/search/search";
 import { Table, Columns } from "@/components/table/table";
 import { Button } from "@/app/ui/button";
@@ -21,6 +21,16 @@ interface ApiResponse {
   data: Penilaian[];
 }
 
+// [FIX] Definisikan Interface Lokal di sini
+interface OfficerSummary {
+  name: string;
+  totalScore: number;
+  count: number;
+  average: string;
+  latestLayanan: string;
+  reviews: Penilaian[];
+}
+
 export default function RatingKepegawaianPage() {
   const searchParams = useSearchParams();
   
@@ -32,7 +42,7 @@ export default function RatingKepegawaianPage() {
 
   // --- STATE DATA ---
   const [rawRatings, setRawRatings] = useState<Penilaian[]>([]);
-  const [isLoading, setIsLoading] = useState(true); // Default loading true saat mount
+  const [isLoading, setIsLoading] = useState(true); 
   const [isDetailLoading, setIsDetailLoading] = useState(false); 
   
   // --- STATE INTERAKSI ---
@@ -70,11 +80,10 @@ export default function RatingKepegawaianPage() {
     };
 
     fetchRatings();
-  }, []); // Empty dependency array = Reset setiap kali pindah menu/halaman baru
+  }, []); 
 
   // --- 2. HANDLER TANGGAL ---
   const handleDateSelect = (type: 'from' | 'to', date: Date | undefined) => {
-    // Reset seleksi petugas saat tanggal berubah agar data konsisten
     setSelectedOfficerName(null);
 
     if (type === 'from') {
@@ -89,7 +98,6 @@ export default function RatingKepegawaianPage() {
 
   // --- 3. FILTER DATA BY DATE & GROUPING ---
   const officerList: OfficerSummary[] = useMemo(() => {
-    // Jika tanggal belum dipilih, return kosong (atau bisa diganti logic untuk tampilkan semua)
     if (!dateFrom || !dateTo) return [];
 
     const startDate = new Date(dateFrom); startDate.setHours(0, 0, 0, 0);
@@ -220,7 +228,7 @@ export default function RatingKepegawaianPage() {
   const columns: Columns<OfficerSummary>[] = [
     {
       fieldId: "name", 
-      label: "Nama Petugas", // Label Header Tabel
+      label: "Nama Petugas", 
       render: (item) => (
         <div className="py-2 pr-2">
           <p 
@@ -255,9 +263,8 @@ export default function RatingKepegawaianPage() {
           </BreadcrumbList>
         </Breadcrumb>
 
-        {/* DATE PICKER (TANPA TOMBOL AKTIFKAN) */}
+        {/* DATE PICKER */}
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto bg-white p-1.5 rounded-lg border border-gray-200 shadow-sm">
-            {/* Date Picker FROM */}
             <div className="w-full sm:w-[150px]">
                 <Popover open={isCalendarFromOpen} onOpenChange={setIsCalendarFromOpen}>
                   <PopoverTrigger asChild>
@@ -273,7 +280,6 @@ export default function RatingKepegawaianPage() {
             
             <span className="hidden sm:inline text-gray-300">-</span>
             
-            {/* Date Picker TO */}
             <div className="w-full sm:w-[150px]">
                  <Popover open={isCalendarToOpen} onOpenChange={setIsCalendarToOpen}>
                   <PopoverTrigger asChild>
@@ -289,7 +295,6 @@ export default function RatingKepegawaianPage() {
         </div>
       </div>
 
-      {/* JUDUL HALAMAN */}
       <div className="mb-6 px-1 text-center">
          <h1 className="text-3xl font-bold text-[#004e5d]">Evaluasi Kinerja</h1>
          <p className="text-gray-500 mt-2 text-lg">Analisis Rating dan Masukan Per Petugas.</p>
@@ -304,7 +309,6 @@ export default function RatingKepegawaianPage() {
                 placeholder="Cari Nama Petugas..." 
                 value={searchTerm} 
                 onChange={(e) => setSearchTerm(e.target.value)} 
-                // Tidak perlu disabled karena selalu aktif jika data ada
             />
           </CardHeader>
           <CardContent className="p-0 overflow-y-auto custom-scrollbar">
@@ -327,7 +331,6 @@ export default function RatingKepegawaianPage() {
           <CardContent className="p-0 h-full flex flex-col relative overflow-hidden">
             
             {!selectedOfficer ? (
-              // Empty State
               <div className="h-full flex flex-col items-center justify-center text-center p-8">
                 <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6"><MoreHorizontal className="w-12 h-12 text-gray-300" /></div>
                 <h3 className="text-xl font-semibold text-gray-900">
@@ -341,11 +344,10 @@ export default function RatingKepegawaianPage() {
               <DetailLoading />
             ) : (
               <>
-                {/* 1. HEADER INFO (FIXED) */}
+                {/* 1. HEADER INFO */}
                 <div className="flex-none p-8 border-b border-gray-100 bg-gradient-to-b from-white to-gray-50/50 z-10">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-5">
-                      {/* [UPDATE] Tambahkan Label Nama Petugas */}
                       <div className="flex flex-col">
                         <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">
                           Nama Petugas :
@@ -357,7 +359,6 @@ export default function RatingKepegawaianPage() {
                     </div>
 
                     <div className="text-right">
-                      {/* ... (bagian Rata-rata Rating biarkan tetap sama) ... */}
                       <div className="flex flex-col items-end justify-center">
                         <span className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">
                           Rata-rata Rating
@@ -379,7 +380,7 @@ export default function RatingKepegawaianPage() {
                   </div>
                 </div>
 
-                {/* 2. TOOLBAR FILTER (FIXED - KANAN ATAS) */}
+                {/* 2. TOOLBAR FILTER */}
                 <div className="flex-none px-8 py-3 bg-white border-b border-gray-100 flex items-center justify-end z-10 shadow-sm">
                    <div className="relative">
                       <Button 
@@ -413,26 +414,23 @@ export default function RatingKepegawaianPage() {
                     </div>
                 </div>
 
-                {/* 3. LIST KOMENTAR (SCROLLABLE) */}
+                {/* 3. LIST KOMENTAR */}
                 <div className="flex-1 overflow-y-auto bg-gray-50/30 p-8 custom-scrollbar">
                   <div className="space-y-4">
                     {currentComments.length > 0 ? currentComments.map((review, index) => (
-                      <div key={review.id || index} className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+                      <div key={review.id_penilaian || index} className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
                         <div className="flex justify-between items-start mb-3">
                           
-                          {/* UPDATE: Layout Nomor, Layanan, dan Tanggal */}
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2">
                                 <span className="text-xs font-bold bg-blue-50 text-blue-700 px-2 py-1 rounded">
                                 {(commentPage - 1) * commentsPerPage + index + 1}
                                 </span>
-                                {/* Nama Layanan Terkait (Berjejer dengan nomor) */}
                                 <span className="text-sm font-semibold text-gray-700">
                                     {review.jenis_pelayanan?.nama_standar || "Layanan Umum"}
                                 </span>
                             </div>
                             
-                            {/* Tanggal (Di bawah) */}
                             <span className="text-xs text-gray-400 pl-1">
                                 {new Date(review.created_at).toLocaleDateString("id-ID", { 
                                     day: 'numeric', 
@@ -470,18 +468,15 @@ export default function RatingKepegawaianPage() {
                   </div>
                 </div>
                 
-                {/* 4. FOOTER PAGINATION & INFO (FIXED BOTTOM - CENTER) */}
+                {/* 4. FOOTER PAGINATION */}
                 <div className="flex-none p-4 bg-white border-t border-gray-100 flex items-center justify-center gap-6 z-10">
-                    {/* Info Data */}
                     <span className="text-xs text-gray-500 font-medium">
                         {totalItems > 0 
-                          // UBAH DISINI: Ganti ${totalItems} menjadi ${endRange}
-                          ? `Menampilkan ${startRange} - ${endRange} dari ${endRange} data`
+                          ? `Menampilkan ${startRange} - ${endRange} dari ${totalItems} data`
                           : "Tidak ada data"
                         }
                     </span>
 
-                    {/* Tombol Pagination */}
                     <div className="flex items-center gap-2">
                       <Button 
                         variant="outline" 

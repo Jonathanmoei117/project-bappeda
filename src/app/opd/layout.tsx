@@ -1,7 +1,7 @@
 // src/app/opd/layout.tsx
 import LayoutClient from "@/components/layout/LayoutClient";
 import { cookies } from "next/headers";
-import { redirect } from 'next/navigation'; // <-- 1. Import fungsi redirect
+import { redirect } from 'next/navigation'; 
 
 
 type User = {
@@ -11,7 +11,6 @@ type User = {
   opd: string;
 };
 
-// DIUBAH: Fungsi ini sekarang menjadi 'async' untuk menggunakan cookies()
 export default async function OpdLayout({
   children,
 }: {
@@ -35,7 +34,6 @@ export default async function OpdLayout({
     redirect('/login');
   }
 
-  // Jika user ada, baru render LayoutClient dengan prop user
   return (
     <LayoutClient user={user} defaultOpen={true}>
       {children}

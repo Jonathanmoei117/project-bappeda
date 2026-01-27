@@ -26,9 +26,8 @@ export default function Footer() {
             Pemerintah Kota Madiun
           </h2>
 
-          <p className="text-white/80 text-sm leading-relaxed mb-6">
-            Badan Perencanaan Pembangunan Daerah Kota Madiun berkomitmen mendukung inovasi,
-            transparansi, dan pembangunan berkelanjutan.
+          <p className="text-white/80 text-sm text-justify leading-relaxed mb-6">
+           Pemkot Madiun terus berinovasi dalam pelayanan publik dengan mengedepankan transparansi dan prinsip pembangunan berkelanjutan untuk kemajuan kota.
           </p>
 
           {/* Social Media dengan React Icons */}
@@ -89,15 +88,15 @@ export default function Footer() {
           <div className="flex items-center gap-3 text-white/90">
             <FaEnvelope size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
-              <span className="font-semibold text-[#24364B]">Email:</span> bappeda@madiunkota.go.id
+              <span className="font-semibold text-[#24364B]">Email:</span> pemkot@madiunkota.go.id
             </p>
           </div>
 
           <div className="flex items-center gap-3 text-white/90">
             <FaClock size={20} className="text-[#24364B] flex-shrink-0" />
             <p>
-              <span className="font-semibold text-[#24364B]">Jam Layanan:</span> Senin-Jumat,
-              08.00-16.00 WIB
+              <span className="font-semibold text-[#24364B]">Jam Layanan:</span> Senin–Jumat,
+              08.00–16.00 WIB
             </p>
           </div>
         </div>

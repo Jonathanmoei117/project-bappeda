@@ -4,19 +4,21 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, ArrowLeft, Loader2, House, Star, Smile } from "lucide-react";
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import ReCAPTCHA from "react-google-recaptcha"; // 1. Import ReCAPTCHA
+import ReCAPTCHA from "react-google-recaptcha";
 
 import { OpdCombobox } from "@/components/search/combobox";
 import { JenisLayananCombobox } from "@/components/search/layanancombobox";
 import { useLayananStore } from "@/types/layananStore";
 import { Button } from "@/app/ui/button";
-import { Input } from "@/app/ui/input";
 import { Textarea } from "@/app/ui/textarea";
 import { AlertNotification } from "@/app/ui/Alert";
 import { Label } from "@radix-ui/react-label";
 import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardContent } from "@/app/ui/card";
-import PolygonBackground from "@/app/ui/PolygonBackground"
+import PolygonBackground from "@/app/ui/PolygonBackground";
+
+// [UPDATE] Import Interface dari layanan.ts
+import { Pegawai } from "@/types/layanan"; 
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -25,9 +27,12 @@ export default function PenilaianForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   
-  // 2. State untuk Captcha
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   
+  // State untuk menyimpan list pegawai (Menggunakan tipe dari layanan.ts)
+  const [pegawaiList, setPegawaiList] = useState<Pegawai[]>([]);
+  const [isLoadingPegawai, setIsLoadingPegawai] = useState(false);
+
   const router = useRouter();
 
   const {
@@ -42,8 +47,29 @@ export default function PenilaianForm() {
     setSelectedJenisLayanan(null);
   }, [setSelectedOpd, setSelectedJenisLayanan]);
 
+  // Fetch Pegawai saat OPD dipilih
+  useEffect(() => {
+    if (selectedOpd?.id_opd) {
+      setIsLoadingPegawai(true);
+      fetch(`${apiUrl}/pegawai/opd/${selectedOpd.id_opd}/public`)
+        .then((res) => res.json())
+        .then((data) => {
+          setPegawaiList(data.data || []);
+        })
+        .catch((err) => {
+          console.error("Gagal ambil pegawai:", err);
+          setPegawaiList([]);
+        })
+        .finally(() => setIsLoadingPegawai(false));
+    } else {
+      setPegawaiList([]);
+    }
+    // Reset nama pengisi jika OPD berubah
+    setFormData(prev => ({ ...prev, nama_pengisi: "" }));
+  }, [selectedOpd]);
+
   const [formData, setFormData] = useState({
-    nama_pengisi: "",
+    nama_pengisi: "", 
     rating_kecepatan: 0,
     rating_ketepatan: 0,
     rating_keramahan: 0,
@@ -58,7 +84,7 @@ export default function PenilaianForm() {
     const e: Record<string, string> = {};
     if (!selectedOpd) e.opd = "Instansi wajib dipilih";
     if (!selectedJenisLayanan) e.jenis = "Jenis layanan wajib dipilih";
-    if (!formData.nama_pengisi.trim()) e.nama = "Nama pengisi wajib diisi";
+    if (!formData.nama_pengisi.trim()) e.nama = "Nama petugas wajib dipilih"; 
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -77,13 +103,11 @@ export default function PenilaianForm() {
 
   // --- SUBMIT DATA ---
   const handleSubmit = async () => {
-    // Validasi Form
     if (!validateStep2()) {
        AlertNotification("Peringatan", "Mohon lengkapi semua penilaian dan isian.", "warning");
        return;
     }
 
-    // 3. Validasi Captcha
     if (!captchaToken) {
         AlertNotification("Peringatan", "Silakan centang Captcha terlebih dahulu.", "warning");
         return;
@@ -101,7 +125,6 @@ export default function PenilaianForm() {
     body.append("rating", String(finalRating)); 
     body.append("saran", formData.saran);
     body.append("masukan", formData.masukan);
-    // Kirim token captcha ke backend (jika backend melakukan verifikasi)
     body.append("g-recaptcha-response", captchaToken);
 
     try {
@@ -115,10 +138,8 @@ export default function PenilaianForm() {
          throw new Error(data.error || "Gagal mengirim penilaian");
       }
 
-      // AlertNotification("Berhasil", "Terima kasih atas penilaian Anda!", "success");
       setIsSubmitted(true);
       
-      // Reset Form & Captcha
       setStep(1);
       setFormData({
         nama_pengisi: "",
@@ -128,7 +149,7 @@ export default function PenilaianForm() {
         saran: "",
         masukan: "",
       });
-      setCaptchaToken(null); // Reset token captcha
+      setCaptchaToken(null);
       setSelectedOpd(null);
       setSelectedJenisLayanan(null);
     } catch (err) {
@@ -302,19 +323,44 @@ export default function PenilaianForm() {
 
                   <div className="h-px bg-gray-200 my-6" />
 
+                  {/* Dropdown Nama Petugas */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 text-sm font-bold flex items-center justify-center">3</div>
                       <Label htmlFor="nama" className="text-base font-semibold text-gray-800">Nama Petugas</Label>
                     </div>
-                    <Input
-                      id="nama"
-                      placeholder="Masukkan nama lengkap (boleh inisial)"
-                      value={formData.nama_pengisi}
-                      onChange={(e) => setFormData({ ...formData, nama_pengisi: e.target.value })}
-                      className="h-12 text-base focus-visible:ring-blue-500 bg-gray-50 border-gray-300"
-                    />
-                    {errors.nama && <p className="text-xs text-red-500 mt-1 ml-9 font-medium">{errors.nama}</p>}
+                    
+                    <div className="relative">
+                      <select
+                        id="nama"
+                        value={formData.nama_pengisi}
+                        onChange={(e) => setFormData({ ...formData, nama_pengisi: e.target.value })}
+                        className="h-12 w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={!selectedOpd || isLoadingPegawai}
+                      >
+                        <option value="" disabled>
+                          {isLoadingPegawai ? "Sedang memuat data..." : "-- Pilih Petugas Pelayanan --"}
+                        </option>
+                        
+                        {pegawaiList.length > 0 ? (
+                          pegawaiList.map((p) => (
+                            <option key={p.id_user_opd} value={p.nama}>
+                              {p.nama} ({p.jabatan || 'Staf'})
+                            </option>
+                          ))
+                        ) : (
+                          !isLoadingPegawai && selectedOpd && (
+                            <option disabled>Tidak ada data petugas di instansi ini</option>
+                          )
+                        )}
+                      </select>
+                      
+                      {!selectedOpd && (
+                        <p className="text-xs text-gray-500 mt-1 ml-1">*Pilih Instansi terlebih dahulu</p>
+                      )}
+                      
+                      {errors.nama && <p className="text-xs text-red-500 mt-1 ml-1 font-medium">{errors.nama}</p>}
+                    </div>
                   </div>
 
                   <div className="pt-6">
@@ -395,7 +441,6 @@ export default function PenilaianForm() {
                     </div>
                   </div>
 
-                  {/* 4. RECAPTCHA (Dimasukkan disini) */}
                   <div className="flex justify-center mb-6 pt-4">
                     <ReCAPTCHA
                       sitekey="6LdvJT8sAAAAAOtz0A5fF8nb4KEh7jP7GlihyU0g"
@@ -419,7 +464,6 @@ export default function PenilaianForm() {
                       type="button"
                       className="flex-1 h-12 text-base font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-200 rounded-xl"
                       onClick={handleSubmit}
-                      // Disable jika loading atau captcha belum diisi
                       disabled={isLoading || !captchaToken}
                     >
                       {isLoading ? (

@@ -116,7 +116,7 @@ export default function ValidasiPublikPage() {
   };
 
   const handleDetail = (item: FormPemohon) => {
-    router.push(`/opd/dashboard/layanan-masyarakat/detail/${item.id}`);
+    router.push(`/opd/dashboard/layanan-masyarakat/detail/${item.id_form_pemohon}`);
   };
 
   // ============================================================================
@@ -194,10 +194,10 @@ export default function ValidasiPublikPage() {
       render: (data) => <div className="font-normal text-left text-base"><span className="text-black">{data.judul}</span></div>,
     },
     {
-      fieldId: "jenis_layanan", label: "JENIS LAYANAN",
+      fieldId: "id_jenis_pelayanan", label: "JENIS LAYANAN",
       render: (data) => (
         <div className="text-left font-normal text-base">
-          <span className="text-base text-black">{data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.jenis_layanan}`}</span>
+          <span className="text-base text-black">{data.jenis_pelayanan_detail?.nama_standar || `Layanan #${data.id_jenis_pelayanan}`}</span>
         </div>
       ),
     },

@@ -8,15 +8,15 @@ import {
   Database,
   Building2,
   ClipboardList,
-  ArrowRightLeft,
   Users,
   FilePlus2,
-  History,
   HomeIcon,
   Building,
   CheckCircle2,
-  FilePenLine,
   Star,
+  UserCog,
+  Users2,
+  FileText,
 } from "lucide-react";
 
 import {
@@ -99,10 +99,24 @@ export function AppSidebar({
       ];
     }
 
-// --- LOGIKA OPD ---
+    // --- LOGIKA OPD ---
     if (role?.includes("opd")) {
       return [
-        // Group 1: Standar Pelayanan (Sesuai folder Standar-layanan & Standar-laporan)
+        // [GROUP 0] DATA MASTER (Hanya Superadmin OPD)
+        ...(role === "superadminopd" ? [{
+          title: "Data Master",
+          url: "#",
+          icon: Database,
+          items: [
+            {
+              title: "Data Kepegawaian",
+              url: "/opd/dashboard/data-kepegawaian",
+              icon: UserCog,
+            },
+          ],
+        }] : []),
+
+        // [GROUP 1] Standar Pelayanan
         {
           title: "Standar Pelayanan",
           url: "#",
@@ -125,31 +139,20 @@ export function AppSidebar({
           ],
         },
 
-        // Group 2: Layanan Instansi (Internal)
+        // [GROUP 2] Pengajuan Layanan (DIGANTI DENGAN KODE TEMAN)
         {
-          title: "Layanan Instansi",
+          title: "Pengajuan layanan",
           url: "#",
           icon: Building2,
+          isActive: true,
           items: [
-            {
-              title: "Buat Pengajuan",
-              url: "/opd/dashboard/form-pengajuan",
-              icon: FilePenLine,
-            },
-            {
-              title: "Daftar Pengajuan",
-              url: "/opd/dashboard/pengajuan-internal", 
-              icon: ArrowRightLeft,
-            },
-            {
-              title: "Riwayat Validasi",
-              url: "/opd/dashboard/riwayat-validasi", 
-              icon: History,
-            },
+            { title: "Form Pengajuan", url: "/opd/dashboard/pengajuan-opd", icon: FilePlus2 },
+            { title: "Validasi Pengajuan", url: "/opd/dashboard/validasi-opd", icon: Users2 },
+            { title: "Laporan Pengajuan", url: "/opd/dashboard/laporan-opd", icon: FileText },
           ],
         },
 
-        // Group 3: Layanan Masyarakat (Publik)
+        // [GROUP 3] Layanan Masyarakat (Publik)
         {
           title: "Layanan Masyarakat",
           url: "#",

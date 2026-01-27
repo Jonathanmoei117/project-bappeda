@@ -7,39 +7,26 @@ import { Button } from "@/app/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/app/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/ui/popover";
 import { useLayananStore } from "@/types/layananStore";
-// [PERBAIKAN 1] Import tipe DateRange
-import { DateRange } from "react-day-picker";
 
 export function YearCombobox() {
   const [open, setOpen] = React.useState(false);
   
-  const { selectedDate, setSelectedDate } = useLayananStore();
+  // Mengambil state year langsung (sesuai punya teman)
+  // Pastikan di layananStore.ts sudah ada 'selectedYear' dan 'setSelectedYear'
+  const { selectedYear, setSelectedYear } = useLayananStore();
 
   const currentYear = new Date().getFullYear();
+  // Generate array 5 tahun ke belakang
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-  // [PERBAIKAN 2] Gunakan 'as unknown as DateRange' (Safe Casting)
-  // Ini memberi tahu TS: "Saya tahu structure-nya cocok dengan DateRange"
-  const dateRange = selectedDate as unknown as DateRange | undefined;
-  const selectedYear = dateRange?.from ? dateRange.from.getFullYear() : undefined;
-
+  // Handler sederhana: Langsung set angka tahun
   const handleSelect = (yearValue: number) => {
     if (selectedYear === yearValue) {
-      setSelectedDate(undefined);
+      // Jika tahun yang sama diklik, reset (jadi null)
+      setSelectedYear(null);
     } else {
-      const startOfYear = new Date(yearValue, 0, 1);
-      const endOfYear = new Date(yearValue, 11, 31);
-      
-      // [PERBAIKAN 3] Casting ke DateRange saat set data
-      const newRange: DateRange = { 
-        from: startOfYear, 
-        to: endOfYear 
-      };
-      
-      // Kita cast ke 'any' hanya di level store setter JIKA store Abang
-      // strict mengharapkan tipe data lain, tapi di sini kita coba pakai 'as unknown'
-      // agar lolos linting tanpa 'explicit any'
-      setSelectedDate(newRange as unknown as undefined); 
+      // Set tahun baru
+      setSelectedYear(yearValue);
     }
     setOpen(false);
   };
@@ -47,7 +34,17 @@ export function YearCombobox() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open} className="w-[150px] justify-between text-gray-700">
+        <Button 
+          variant="outline" 
+          role="combobox" 
+          aria-expanded={open} 
+          className={cn(
+            "w-[150px] justify-between bg-gray-50 border-gray-300",
+            // Styling teks: Abu-abu jika belum pilih, Hitam jika sudah pilih
+            !selectedYear ? "text-gray-500 font-bold" : "text-gray-900 bg-gray-50"
+          )}
+        >
+          {/* Tampilkan Tahun langsung */}
           {selectedYear ? selectedYear : "Pilih Tahun..."}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -64,7 +61,12 @@ export function YearCombobox() {
                   value={String(year)}
                   onSelect={() => handleSelect(year)}
                 >
-                  <Check className={cn("mr-2 h-4 w-4", selectedYear === year ? "opacity-100" : "opacity-0")} />
+                  <Check 
+                    className={cn(
+                      "mr-2 h-4 w-4", 
+                      selectedYear === year ? "opacity-100" : "opacity-0"
+                    )} 
+                  />
                   {year}
                 </CommandItem>
               ))}
