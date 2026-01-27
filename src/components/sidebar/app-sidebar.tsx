@@ -19,7 +19,7 @@ import {
   SidebarMenuItem,
 } from "@/app/ui/sidebar"
 import { UserRole } from "@/types/layanan"
-import { ArrowRightLeft, BookOpenText, Building2, ClipboardList, FilePlus2, Globe2, HomeIcon, Users } from "lucide-react"
+import {  BookOpenText, Building2, ClipboardList, FilePlus2, FileText, Globe2, HomeIcon,  Users, Users2 } from "lucide-react"
 import { NavOpd } from "./nav-opd"
 
 type User = {
@@ -39,7 +39,6 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
     if (user?.role === "superadminpemda") {
       return [
         {
-          groupLabel: "Data Master",
           title: "Data Master",
           url: "#",
           icon: IconDatabase,
@@ -65,7 +64,6 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
 
     return [
       {
-        groupLabel: "Standar Pelayanan",
         title: "Standar Pelayanan", // Title tetap diisi agar tidak error type
         url: "#",
         icon: IconLayout2,
@@ -89,8 +87,7 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
     return [
       // GROUP 1
       {
-        groupLabel: "Standar Pelayanan Publik",
-        title: "Standar Pelayanan",
+        title: "Standar Pelayanan Publik",
         url: "#",
         icon: BookOpenText,
         isActive: true,
@@ -98,19 +95,18 @@ export function AppSidebar({ user, ...props }: { user: User } & React.ComponentP
       },
       // GROUP 2
       {
-        groupLabel: "Pelayanan OPD",
-        title: "Layanan OPD",
+        title: "Pengajuan layanan",
         url: "#",
         icon: Building2,
         isActive: true,
         items: [
-          { title: "Form Pengajuan", url: "/opd/dashboard/pengajuan", icon: FilePlus2 },
-          { title: "Daftar Pengajuan", url: "/opd/dashboard/pengajuan-internal", icon: ArrowRightLeft },
+          { title: "Form Pengajuan", url: "/opd/dashboard/pengajuan-opd", icon: FilePlus2 },
+          { title: "Validasi Pengajuan", url: "/opd/dashboard/validasi-opd", icon: Users2 },
+          { title: "Laporan Pengajuan", url: "/opd/dashboard/laporan-opd", icon: FileText },
         ],
       },
       // GROUP 3
       {
-        groupLabel: "Permohonan Layanan Masyarakat",
         title: "Pelayanan Masyarakat",
         url: "#",
         icon: Users,

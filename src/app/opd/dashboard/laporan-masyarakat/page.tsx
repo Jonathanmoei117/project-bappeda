@@ -147,7 +147,8 @@ export default function LaporanPublikPage() {
         const allData = response.data.data || [];
 
         // [UBAH 3] Filter Data berdasarkan Bulan dan Tahun dari selectedDate
-        const targetDate = new Date(selectedDate);
+       const rawDate = selectedDate?.from ? selectedDate.from : new Date();
+       const targetDate = new Date(rawDate);
         const targetYear = targetDate.getFullYear();
         const targetMonth = targetDate.getMonth(); // 0-11
 

@@ -29,7 +29,6 @@ import Image from "next/image";
 import ModalValidasi from "@/components/modal/ModalValidasi"
 import { AlertNotification } from "@/app/ui/Alert"
 
-
 interface ApiErrorResponse {
   error?: string;
   message?: string;
@@ -83,25 +82,32 @@ const DetailItem = ({
   </div>
 );
 
-// === ACCORDION SECTION ===
 const AccordionSection = ({
   title,
   icon,
   children,
   defaultOpen = false,
+  onOpen, // Prop baru
 }: {
   title: string;
   icon: React.ReactNode;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  onOpen?: () => void;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
+  const handleToggle = () => {
+    if (!isOpen && onOpen) {
+      onOpen();
+    }
+    setIsOpen(!isOpen);
+  };
+
   return (
     <div className="relative w-full my-4 rounded-2xl overflow-hidden shadow-xl border border-gray-200 bg-gradient-to-b from-[#004e5d] to-[#6dc7d1]">
-      {/* Header dengan gradasi baru */}
       <CardHeader
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggle}
         className="flex flex-row justify-between items-center cursor-pointer px-10 py-5 bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]"
       >
         <div className="flex items-center gap-3 text-[#004e5d] font-semibold">
@@ -114,7 +120,6 @@ const AccordionSection = ({
         />
       </CardHeader>
 
-      {/* Isi Accordion */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -141,6 +146,12 @@ export default function DetailLayananPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<StatusValidasi | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [readSections, setReadSections] = useState({
+    dasar: true,
+    fasilitas: false,
+    jaminan: false,
+    sistem: false,
+  });
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
   const { setShouldRefetchLayanan, setShouldRefetchDashboard } = useLayananStore();
@@ -164,6 +175,25 @@ export default function DetailLayananPage() {
 
   const handleNavigateToLayanan = () => {
     router.push("/pemda/dashboard/Layanan");
+  };
+  const markAsRead = (section: keyof typeof readSections) => {
+    setReadSections((prev) => ({ ...prev, [section]: true }));
+  };
+  const handleActionClick = (status: StatusValidasi) => {
+    const allRead = Object.values(readSections).every((value) => value === true);
+
+    if (!allRead) {
+      AlertNotification(
+        "Peringatan",
+        "Mohon buka dan baca seluruh bagian (Fasilitas, Jaminan, Sistem Mekanisme) terlebih dahulu sebelum melakukan validasi.",
+        "warning",
+        3000,
+        false
+      );
+      return;
+    }
+
+    openModal(status);
   };
 
   const getStatusColor = (status: StatusValidasi | string) => {
@@ -198,11 +228,9 @@ export default function DetailLayananPage() {
         keterangan_validasi: keterangan,
       });
 
-
       setShouldRefetchLayanan(true);
       setShouldRefetchDashboard(true);
 
-      // Tampilkan alert sukses
       AlertNotification(
         "Berhasil!",
         `Layanan berhasil ${selectedStatus.toLowerCase()}!`,
@@ -211,17 +239,14 @@ export default function DetailLayananPage() {
         false
       );
 
-      // Redirect setelah alert
       setTimeout(() => {
         router.push("/pemda/dashboard/Layanan");
       }, 1600);
 
     } catch (error: unknown) {
       console.error("Validation error:", error);
-
       let errorMessage = "Terjadi kesalahan pada server.";
 
-      // Type-safe error handling
       if (isAxiosError(error)) {
         errorMessage = error.response?.data?.error ||
           error.response?.data?.message ||
@@ -233,7 +258,6 @@ export default function DetailLayananPage() {
         errorMessage = error;
       }
 
-      // Tampilkan alert error
       AlertNotification(
         "Gagal!",
         `Gagal memvalidasi layanan: ${errorMessage}`,
@@ -340,17 +364,17 @@ export default function DetailLayananPage() {
                 href="/pemda/dashboard"
                 className="flex items-center gap-2 text-lg text-gray-700 hover:text-black transition-colors duration-200"
               >
-                <House className="w-5 h-5" /> Dashboard
+                <House className="w-5 h-5" />
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
-              <button
-                onClick={handleNavigateToLayanan} // Pastikan fungsi ini ada di component logic
+              <Button
+                onClick={handleNavigateToLayanan}
                 className="flex items-center gap-2 font-normal text-lg text-gray-500 hover:text-black transition-colors duration-200"
               >
                 Layanan
-              </button>
+              </Button>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
@@ -362,7 +386,6 @@ export default function DetailLayananPage() {
         </Breadcrumb>
       </div>
 
-      {/* Main Content Wrapper (Sama seperti OPD) */}
       <motion.div
         className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 50 }}
@@ -381,7 +404,6 @@ export default function DetailLayananPage() {
 
         {/* Grid Info: Status & Keterangan */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Kolom Kiri: Status Card & Tanggal */}
           <div className="lg:col-span-1 space-y-4">
             <div
               className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-lg ${getStatusColor(
@@ -409,7 +431,6 @@ export default function DetailLayananPage() {
               <div className="flex justify-between items-center border-b border-gray-200 pb-2">
                 <span className="text-sm text-gray-500">Tanggal Dibuat</span>
                 <span className="font-medium text-gray-800">
-                  {/* Pastikan fungsi formatDate tersedia atau gunakan import date-fns */}
                   {data.created_at ? new Date(data.created_at).toLocaleDateString("id-ID") : "-"}
                 </span>
               </div>
@@ -424,7 +445,6 @@ export default function DetailLayananPage() {
             </div>
           </div>
 
-          {/* Kolom Kanan: Keterangan Validator */}
           <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
             <label className="flex items-center gap-2 text-sm font-bold text-gray-600 mb-3 uppercase tracking-wider">
               <FileText className="w-4 h-4" />
@@ -440,9 +460,14 @@ export default function DetailLayananPage() {
           </div>
         </div>
 
-        {/* Accordion Sections (Urutan & Icon disamakan dengan OPD) */}
+        {/* Accordion Sections */}
         <div className="space-y-6">
-          <AccordionSection title="Dasar & Persyaratan" icon={<FileText />} defaultOpen>
+          <AccordionSection
+            title="Dasar & Persyaratan"
+            icon={<FileText />}
+            defaultOpen={true}
+            onOpen={() => markAsRead("dasar")}
+          >
             <DetailItem number={1} label="Nama Standar" value={data.nama_standar} />
             <DetailItem number={2} label="Dasar Hukum" value={data.dasar_hukum} />
             <DetailItem number={3} label="Persyaratan" value={data.persyaratan} />
@@ -451,32 +476,49 @@ export default function DetailLayananPage() {
             <DetailItem
               number={6}
               label="Biaya / Tarif"
-              value={
-                data.biaya_tarif === "0" || Number(data.biaya_tarif) === 0 || !data.biaya_tarif
-                  ? "Gratis"
-                  : `Rp ${Number(String(data.biaya_tarif).replace(/[^0-9]/g, "")).toLocaleString("id-ID")}`
-              }
+              value={(() => {
+                const tarif = data.biaya_tarif;
+                if (!tarif || tarif === "0" || tarif.trim() === "") {
+                  return "Gratis";
+                }
+                const num = Number(tarif);
+                if (!isNaN(num)) {
+                  return `Rp ${new Intl.NumberFormat("id-ID").format(num)}`;
+                }
+                return tarif;
+              })()}
             />
           </AccordionSection>
 
-          <AccordionSection title="Fasilitas & Pelaksana" icon={<Users />}>
+          <AccordionSection
+            title="Fasilitas & Pelaksana"
+            icon={<Users />}
+            onOpen={() => markAsRead("fasilitas")}
+          >
             <DetailItem number={7} label="Fasilitas" value={data.fasilitas} />
             <DetailItem number={8} label="Kompetensi Pelaksana" value={data.kompetensi_pelaksana} />
             <DetailItem number={9} label="Pengawasan Internal" value={data.pengawasan_internal} />
             <DetailItem number={10} label="Jumlah Pelaksana" value={`${data.jumlah_pelaksana} Orang`} />
           </AccordionSection>
 
-          <AccordionSection title="Jaminan & Evaluasi" icon={<ShieldCheck />}>
+          <AccordionSection
+            title="Jaminan & Evaluasi"
+            icon={<ShieldCheck />}
+            onOpen={() => markAsRead("jaminan")}
+          >
             <DetailItem number={11} label="Jaminan Pelayanan" value={data.jaminan_pelayanan} />
             <DetailItem number={12} label="Saran & Masukan" value={data.saran_dan_masukan} />
             <DetailItem number={13} label="Jaminan Keamanan" value={data.jaminan_keamanan} />
             <DetailItem number={14} label="Evaluasi Kinerja" value={data.evaluasi_kinerja} />
           </AccordionSection>
 
-          <AccordionSection title="Sistem, Mekanisme & Prosedur" icon={<BarChart2 />}>
+          <AccordionSection
+            title="Sistem, Mekanisme & Prosedur"
+            icon={<BarChart2 />}
+            onOpen={() => markAsRead("sistem")}
+          >
             <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
               <h3 className="font-semibold text-lg text-gray-700 text-center">File Mekanisme / Alur</h3>
-              {/* Pastikan menggunakan fungsi render yang tersedia (renderFile atau renderFileContent) */}
               {typeof renderFile === 'function' ? renderFile() : null}
             </div>
           </AccordionSection>
@@ -485,15 +527,17 @@ export default function DetailLayananPage() {
         {/* Footer: Action Buttons */}
         <div className="flex flex-wrap justify-end gap-3 pt-8 border-t border-gray-100">
           <Button
-            onClick={() => openModal("Ditolak")}
-            className="bg-gradient-to-r from-red-500 to-red-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-red-600 hover:to-red-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
+            onClick={() => handleActionClick("Ditolak")}
+            className={`bg-gradient-to-r from-red-500 to-red-700 text-white px-6 py-3 rounded-xl shadow-lg transition-all duration-300 flex items-center gap-2 font-semibold h-12 
+            ${!Object.values(readSections).every(Boolean) ? 'opacity-70 hover:opacity-100' : 'hover:from-red-600 hover:to-red-800 hover:shadow-xl'}`}
           >
             <XCircle className="w-5 h-5" /> Tolak
           </Button>
 
           <Button
-            onClick={() => openModal("Disetujui")}
-            className="bg-gradient-to-r from-green-500 to-green-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-green-600 hover:to-green-800 hover:shadow-xl transition-all duration-300 flex items-center gap-2 font-semibold h-12"
+            onClick={() => handleActionClick("Disetujui")}
+            className={`bg-gradient-to-r from-green-500 to-green-700 text-white px-6 py-3 rounded-xl shadow-lg transition-all duration-300 flex items-center gap-2 font-semibold h-12 
+            ${!Object.values(readSections).every(Boolean) ? 'opacity-70 hover:opacity-100' : 'hover:from-green-600 hover:to-green-800 hover:shadow-xl'}`}
           >
             <CheckCircle className="w-5 h-5" /> Terima
           </Button>

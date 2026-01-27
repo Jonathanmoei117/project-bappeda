@@ -62,22 +62,7 @@ export default function LayananPage() {
     },
     { fieldId: "nama_standar", label: "Nama Standar" },
     { fieldId: "persyaratan", label: "Persyaratan" },
-    {
-      fieldId: "biaya",
-      label: "Biaya",
-      render: (item) => {
-        const b = item.biaya_tarif?.toString().trim() ?? "";
-        if (!b || /^gratis$/i.test(b)) return "";
-        const numeric = Number(b.replace(/[^\d.-]/g, ""));
-        if (!isNaN(numeric)) {
-          return new Intl.NumberFormat("id-ID", {
-            style: "currency",
-            currency: "IDR",
-          }).format(numeric);
-        }
-        return b;
-      },
-    },
+     { fieldId: "biaya", label: "BIAYA", render: (item) => <span className="text-sm text-black">{item.biaya_tarif || "Gratis"}</span> },
     {
       fieldId: "aksi",
       label: "Aksi",

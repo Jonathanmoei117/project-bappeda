@@ -5,12 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import ReactDOM from "react-dom";
 import { Button } from "@/app/ui/button";
 import { Textarea } from "@/app/ui/textarea";
-import { StatusValidasi } from "@/types/layanan";
+import {  StatusValidasi } from "@/types/layanan";
 
 interface ModalValidasiProps {
   isOpen: boolean;
   onClose: () => void;
-  status: StatusValidasi;
+  status: StatusValidasi | string;
   onSubmit: (keterangan: string) => Promise<void>;
   isLoading?: boolean;
 }
@@ -46,16 +46,16 @@ const ModalValidasi: React.FC<ModalValidasiProps> = ({
   const getModalConfig = () => {
     if (status === "Disetujui") {
       return {
-        title: "Terima Layanan",
-        description: "Masukkan catatan penerimaan untuk layanan ini",
-        confirmText: "Terima Layanan",
+        title: "Terima",
+        description: "Masukkan catatan penerimaan ini",
+        confirmText: "Terima",
         confirmColor: "bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800",
       };
     } else {
       return {
-        title: "Tolak Layanan",
-        description: "Masukkan alasan penolakan untuk layanan ini",
-        confirmText: "Tolak Layanan",
+        title: "Tolak",
+        description: "Masukkan alasan penolakan  ini",
+        confirmText: "Tolak",
         confirmColor: "bg-gradient-to-r from-red-500 to-red-700 hover:from-red-600 hover:to-red-800",
       };
     }

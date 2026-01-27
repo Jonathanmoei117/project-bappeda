@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Table, Columns } from "@/components/table/table";
 import { OPD } from "@/types/layanan";
-import { FileText, House, Edit, ExternalLink } from "lucide-react";
+import { FileText, House, Edit, ExternalLink, Globe } from "lucide-react";
 import { Button } from "@/app/ui/button";
 import { Textarea } from "@/app/ui/textarea";
 import { Card, CardHeader, CardContent } from "@/app/ui/card";
@@ -294,46 +294,25 @@ export default function OPDPage() {
 
             {/* File Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Bagian Stempel */}
-              <div>
+              {/* Bagian Website / Laman */}
+              <div className="md:col-span-2"> {/* md:col-span-2 agar lebar penuh jika sendirian */}
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Stempel OPD
+                  Website / Laman Resmi
                 </label>
-                {selectedOPD.stempel_url ? (
+                {selectedOPD.website ? (
                   <a
-                    href={selectedOPD.stempel_url}
+                    href={selectedOPD.website}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-blue-600 bg-blue-50 p-3 rounded-lg border border-blue-200 hover:bg-blue-100 hover:text-blue-700 transition-all w-full text-[14px] font-medium"
                   >
-                    <ExternalLink size={16} />
-                    <span className="truncate">{selectedOPD.stempel_url}</span>
+                    <Globe size={16} /> {/* Icon Globe lebih representatif */}
+                    <span className="truncate">{selectedOPD.website}</span>
+                    <ExternalLink size={14} className="ml-auto opacity-50" />
                   </a>
                 ) : (
                   <p className="text-gray-400 bg-gray-50 p-3 rounded-lg border italic w-full text-[14px]">
-                    Tidak ada data stempel
-                  </p>
-                )}
-              </div>
-
-              {/* Bagian Kop Surat */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Kop Surat OPD
-                </label>
-                {selectedOPD.kop_surat_url ? (
-                  <a
-                    href={selectedOPD.kop_surat_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-blue-600 bg-blue-50 p-3 rounded-lg border border-blue-200 hover:bg-blue-100 hover:text-blue-700 transition-all w-full text-[14px] font-medium"
-                  >
-                    <ExternalLink size={16} />
-                    <span className="truncate">{selectedOPD.kop_surat_url}</span>
-                  </a>
-                ) : (
-                  <p className="text-gray-400 bg-gray-50 p-3 rounded-lg border italic w-full text-[14px]">
-                    Tidak ada data kop surat
+                    Tidak ada data website
                   </p>
                 )}
               </div>

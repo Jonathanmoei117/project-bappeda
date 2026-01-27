@@ -15,7 +15,7 @@ import {
 
 export default function PengajuanPage() {
   return (
-    <div className="px-4 py-6 w-full min-h-screen">
+    <div className="px-4 py-1 w-full">
       <div className="mb-8 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -49,11 +49,9 @@ export default function PengajuanPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 px-2 md:px-4">
               <motion.div whileHover={{ y: -5 }} transition={{ duration: 0.2 }} className="h-full">
-                <Link href="/opd/dashboard/pengajuan/internal" className="block h-full">
+                <Link href="/opd/dashboard/pengajuan-opd/internal" className="block h-full">
                   <Card className="h-full border-gray-200 overflow-hidden bg-gradient-to-r from-gray-100 to-gray-300 hover:shadow-xl transition-all duration-300 group relative rounded-xl">
-
                     <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white opacity-20 blur-3xl transition-all duration-500 group-hover:bg-white/40"></div>
-                    
                     <CardContent className="p-8 flex flex-col items-start h-full relative z-10">
                       {/* Icon Box (Bg Putih, Icon Gelap) */}
                       <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm text-gray-700 transition-transform duration-300 group-hover:scale-110">
@@ -80,7 +78,7 @@ export default function PengajuanPage() {
 
               {/* 2. KARTU EKSTERNAL (Blue-Cyan Gradient) */}
               <motion.div whileHover={{ y: -5 }} transition={{ duration: 0.2 }} className="h-full">
-                <Link href="/opd/dashboard/pengajuan/eksternal" className="block h-full">
+                <Link href="/opd/dashboard/pengajuan-opd/eksternal" className="block h-full">
                   <Card className="h-full border-none overflow-hidden bg-gradient-to-r from-blue-500 to-cyan-400 hover:shadow-xl transition-all duration-300 group relative rounded-xl">
                     {/* Hiasan Circle */}
                     <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white opacity-10 blur-3xl transition-all duration-500 group-hover:bg-white/20"></div>

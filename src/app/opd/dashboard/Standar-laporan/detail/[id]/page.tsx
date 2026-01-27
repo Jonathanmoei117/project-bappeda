@@ -409,11 +409,17 @@ useEffect(() => {
             <DetailItem 
                number={6} 
                label="Biaya / Tarif" 
-               value={
-                  data.biaya_tarif === "0" || Number(data.biaya_tarif) === 0 || !data.biaya_tarif 
-                  ? "Gratis" 
-                  : `Rp ${new Intl.NumberFormat("id-ID").format(Number(data.biaya_tarif))}`
-               } 
+               value={(() => {
+                 const tarif = data.biaya_tarif;
+                 if (!tarif || tarif === "0" || tarif.trim() === "") {
+                   return "Gratis";
+                 }
+                 const num = Number(tarif);
+                 if (!isNaN(num)) {
+                   return `Rp ${new Intl.NumberFormat("id-ID").format(num)}`;
+                 }
+                 return tarif;
+               })()} 
             />
           </AccordionSection>
 

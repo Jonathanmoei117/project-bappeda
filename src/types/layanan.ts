@@ -9,7 +9,6 @@ export type UserRole =
 
 
 export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
-
 // ==============================================================================
 // 1. MASTER DATA
 // ==============================================================================
@@ -22,8 +21,7 @@ export interface OPD {
   alamat_opd: string;
   email: string;
   telepon: string;
-  stempel_url: string;
-  kop_surat_url: string;
+  website: string;
   created_at: string;
 }
 
@@ -70,7 +68,7 @@ export interface JenisPelayanan {
   jaminan_keamanan: string;
   evaluasi_kinerja: string;
 
-  status_validasi: StatusValidasi;
+  status_validasi: StatusValidasi | string;
   keterangan_validasi?: string;
   tanggal_validasi?: string;
   created_at: string;
@@ -93,10 +91,6 @@ export interface Penilaian {
   created_at: string;
 }
 
-
-/**
- * Master Data Pemohon (NIK dihapus sesuai model Go)
- */
 export interface FormPemohon {
   id_form_pemohon: number;
   id_user_opd_input: number;
@@ -117,29 +111,50 @@ export interface FormPemohon {
   opd?: OPD;
 }
 
-/**
- * Transaksi Pengajuan (Disederhanakan: NIP Pemohon, Tanpa Alamat)
- */
+
 export interface FormPengajuan {
   id_form_pengajuan: number;
+  // --- Kategori & Lingkup ---
   kategori_lingkup: 'INTERNAL' | 'EKSTERNAL' | string;
-  asal_bidang: string | null; 
+  asal_bidang: string | null;
+
+  // --- ID Relasi Utama ---
   id_opd: number;
   id_jenis_pelayanan: number;
-  id_user_opd: number | null; 
+
+  // --- Relasi 1: Pemohon (Yang mengajukan) ---
+  id_user_opd: number | null;
+
+  // --- Relasi 2: Validator (BARU - Orang OPD yang memvalidasi) ---
+  id_validator_opd: number | null;
+
+  // --- Data Tambahan Validasi (BARU) ---
+  keterangan_validasi?: string;
+  tanggal_validasi: string | null;
+
+  // --- Data Pemohon Manual ---
   nama_pemohon: string;
   nip_pemohon: string;
   nomor_hp_pemohon: string;
   email_pemohon: string;
+
+  // --- Detail Pengajuan ---
   judul_pengajuan: string;
   deskripsi_singkat: string;
-  dokumen_pengajuan_path: string | null; 
+  dokumen_pengajuan_path: string;
   is_agreed: boolean;
-  periode_mulai: string | null;   
-  periode_selesai: string | null; 
-  status_proses: string; 
+
+  // --- Periode ---
+  periode_mulai: string | null;   // Format ISO String (Date)
+  periode_selesai: string | null; // Format ISO String (Date)
+
+  // --- Status & Waktu ---
+  status_validasi: StatusValidasi | string;
   created_at: string;
+
+  // --- Nested Objects (Relasi untuk ditampilkan di UI) ---
   opd?: OPD;
   jenis_pelayanan?: JenisPelayanan;
-  user_opd?: UserOPD | null; 
+  user_opd?: UserOPD | null;       // Object User Pemohon
+  validator_opd?: UserOPD | null;  // Object User Validator (BARU)
 }
