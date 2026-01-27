@@ -83,14 +83,14 @@ export function AppSidebar({
             ...(role === "superadminpemda"
               ? [
                   {
-                    title: "Validasi Standar Pelayanan",
+                    title: "Validasi Pelayanan",
                     url: "/pemda/dashboard/Layanan",
                     icon: ClipboardList,
                   },
                 ]
               : []),
             {
-              title: "Laporan Standar Pelayanan",
+              title: "Laporan Pelayanan",
               url: "/pemda/dashboard/laporan",
               icon: BarChart3,
             },
