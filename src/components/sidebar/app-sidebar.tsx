@@ -8,13 +8,15 @@ import {
   Database,
   Building2,
   ClipboardList,
-  Globe2,
   ArrowRightLeft,
   Users,
   FilePlus2,
   History,
   HomeIcon,
   Building,
+  CheckCircle2,
+  FilePenLine,
+  Star,
 } from "lucide-react";
 
 import {
@@ -97,11 +99,10 @@ export function AppSidebar({
       ];
     }
 
-    // --- LOGIKA OPD ---
+// --- LOGIKA OPD ---
     if (role?.includes("opd")) {
       return [
-
-        // Group: Standar Pelayanan
+        // Group 1: Standar Pelayanan (Sesuai folder Standar-layanan & Standar-laporan)
         {
           title: "Standar Pelayanan",
           url: "#",
@@ -110,57 +111,64 @@ export function AppSidebar({
             ...(role === "superadminopd"
               ? [
                   {
-                    title: "Pengajuan Standar",
-                    url: "/opd/dashboard/layanan",
+                    title: "Standar Layanan",
+                    url: "/opd/dashboard/Standar-layanan",
                     icon: FilePlus2,
                   },
                 ]
               : []),
             {
-              title: "Laporan Pengajuan",
-              url: "/opd/dashboard/laporan",
+              title: "Standar Laporan",
+              url: "/opd/dashboard/Standar-laporan",
               icon: ClipboardList,
             },
           ],
         },
-        // Group: Layanan Instansi
+
+        // Group 2: Layanan Instansi (Internal)
         {
           title: "Layanan Instansi",
           url: "#",
           icon: Building2,
           items: [
             {
-              title: "Form Pengajuan",
+              title: "Buat Pengajuan",
               url: "/opd/dashboard/form-pengajuan",
-              icon: FilePlus2,
+              icon: FilePenLine,
             },
             {
               title: "Daftar Pengajuan",
-              url: "/opd/dashboard/pengajuan-internal",
+              url: "/opd/dashboard/pengajuan-internal", 
               icon: ArrowRightLeft,
             },
             {
               title: "Riwayat Validasi",
-              url: "/opd/dashboard/riwayat-validasi",
+              url: "/opd/dashboard/riwayat-validasi", 
               icon: History,
             },
           ],
         },
-        // Group: Layanan Masyarakat
+
+        // Group 3: Layanan Masyarakat (Publik)
         {
-          title: "Layanan Publik",
+          title: "Layanan Masyarakat",
           url: "#",
           icon: Users,
           items: [
             {
-              title: "Verifikasi Permohonan",
-              url: "/opd/dashboard/verifikasi-permohonan",
-              icon: Globe2,
+              title: "Layanan Masyarakat",
+              url: "/opd/dashboard/layanan-masyarakat", 
+              icon: CheckCircle2,
             },
             {
-              title: "Laporan Pelayanan",
-              url: "/opd/dashboard/laporan-pelayanan",
-              icon: ClipboardList,
+              title: "Laporan Masyarakat",
+              url: "/opd/dashboard/laporan-masyarakat", 
+              icon: BarChart3,
+            },
+            {
+              title: "Penilaian",
+              url: "/opd/dashboard/rating-kepegawaian",
+              icon: Star, 
             },
           ],
         },

@@ -16,9 +16,17 @@ import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
 import { DateRange } from "react-day-picker";
 
-// --- TYPE DEFINITION ---
-interface RiwayatPengajuan extends FormPengajuan {
+// Definisikan tipe lite yang sama
+type JenisPelayananLite = {
+  id_jenis_pelayanan: number;
+  nama_standar: string;
+  identifikasi_layanan?: string;
+};
+
+interface RiwayatPengajuan extends Omit<FormPengajuan, 'jenis_pelayanan' | 'tipe_layanan'> {
   id?: number;
+  jenis_pelayanan?: JenisPelayananLite | null; 
+  tipe_layanan?: string | null;
 }
 
 interface UserCookie {
@@ -62,6 +70,17 @@ const formatStatus = (status: string | null) => {
   }
 };
 
+const formatTipe = (tipe: string | null | undefined) => {
+  // Jika tipe null, otomatis anggap "Internal"
+  const label = tipe || "Internal"; 
+  const baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center border ";
+
+  if (label === "Internal") {
+    return <span className={baseClass + "bg-blue-100 text-blue-900 border-blue-200"}>Internal</span>;
+  }
+  return <span className={baseClass + "bg-purple-100 text-purple-900 border-purple-200"}>Eksternal</span>;
+};
+
 const getIdOpdFromCookie = (): number | null => {
   const userInfoCookie = Cookies.get("user_info");
   if (!userInfoCookie) return null;
@@ -86,6 +105,7 @@ export default function RiwayatValidasiPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
   const currentIdOpd = getIdOpdFromCookie();
   const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const [filterTipe, setFilterTipe] = useState<string | null>(null);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -159,11 +179,23 @@ export default function RiwayatValidasiPage() {
     fetchData();
   }, [apiUrl, currentIdOpd, isTableVisible, selectedDate]);
 
-  const filteredData = useMemo(() => {
+const filteredData = useMemo(() => {
     let result = dataRiwayat;
+    
+    // 1. Filter Status
     if (filterStatus) {
       result = result.filter((item) => (item.status_proses || "Baru") === filterStatus);
     }
+    
+    // 2. Filter Tipe (Diperbaiki agar Internal yang null tetap muncul)
+    if (filterTipe) {
+      result = result.filter((item) => {
+        const tipeData = item.tipe_layanan || "Internal";
+        return tipeData === filterTipe;
+      });
+    }
+
+    // 3. Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter(item => 
@@ -173,7 +205,7 @@ export default function RiwayatValidasiPage() {
       );
     }
     return result;
-  }, [dataRiwayat, filterStatus, searchQuery]);
+  }, [dataRiwayat, filterStatus, searchQuery, filterTipe]);
 
   const currentItems = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -187,17 +219,29 @@ export default function RiwayatValidasiPage() {
   useEffect(() => { setCurrentPage(1); }, [searchQuery, filterStatus]);
 
   const columns: Columns<RiwayatPengajuan>[] = [
-    { fieldId: "no", label: "NO", render: (_, __, ___, rowIndex) => <div className="pl-2">{(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}</div> },
-    { fieldId: "judul_pengajuan", label: "JUDUL KEGIATAN", render: (data) => <span className="text-base">{data.judul_pengajuan}</span> },
-    { fieldId: "instansi_pemohon", label: "INSTANSI / OPD PEMOHON", render: (data) => <span className="text-base">{data.instansi_pemohon || data.nama_pemohon_lengkap}</span> },
-    { fieldId: "status_proses", label: "STATUS TERKINI", render: (data) => formatStatus(data.status_proses) },
-    { fieldId: "aksi", label: "AKSI", render: (data) => (
-        <Button onClick={() => router.push(`/opd/dashboard/riwayat-validasi/detail/${data.id_form_pengajuan}`)} className="h-9 px-3.5 bg-gray-100 text-gray-700 border" variant="outline">
-          <FileText className="w-4 h-4 mr-1.5" /> Detail
-        </Button>
-      )
-    },
-  ];
+  { fieldId: "no", label: "NO", render: (_, __, ___, rowIndex) => <div className="pl-2">{(currentPage - 1) * itemsPerPage + (rowIndex || 0) + 1}</div> },
+  { fieldId: "judul_pengajuan", label: "JUDUL KEGIATAN", render: (data) => <span className="text-base">{data.judul_pengajuan}</span> },
+  { fieldId: "instansi_pemohon", label: "INSTANSI / OPD PEMOHON", render: (data) => <span className="text-base">{data.instansi_pemohon || data.nama_pemohon_lengkap}</span> },
+  
+  // [TAMBAH KOLOM TIPE DI SINI]
+  {
+    fieldId: "tipe_layanan",
+    label: "TIPE",
+    render: (data) => (
+      <div className="flex justify-start items-center">
+        {formatTipe(data.tipe_layanan)}
+      </div>
+    ),
+  },
+  
+  { fieldId: "status_proses", label: "STATUS TERKINI", render: (data) => formatStatus(data.status_proses) },
+  { fieldId: "aksi", label: "AKSI", render: (data) => (
+      <Button onClick={() => router.push(`/opd/dashboard/riwayat-validasi/detail/${data.id_form_pengajuan}`)} className="h-9 px-3.5 bg-gray-100 text-gray-700 border" variant="outline">
+        <FileText className="w-4 h-4 mr-1.5" /> Detail
+      </Button>
+    )
+  },
+];
 
   const filterOptions = [
     { key: null, label: "Semua Data", count: dataRiwayat.length },
@@ -224,30 +268,58 @@ export default function RiwayatValidasiPage() {
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <Card className="p-6 bg-white rounded-xl shadow-sm border">
+          {/* TOOLBAR: SEARCH & FILTERS */}
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
+            {/* Search Input */}
             <div className="relative w-full sm:w-[280px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input placeholder="Cari..." className="pl-10 h-10 w-full" value={searchQuery} onChange={handleSearchChange} disabled={!isTableVisible} />
+              <Input 
+                placeholder="Cari..." 
+                className="pl-10 h-10 w-full" 
+                value={searchQuery} 
+                onChange={handleSearchChange} 
+                disabled={!isTableVisible} 
+              />
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" disabled={!isTableVisible} className="h-10 min-w-[200px] justify-between">
-                  <span className={`flex items-center gap-2 ${getStatusColor(filterStatus)}`}>
-                    {filterStatus && <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />}
-                    {filterStatus === "Baru" ? "Menunggu" : (filterStatus || "Semua Status")}
-                  </span>
-                  <ChevronDown className="w-4 h-4 opacity-50" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {filterOptions.map((f) => (
-                  <DropdownMenuItem key={f.label} onClick={() => handleFilterChange(f.key as StatusFilter)} className="flex justify-between py-2.5">
-                    <span className={getStatusColor(f.key as string)}>{f.label}</span>
-                    <span className="text-xs bg-gray-100 px-2 rounded-full">{f.count}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+            {/* Container untuk Dropdown-Dropdown */}
+            <div className="flex gap-2 w-full sm:w-auto">
+              {/* 1. Dropdown Tipe (Internal/Eksternal) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={!isTableVisible} className="h-10 min-w-[150px] justify-between">
+                    <span>{filterTipe || "Semua Tipe"}</span>
+                    <ChevronDown className="w-4 h-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => { setIsLoading(true); setFilterTipe(null); setTimeout(()=>setIsLoading(false),500); }}>Semua Tipe</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { setIsLoading(true); setFilterTipe("Internal"); setTimeout(()=>setIsLoading(false),500); }}>Internal</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { setIsLoading(true); setFilterTipe("Eksternal"); setTimeout(()=>setIsLoading(false),500); }}>Eksternal</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* 2. Dropdown Status */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={!isTableVisible} className="h-10 min-w-[180px] justify-between">
+                    <span className={`flex items-center gap-2 ${getStatusColor(filterStatus)}`}>
+                      {filterStatus && <div className={`w-2 h-2 rounded-full ${getStatusDotColor(filterStatus)}`} />}
+                      {filterStatus === "Baru" ? "Menunggu" : (filterStatus || "Semua Status")}
+                    </span>
+                    <ChevronDown className="w-4 h-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {filterOptions.map((f) => (
+                    <DropdownMenuItem key={f.label} onClick={() => handleFilterChange(f.key as StatusFilter)} className="flex justify-between py-2.5">
+                      <span className={getStatusColor(f.key as string)}>{f.label}</span>
+                      <span className="text-xs bg-gray-100 px-2 rounded-full">{f.count}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div> {/* <-- Penutup div.flex.gap-2 */}
           </div>
           <Table<RiwayatPengajuan> data={currentItems} totalDataCount={filteredData.length} columns={columns} isLoading={isLoading} emptyMessage={isTableVisible ? "Belum ada data." : "Klik Aktifkan di atas."} currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} itemsPerPage={itemsPerPage} />
         </Card>

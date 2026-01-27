@@ -122,32 +122,49 @@ export default function Pemohon() {
     setFile(f);
   };
 
+  // ============================================================================
+  // LOGIKA INTEGRASI API (PENGIRIMAN DATA) (cruds.go -> CreateFormPemohon)
+  // ============================================================================
   const handleSubmit = async () => {
+    // 1. Cek Captcha
     if (!captchaToken) {
       AlertNotification("Peringatan", "Silakan centang Captcha terlebih dahulu.", "warning");
       return;
     }
 
+    // 2. Validasi Input Dasar
     if (!validateStep2()) return;
+    
     setIsLoading(true);
-    const body = new FormData();
-    body.append("id_opd", String(selectedOpd?.id_opd));
-    // [PERBAIKAN 1] Ganti "id_jenis_pelayanan" jadi "jenis_layanan" sesuai Backend
-    body.append(
-      "jenis_layanan", 
-      String(selectedJenisLayanan?.id_jenis_pelayanan)
-    );
-    body.append("g-recaptcha-response", captchaToken);
-    Object.entries(formData).forEach(([k, v]) => body.append(k, v));
-    // [PERBAIKAN 2] Ganti "dokumen_path" jadi "dokumen" sesuai Backend
-    if (file) body.append("dokumen", file);
 
+    // 3. Persiapan Data (Mapping sesuai permintaan Backend)
+    const body = new FormData();
+    
+    // --- KUNCI UTAMA (Harus sama persis dengan Backend cruds.go) ---
+    body.append("id_opd", String(selectedOpd?.id_opd));                         // Backend: c.PostForm("id_opd")
+    body.append("id_jenis_pelayanan", String(selectedJenisLayanan?.id_jenis_pelayanan)); // Backend: c.PostForm("id_jenis_pelayanan")
+    body.append("g-recaptcha-response", captchaToken);                           // Validasi Captcha
+    
+    // Mapping sisa data (nama, alamat, dll)
+    Object.entries(formData).forEach(([k, v]) => body.append(k, v));
+    
+    // Mapping File (Jika ada)
+    if (file) body.append("dokumen_path", file);                                 // Backend: c.Request.FormFile("dokumen_path")
+
+    // 4. Eksekusi Request ke Server
     try {
       const res = await fetch(`${apiUrl}/form-pemohon`, {
         method: "POST",
         body,
       });
-      if (!res.ok) throw new Error();
+      
+      // 5. Cek Respon Server
+      if (!res.ok) {
+        const errorText = await res.text(); 
+        throw new Error(errorText || "Gagal mengirim data");
+      }
+
+      // 6. Jika Berhasil
       localStorage.setItem("last_submission_timestamp", new Date().getTime().toString());
       AlertNotification("Berhasil", "Pengajuan berhasil dikirim", "success");
       setIsSubmitted(true);
@@ -163,13 +180,15 @@ export default function Pemohon() {
       setFile(null);
       setSelectedOpd(null);
       setSelectedJenisLayanan(null);
-    } catch {
-      AlertNotification("Gagal", "Terjadi kesalahan. Pastikan semua data terisi.", "error");
+
+    } catch (err) {
+      // 7. Jika Gagal
+      console.error(err);
+      AlertNotification("Gagal", "Terjadi kesalahan sistem. Cek koneksi atau data input.", "error");
     } finally {
       setIsLoading(false);
     }
   };
-
   if (isLocked && !isSubmitted) {
     return (
       <div className="min-h-screen flex items-center justify-center px-6 py-12">

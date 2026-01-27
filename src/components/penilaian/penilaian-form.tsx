@@ -94,7 +94,6 @@ export default function PenilaianForm() {
     const totalScore = formData.rating_kecepatan + formData.rating_ketepatan + formData.rating_keramahan;
     const finalRating = Math.round(totalScore / 3);
     
-
     const body = new FormData();
     body.append("id_opd", String(selectedOpd?.id_opd));
     body.append("id_jenis_pelayanan", String(selectedJenisLayanan?.id_jenis_pelayanan));

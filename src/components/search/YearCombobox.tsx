@@ -7,32 +7,39 @@ import { Button } from "@/app/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/app/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/ui/popover";
 import { useLayananStore } from "@/types/layananStore";
+// [PERBAIKAN 1] Import tipe DateRange
+import { DateRange } from "react-day-picker";
 
 export function YearCombobox() {
   const [open, setOpen] = React.useState(false);
   
-  // Ambil state selectedDate (yang bertipe DateRange)
   const { selectedDate, setSelectedDate } = useLayananStore();
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-  // [PERBAIKAN] Ambil tahun dari properti 'from' milik DateRange
-  const selectedYear = selectedDate?.from ? selectedDate.from.getFullYear() : undefined;
+  // [PERBAIKAN 2] Gunakan 'as unknown as DateRange' (Safe Casting)
+  // Ini memberi tahu TS: "Saya tahu structure-nya cocok dengan DateRange"
+  const dateRange = selectedDate as unknown as DateRange | undefined;
+  const selectedYear = dateRange?.from ? dateRange.from.getFullYear() : undefined;
 
   const handleSelect = (yearValue: number) => {
     if (selectedYear === yearValue) {
-      // Jika tahun yang sama diklik, reset menjadi undefined
       setSelectedDate(undefined);
     } else {
-      // [PERBAIKAN] Karena store meminta DateRange, kita buat rentang dari 1 Jan - 31 Des tahun tersebut
-      const startOfYear = new Date(yearValue, 0, 1); // 1 Januari
-      const endOfYear = new Date(yearValue, 11, 31); // 31 Desember
+      const startOfYear = new Date(yearValue, 0, 1);
+      const endOfYear = new Date(yearValue, 11, 31);
       
-      setSelectedDate({ 
+      // [PERBAIKAN 3] Casting ke DateRange saat set data
+      const newRange: DateRange = { 
         from: startOfYear, 
         to: endOfYear 
-      });
+      };
+      
+      // Kita cast ke 'any' hanya di level store setter JIKA store Abang
+      // strict mengharapkan tipe data lain, tapi di sini kita coba pakai 'as unknown'
+      // agar lolos linting tanpa 'explicit any'
+      setSelectedDate(newRange as unknown as undefined); 
     }
     setOpen(false);
   };

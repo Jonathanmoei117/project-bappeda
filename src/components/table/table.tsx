@@ -56,59 +56,46 @@ export function Table<T extends object>({
   itemsPerPage = 5,
 }: TableProps<T>): React.ReactElement {
 
-  // Type-safe property access tanpa any
   const getPropertyValue = (
     item: T,
     fieldId: keyof T | string
   ): React.ReactNode => {
-    // Jika fieldId adalah key dari T
     if (typeof fieldId === "string" && fieldId in item) {
       const key = fieldId as keyof T;
-      const value = item[key];
-      return value as React.ReactNode;
+      return item[key] as React.ReactNode;
     }
-
-    // Untuk string custom, gunakan type assertion yang aman
     if (typeof fieldId === "string") {
       const record = item as Record<string, unknown>;
       return record[fieldId] as React.ReactNode;
     }
-
-    // Fallback untuk keyof T
     return item[fieldId] as React.ReactNode;
   };
 
-  // Tentukan berapa banyak angka yang mau tampil (misal 5)
   const maxVisiblePages = 5;
-
-  // Hitung group/kelompok halaman saat ini
-  // Misal: hal 1-5 masuk group 0, hal 6-10 masuk group 1
   const currentGroup = Math.floor((currentPage - 1) / maxVisiblePages);
-
-  // Tentukan angka awal dan akhir yang akan di-render
   const startPage = currentGroup * maxVisiblePages + 1;
   const endPage = Math.min(startPage + maxVisiblePages - 1, totalPages);
-
-  // Buat array berdasarkan range tersebut
+  
   const visiblePages = Array.from(
     { length: endPage - startPage + 1 },
     (_, i) => startPage + i
   );
 
   return (
-    <div className="flex flex-col w-full relative">
-      <div className="overflow-x-auto">
+    <div className="flex flex-col w-full relative h-full"> 
+      <div className="overflow-x-auto flex-1">
         <div className="min-w-full align-middle">
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white border-b border-gray-200">
             <table className="min-w-full text-sm text-gray-700 border-collapse">
-              <thead className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1]">
+              <thead className="bg-gradient-to-l from-[#E2F3F4] to-[#6DC7D1] sticky top-0 z-10"> 
                 <tr>
                   {columns.map((column, index) => (
                     <th
                       key={index}
                       className={cn(
-                        "px-4 py-3 text-left font-medium text-sky-950 uppercase tracking-wide border-r border-sky-800/30", // px-4 untuk lebih pendek
-                        index === columns.length - 1 && "border-r-0"
+                        "px-4 py-3 text-left font-medium text-sky-950 uppercase tracking-wide border-r border-sky-800/30",
+                        index === columns.length - 1 && "border-r-0",
+                        column.className
                       )}
                     >
                       {column.renderHeader
@@ -119,7 +106,7 @@ export function Table<T extends object>({
                 </tr>
               </thead>
 
-              <tbody className="bg-white">
+              <tbody className="bg-white divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
                     <td
@@ -136,7 +123,7 @@ export function Table<T extends object>({
                   <tr>
                     <td
                       colSpan={columns.length}
-                      className="text-center py-8 font-medium text-gray-500"
+                      className="text-center py-10 font-medium text-gray-500"
                     >
                       {emptyMessage || "Tidak ada data untuk ditampilkan."}
                     </td>
@@ -145,24 +132,23 @@ export function Table<T extends object>({
                   data.map((item, rowIndex) => (
                     <tr
                       key={rowIndex}
-                      className="hover:bg-cyan-50/60 transition-colors duration-200"
+                      className="hover:bg-cyan-50/60 transition-colors duration-200 group"
                       onClick={() => onRowClick && onRowClick(item)}
                     >
                       {columns.map((column, colIndex) => (
                         <td
                           key={colIndex}
                           className={cn(
-                            "px-4 py-3 font-medium border-b border-r border-gray-200",
-                            colIndex === columns.length - 1 && "border-r-0",
+                            "px-4 py-3 font-medium",
                             onRowClick && "cursor-pointer",
-                            column.cellClassName // Gunakan cellClassName dari props
+                            column.cellClassName
                           )}
                         >
                           <div className={cn(
                             "break-words",
                             column.label === "aksi"
-                              ? "line-clamp-1 flex gap-2 items-center justify-center"
-                              : "line-clamp-2"
+                              ? "flex gap-2 items-center justify-center"
+                              : ""
                           )}>
                             {column.render
                               ? column.render(
@@ -184,26 +170,24 @@ export function Table<T extends object>({
         </div>
       </div>
 
-      {/* PAGINATION - Diperbaiki agar berjarak */}
+      {/* PAGINATION FOOTER */}
       {!isLoading && !isEmpty(data) && (
-        <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200 rounded-b-xl"> {/* px-6 py-4 untuk lebih berjarak */}
-          {/* Info Pagination */}
+        <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-100 sticky bottom-0 z-10">
+          
           <div className="text-sm text-gray-700 font-medium">
             Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
             {Math.min(
               currentPage * itemsPerPage,
               totalDataCount || data.length
             )}{" "}
-            dari {totalDataCount || data.length} data
+            dari {Math.min(currentPage * itemsPerPage, totalDataCount || data.length)} data
           </div>
 
-          {/* Pagination Controls - Diperbaiki jaraknya */}
           {totalPages > 1 && (
-            <div className="flex items-center gap-6"> {/* gap-6 untuk jarak lebih besar */}
+            <div className="flex items-center gap-6">
               <Pagination className="w-auto">
-                <PaginationContent className="flex items-center gap-4"> {/* gap-4 untuk jarak antar section */}
+                <PaginationContent className="flex items-center gap-4">
 
-                  {/* Previous Button - di kiri */}
                   <PaginationItem>
                     <PaginationPrevious
                       className={cn(
@@ -220,7 +204,6 @@ export function Table<T extends object>({
                     />
                   </PaginationItem>
 
-                  {/* Page Numbers - di tengah */}
                   <div className="flex items-center gap-2">
                     {visiblePages.map((page) => (
                       <PaginationItem key={page}>
@@ -240,7 +223,6 @@ export function Table<T extends object>({
                     ))}
                   </div>
 
-                  {/* Next Button - di kanan */}
                   <PaginationItem>
                     <PaginationNext
                       className={cn(

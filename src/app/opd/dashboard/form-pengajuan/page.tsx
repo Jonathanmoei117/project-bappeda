@@ -7,7 +7,7 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { id } from "date-fns/locale";
-import { Input } from "@/app/ui/input"; // Import Input agar pencarian jalan
+import { Input } from "@/app/ui/input";
 
 // Icons
 import { ArrowLeft, ArrowRight, Send, UploadCloud, FileText, Image as ImageIcon, X, House, Calendar as CalendarIcon, Check, ChevronUp, Search, Eye, ChevronDown,
@@ -47,7 +47,7 @@ const FormField = ({
   children,
   inputRef,
 }: {
-  label: string;
+  label: React.ReactNode; // Ubah tipe jadi ReactNode agar bisa terima Span
   name: string;
   error?: boolean;
   children: React.ReactElement<ChildProps>;
@@ -55,7 +55,7 @@ const FormField = ({
 }) => (
   <div className="space-y-2">
     <label htmlFor={name} className={`text-sm font-semibold ${error ? "text-red-600" : "text-[#24364B]"}`}>
-      {label} <span className="text-red-500">*</span>
+      {label}
     </label>
     
     {React.cloneElement(children, {
@@ -119,12 +119,12 @@ export default function FormPengajuanLayanan() {
 
   const fieldToStepMap: Record<string, number> = {
     tipe_layanan: 1,
+    id_opd_tujuan: 1,
+    id_jenis_pelayanan: 1,
     periode_mulai: 1,
     periode_selesai: 1,
-    nama_pemohon_lengkap: 1,
     instansi_pemohon: 1,
-    id_opd_tujuan: 2,
-    id_jenis_pelayanan: 2,
+    nama_pemohon_lengkap: 1,
     judul_pengajuan: 2,
     deskripsi_singkat: 2,
   };
@@ -136,11 +136,11 @@ export default function FormPengajuanLayanan() {
 
   const [step, setStep] = useState(1);
   const totalSteps = 2;
-
-  const nextStep = () => setStep((prev) => Math.min(prev + 1, totalSteps));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
 
   const currentYear = new Date().getFullYear();
+
+  const [userOPDId, setUserOPDId] = useState<number | null>(null);
 
   useEffect(() => {
     const userInfoCookie = Cookies.get("user_info");
@@ -148,6 +148,7 @@ export default function FormPengajuanLayanan() {
       try {
         const parsedData: UserCookie = JSON.parse(userInfoCookie);
         if (parsedData?.id) setIdUserOPD(parsedData.id);
+        if (parsedData?.id_opd) setUserOPDId(parsedData.id_opd); 
       } catch (err) {
         console.error("Gagal parsing cookie user:", err);
       }
@@ -157,12 +158,10 @@ export default function FormPengajuanLayanan() {
       setIsLoadingLayanan(true);
       try {
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-        
         const response = await axios.get<JenisPelayanan[]>(
           `${apiUrl}/layanan-pengajuan`, 
-          { withCredentials: true } // [WAJIB TAMBAH INI]
+          { withCredentials: true } 
         );
-        
         setLayananList(response.data);
       } catch (error) {
         console.error("Gagal mengambil data layanan antar OPD:", error);
@@ -239,124 +238,105 @@ export default function FormPengajuanLayanan() {
       }
   };
 
-  // --- VALIDASI STEP 1 ---
-  // Fungsi ini diaktifkan kembali agar tidak bisa lanjut jika kosong (mengatasi "harusnya ga boleh")
-  const validateStep1 = () => {
-    const requiredStep1: (keyof FormPengajuanData)[] = [
-      "periode_mulai", "periode_selesai", "nama_pemohon_lengkap", "instansi_pemohon"
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (step === 1) {
+      setStep(2);
+      return;
+    }
+
+    const requiredFields: (keyof FormPengajuanData)[] = [
+      "tipe_layanan", "periode_mulai", "periode_selesai", 
+      "nama_pemohon_lengkap", "instansi_pemohon",
+      "judul_pengajuan", "deskripsi_singkat"
     ];
+
     const newErrors: Record<string, boolean> = {};
-    let isValid = true;
     let firstErrorKey = "";
 
-    requiredStep1.forEach((key) => {
+    requiredFields.forEach((key) => {
       if (!form[key] || String(form[key]).trim() === "") {
         newErrors[key] = true;
-        isValid = false;
         if (!firstErrorKey) firstErrorKey = key;
       }
     });
 
-    if (!isValid) {
-        setErrors(newErrors);
-        // Scroll ke field error
-        setTimeout(() => {
-            const element = inputRefs.current[firstErrorKey];
-            if (element) {
-               element.focus();
-               element.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-         }, 300);
+    if (form.tipe_layanan === "Eksternal" && !form.id_jenis_pelayanan) {
+      newErrors["id_jenis_pelayanan"] = true;
+      if (!firstErrorKey) firstErrorKey = "id_jenis_pelayanan";
     }
 
-    return isValid;
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    // [LANGKAH 1] Validasi dulu sebelum lanjut
-    if (step === 1) {
-      // Memicu pengecekan agar kolom jadi merah jika kosong
-      const requiredStep1: (keyof FormPengajuanData)[] = [
-        "tipe_layanan", "periode_mulai", "periode_selesai", "nama_pemohon_lengkap", "instansi_pemohon"
-      ];
-      const newErrors: Record<string, boolean> = {};
-      requiredStep1.forEach((key) => {
-        if (!form[key] || String(form[key]).trim() === "") {
-          newErrors[key] = true;
-        }
-      });
+    if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors); 
+      const targetStep = fieldToStepMap[firstErrorKey] || 1;
       
-      // TETAP PINDAH KE STEP 2 (Request Abang: Bisa klik lanjut walau kosong)
-      nextStep(); 
+      if (step !== targetStep) {
+        setStep(targetStep);
+      }
+
+      AlertNotification("Data Belum Lengkap", "Mohon lengkapi kolom wajib berwarna merah.", "warning", 2000, false);
+      
+      setTimeout(() => {
+        const element = inputRefs.current[firstErrorKey] || inputRefs.current["id_jenis_pelayanan"];
+        if (element) {
+          element.focus();
+          element.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 300);
       return;
     }
 
-    // [LANGKAH 2] Validasi Menyeluruh sebelum Kirim
-    if (step === 2) {
-      const requiredFields: (keyof FormPengajuanData)[] = [
-        "periode_mulai", "periode_selesai", "nama_pemohon_lengkap", "instansi_pemohon",
-        "judul_pengajuan", "deskripsi_singkat"
-      ];
+    setIsSubmitting(true);
+    const result = await AlertQuestion("Konfirmasi", "Kirim pengajuan ini?", "question", "Ya", "Batal");
+    
+    if (!result.isConfirmed) { 
+      setIsSubmitting(false); 
+      return; 
+    }
 
-      const newErrors: Record<string, boolean> = {};
-      let firstErrorKey = "";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+    const formDataSubmit = new FormData();
 
-      if (!form.id_opd_tujuan) { newErrors["id_opd_tujuan"] = true; firstErrorKey = "id_opd_tujuan"; }
-      if (!form.id_jenis_pelayanan) { newErrors["id_jenis_pelayanan"] = true; if (!firstErrorKey) firstErrorKey = "id_jenis_pelayanan"; }
+    formDataSubmit.append("tipe_layanan", form.tipe_layanan);
+    formDataSubmit.append("id_jenis_pelayanan", String(form.id_jenis_pelayanan));
+    formDataSubmit.append("id_opd", String(form.id_opd_tujuan));
+    if (idUserOPD) formDataSubmit.append("id_user_opd", String(idUserOPD));
+    formDataSubmit.append("nama_pemohon_lengkap", form.nama_pemohon_lengkap);
+    formDataSubmit.append("instansi_pemohon", form.instansi_pemohon);
+    formDataSubmit.append("judul_pengajuan", form.judul_pengajuan);
+    formDataSubmit.append("deskripsi_singkat", form.deskripsi_singkat);
+    formDataSubmit.append("periode_mulai", form.periode_mulai);
+    formDataSubmit.append("periode_selesai", form.periode_selesai);
+    formDataSubmit.append("is_agreed", "true");
+    if (fileBerkas) formDataSubmit.append("dokumen_pengajuan", fileBerkas);
 
-      requiredFields.forEach((key) => {
-         if (!form[key] || String(form[key]).trim() === "") {
-            newErrors[key] = true;
-            if (!firstErrorKey) firstErrorKey = key;
-         }
+    try {
+      await axios.post(`${apiUrl}/pengajuan`, formDataSubmit, { withCredentials: true });
+      AlertNotification("Berhasil!", "Pengajuan terkirim.", "success", 750, false); 
+      
+      setForm({ 
+        tipe_layanan: "", id_jenis_pelayanan: 0, id_opd_tujuan: 0, judul_pengajuan: "", 
+        deskripsi_singkat: "", periode_mulai: "", periode_selesai: "", 
+        nama_pemohon_lengkap: "", instansi_pemohon: "" 
       });
-
-      if (Object.keys(newErrors).length > 0) {
-        setErrors(newErrors);
-        const targetStep = fieldToStepMap[firstErrorKey] || 2;
-        
-        if (step !== targetStep) {
-            setStep(targetStep);
-        }
-        
-        AlertNotification("Data Belum Lengkap", "Mohon lengkapi semua kolom wajib yang berwarna merah.", "warning", 4000, false);
-        setTimeout(() => {
-           const element = inputRefs.current[firstErrorKey] || inputRefs.current["id_jenis_pelayanan"];
-           if (element) { element.focus(); element.scrollIntoView({ behavior: "smooth", block: "center" }); }
-        }, 300);
-        return; 
+      setFileBerkas(null); 
+      setStep(1);
+      setErrors({});
+    } catch (err) {
+      const error = err as ApiError;
+      
+      // [PERBAIKAN] Tangkap Pesan Error dari Backend
+      let msg = error.response?.data?.error || "Terjadi kesalahan.";
+      
+      // Jika error karena teks kepanjangan (SQLSTATE 22001)
+      if (msg.includes("value too long")) {
+        msg = "Teks terlalu panjang! Judul, Nama, atau Instansi maksimal 255 karakter.";
       }
 
-      setIsSubmitting(true);
-      const result = await AlertQuestion("Konfirmasi", "Kirim pengajuan ini?", "question", "Ya", "Batal");
-      if (!result.isConfirmed) { setIsSubmitting(false); return; }
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
-      const formDataSubmit = new FormData();
-      formDataSubmit.append("id_jenis_pelayanan", String(form.id_jenis_pelayanan));
-      formDataSubmit.append("id_opd", String(form.id_opd_tujuan));
-      if (idUserOPD) formDataSubmit.append("id_user_opd", String(idUserOPD));
-      formDataSubmit.append("nama_pemohon_lengkap", form.nama_pemohon_lengkap);
-      formDataSubmit.append("instansi_pemohon", form.instansi_pemohon);
-      formDataSubmit.append("judul_pengajuan", form.judul_pengajuan);
-      formDataSubmit.append("deskripsi_singkat", form.deskripsi_singkat);
-      formDataSubmit.append("periode_mulai", form.periode_mulai);
-      formDataSubmit.append("periode_selesai", form.periode_selesai);
-      formDataSubmit.append("is_agreed", "true");
-      if (fileBerkas) formDataSubmit.append("dokumen_pengajuan", fileBerkas);
-
-      try {
-        await axios.post(`${apiUrl}/pengajuan`, formDataSubmit, { withCredentials: true });
-        AlertNotification("Berhasil!", "Pengajuan terkirim.", "success", 750, false);
-        setForm({ tipe_layanan: "", id_jenis_pelayanan: 0, id_opd_tujuan: 0, judul_pengajuan: "", deskripsi_singkat: "", periode_mulai: "", periode_selesai: "", nama_pemohon_lengkap: "", instansi_pemohon: "" });
-        setFileBerkas(null); setStep(1);
-      } catch (err) {
-        const error = err as ApiError;
-        AlertNotification("Gagal", error.response?.data?.error || "Terjadi kesalahan.", "error", 3000, false);
-      } finally { setIsSubmitting(false); }
+      AlertNotification("Gagal", msg, "error", 4000, false);
+    } finally { 
+      setIsSubmitting(false); 
     }
   };
 
@@ -397,178 +377,291 @@ export default function FormPengajuanLayanan() {
             <form onSubmit={handleSubmit}>
               <AnimatePresence mode="wait">
                 <motion.div key={step} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+                  {/* ================= STEP 1: IDENTITAS & TUJUAN ================= */}
                   {step === 1 && (
                     <div className="bg-white p-6 rounded-lg border space-y-5">
-                      <h3 className="text-xl font-bold text-[#24364B] border-b pb-4">Identitas Pemohon & Waktu</h3>
-                      <div className="space-y-2 mb-5">
-                        <label className={`text-sm font-semibold ${errors.tipe_layanan ? "text-red-600" : "text-[#24364B]"}`}>
-                          Tipe Layanan Pengajuan <span className="text-red-500">*</span>
-                        </label>
-                        <Popover open={openTipe} onOpenChange={setOpenTipe}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              className={cn(
-                                "w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white transition-all",
-                                errors.tipe_layanan && !form.tipe_layanan && "border-red-500 ring-1 ring-red-500 bg-red-50"
-                              )}
-                            >
-                              <span className={form.tipe_layanan ? "text-gray-900" : "text-gray-400"}>
-                                {form.tipe_layanan ? `Layanan ${form.tipe_layanan}` : "Pilih tipe layanan..."}
-                              </span>
-                              <ChevronDown 
+                      <h3 className="text-xl font-bold text-[#24364B] border-b pb-4">Identitas & Tujuan Layanan</h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                        {/* 1. Tipe Layanan */}
+                        <div className="flex flex-col space-y-2">
+                          <label className={`text-sm font-semibold ${errors.tipe_layanan ? "text-red-600" : "text-[#24364B]"}`}>
+                            1. Tipe Layanan <span className="text-red-500">*</span>
+                          </label>
+                          <Popover open={openTipe} onOpenChange={setOpenTipe}>
+                            <PopoverTrigger asChild>
+                              <Button 
+                                variant="outline" 
                                 className={cn(
-                                  "h-5 w-5 text-gray-400 transition-transform duration-300",
-                                  openTipe ? "rotate-180" : "rotate-0" // Panah gerak naik-turun
-                                )} 
-                              />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[--radix-popover-trigger-width] p-1" align="start">
-                            <div className="flex flex-col gap-1">
-                              {["Internal", "Eksternal"].map((tipe) => (
-                                <button
-                                  key={tipe}
-                                  type="button"
-                                  onClick={() => {
-                                    setForm(prev => ({ ...prev, tipe_layanan: tipe as any }));
-                                    setErrors(prev => ({ ...prev, tipe_layanan: false }));
-                                    setOpenTipe(false);
-                                  }}
-                                  className={cn(
-                                    "flex items-center px-3 py-2.5 text-sm rounded-md transition-colors text-left font-medium",
-                                    form.tipe_layanan === tipe ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-100"
-                                  )}
-                                >
-                                  Layanan {tipe}
-                                </button>
-                              ))}
-                            </div>
-                          </PopoverContent>
-                        </Popover>
-                        {errors.tipe_layanan && !form.tipe_layanan && <p className="text-[11px] text-red-500 font-medium mt-1">Harap pilih tipe layanan.</p>}
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                  "w-full sm:w-[180px] justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px]", 
+                                  errors.tipe_layanan && !form.tipe_layanan && "border-red-500 ring-1 ring-red-500 bg-red-50"
+                                )}
+                              >
+                                <span className={cn("truncate", form.tipe_layanan ? "text-gray-900" : "text-gray-400")}>
+                                  {form.tipe_layanan ? form.tipe_layanan : "Pilih Tipe Layanan"}
+                                </span>
+                                <ChevronDown className={cn("h-5 w-5 text-gray-400 transition-transform ml-2", openTipe ? "rotate-180" : "rotate-0")} />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[180px] p-1" align="start">
+                              <div className="flex flex-col gap-1">
+                                {["Internal", "Eksternal"].map((tipe) => (
+                                  <button 
+                                    key={tipe} 
+                                    type="button" 
+                                    onClick={() => { 
+                                      const isSelected = form.tipe_layanan === tipe;
+                                      
+                                      setForm(prev => ({ 
+                                        ...prev, 
+                                        tipe_layanan: isSelected ? "" : (tipe as "Internal" | "Eksternal"), 
+                                        id_opd_tujuan: isSelected ? 0 : (tipe === "Internal" ? (userOPDId || 0) : 0),
+                                        id_jenis_pelayanan: isSelected || tipe === "Internal" ? 0 : prev.id_jenis_pelayanan 
+                                      })); 
+                                      
+                                      setErrors(prev => ({ ...prev, tipe_layanan: false })); 
+                                      setOpenTipe(false); 
+                                    }}
+                                    className={cn(
+                                      "flex items-center px-3 py-2.5 text-sm rounded-md text-left font-medium transition-colors", 
+                                      form.tipe_layanan === tipe ? "bg-blue-50 text-blue-700" : "text-gray-700 hover:bg-gray-100"
+                                    )}
+                                  >
+                                    {tipe}
+                                    {form.tipe_layanan === tipe && <Check className="ml-auto w-4 h-4" />}
+                                  </button> 
+                                ))}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        </div>
+
+                        {/* 2. Layanan OPD Tujuan */}
+                        <div ref={(el) => { if (el) inputRefs.current["id_jenis_pelayanan"] = el; }}>
+                          {form.tipe_layanan === "Eksternal" && (
+                            <>
+                              <label className={`text-sm font-semibold block mb-2 ${errors.id_jenis_pelayanan ? "text-red-600" : ""}`}>
+                                2. Layanan OPD Tujuan <span className="text-red-500">*</span>
+                              </label>
+                              <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                                <PopoverTrigger asChild>
+                                  <Button variant="outline" className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px]", (errors.id_jenis_pelayanan || errors.id_opd_tujuan) && "border-red-500 ring-1 ring-red-500 bg-red-50")}>
+                                    <span className={cn("truncate", !form.id_jenis_pelayanan && "text-gray-400")}>
+                                      {form.id_jenis_pelayanan 
+                                        ? layananList.find(l => l.id_jenis_pelayanan === form.id_jenis_pelayanan)?.nama_standar 
+                                        : "Pilih layanan..."}
+                                    </span>
+                                    <ChevronUp className={cn("h-5 w-5 text-gray-400 transition-transform", openCombobox ? "rotate-0" : "rotate-180")} />
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[400px] md:w-[600px] p-0" align="start">
+                                  <div className="p-2 border-b">
+                                    <div className="flex items-center px-2 py-1 bg-gray-50 rounded-md border">
+                                      <Search className="h-4 w-4 text-gray-400 mr-2" />
+                                      <Input placeholder="Cari layanan..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="border-none bg-transparent focus-visible:ring-0 shadow-none h-8" />
+                                    </div>
+                                  </div>
+                                  <div className="max-h-[300px] overflow-y-auto p-1">
+                                    {Object.entries(groupedLayanan).map(([opd, items]) => (
+                                      <div key={opd}>
+                                        <div className="px-2 py-1 text-xs font-bold bg-gray-100 text-gray-600 uppercase tracking-wider">{opd}</div>
+                                        {items.map(l => (
+                                          <div 
+                                            key={l.id_jenis_pelayanan} 
+                                            onClick={() => { 
+                                              const isSelected = form.id_jenis_pelayanan === l.id_jenis_pelayanan;
+                                              setForm(p => ({ 
+                                                ...p, 
+                                                id_jenis_pelayanan: isSelected ? 0 : l.id_jenis_pelayanan, 
+                                                id_opd_tujuan: isSelected ? 0 : l.id_opd 
+                                              })); 
+                                              setErrors(prev => ({...prev, id_jenis_pelayanan: false, id_opd_tujuan: false})); 
+                                              setOpenCombobox(false); 
+                                            }} 
+                                            className={cn(
+                                              "p-2 text-sm hover:bg-blue-50 cursor-pointer flex justify-between whitespace-normal items-start gap-2", 
+                                              form.id_jenis_pelayanan === l.id_jenis_pelayanan && "bg-blue-50 text-blue-900 font-medium"
+                                            )}
+                                          >
+                                            <span className="leading-snug">{l.nama_standar}</span>
+                                            {form.id_jenis_pelayanan === l.id_jenis_pelayanan && <Check className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </PopoverContent>
+                              </Popover>
+                              {errors.id_jenis_pelayanan && <p className="text-[11px] text-red-500 font-medium mt-1">Harap pilih layanan.</p>}
+                            </>
+                          )}
+                        </div>
+
+                        {/* 3. Tanggal Mulai */}
                         <div ref={(el) => { if (el) inputRefs.current["periode_mulai"] = el; }}>
-                          <label className="text-sm font-semibold block mb-2">1. Tanggal Mulai *</label>
+                          <label className={`text-sm font-semibold block mb-2 ${errors.periode_mulai ? "text-red-600" : ""}`}>
+                            {form.tipe_layanan === "Eksternal" ? "3." : "2."} Tanggal Mulai <span className="text-red-500">*</span>
+                          </label>
                           <Popover open={isCalendarMulaiOpen} onOpenChange={setIsCalendarMulaiOpen}>
                             <PopoverTrigger asChild>
-                              <Button variant="outline" className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group", errors.periode_mulai && "border-red-500 bg-red-50 ring-1 ring-red-500", !form.periode_mulai && "text-muted-foreground")}>
-                                <div className="flex items-center"><CalendarIcon className={cn("mr-2 h-4 w-4 transition-colors group-hover:text-blue-600", isCalendarMulaiOpen ? "text-blue-600" : "text-gray-500")} /> {form.periode_mulai ? format(new Date(form.periode_mulai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
-                                <ChevronUp className={cn( "h-4 w-4 opacity-50 transition-transform duration-300", isCalendarMulaiOpen ? "rotate-0" : "rotate-180"  )} />
+                              <Button variant="outline" className={cn("w-full sm:w-[240px] justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px]", errors.periode_mulai && "border-red-500 bg-red-50 ring-1 ring-red-500")}>
+                                <div className="flex items-center">
+                                  <CalendarIcon className="mr-2 h-4 w-4" /> 
+                                  <span className={!form.periode_mulai ? "text-gray-400" : "text-gray-900"}>
+                                    {form.periode_mulai ? format(new Date(form.periode_mulai), "dd/MM/yyyy") : "Pilih tanggal"}
+                                  </span>
+                                </div>
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={form.periode_mulai ? new Date(form.periode_mulai) : undefined} onSelect={(date) => handleDateSelect("periode_mulai", date)} locale={id} captionLayout="dropdown" fromYear={2000} toYear={currentYear + 5}/></PopoverContent>
                           </Popover>
-                          {errors.periode_mulai && <p className="text-xs text-red-500 mt-1">Wajib diisi.</p>}
                         </div>
 
+                        {/* 4. Tanggal Selesai */}
                         <div ref={(el) => { if (el) inputRefs.current["periode_selesai"] = el; }}>
-                          <label className="text-sm font-semibold block mb-2">2. Tanggal Selesai *</label>
+                          <label className={`text-sm font-semibold block mb-2 ${errors.periode_selesai ? "text-red-600" : ""}`}>
+                            {form.tipe_layanan === "Eksternal" ? "4." : "3."} Tanggal Selesai <span className="text-red-500">*</span>
+                          </label>
                           <Popover open={isCalendarSelesaiOpen} onOpenChange={setIsCalendarSelesaiOpen}>
                             <PopoverTrigger asChild>
-                               <Button variant="outline" className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white group", errors.periode_selesai && "border-red-500 bg-red-50 ring-1 ring-red-500", !form.periode_selesai && "text-muted-foreground")}>
-                                <div className="flex items-center"><CalendarIcon className={cn("mr-2 h-4 w-4 transition-colors group-hover:text-blue-600", isCalendarSelesaiOpen ? "text-blue-600" : "text-gray-500")} /> {form.periode_selesai ? format(new Date(form.periode_selesai), "dd/MM/yyyy") : "Pilih tanggal"}</div>
-                                <ChevronUp className={cn( "h-4 w-4 opacity-50 transition-transform duration-300", isCalendarSelesaiOpen ? "rotate-0" : "rotate-180"  )} />
+                              <Button variant="outline" className={cn("w-full sm:w-[240px] justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px]", errors.periode_selesai && "border-red-500 bg-red-50 ring-1 ring-red-500")}>
+                                <div className="flex items-center">
+                                  <CalendarIcon className="mr-2 h-4 w-4" /> 
+                                  <span className={!form.periode_selesai ? "text-gray-400" : "text-gray-900"}>
+                                    {form.periode_selesai ? format(new Date(form.periode_selesai), "dd/MM/yyyy") : "Pilih tanggal"}
+                                  </span>
+                                </div>
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={form.periode_selesai ? new Date(form.periode_selesai) : undefined} onSelect={(date) => handleDateSelect("periode_selesai", date)} locale={id} captionLayout="dropdown" fromYear={2000} toYear={currentYear + 5}/></PopoverContent>
                           </Popover>
-                          {errors.periode_selesai && <p className="text-xs text-red-500 mt-1">Wajib diisi.</p>}
                         </div>
 
+                        {/* 5. Instansi Pemohon */}
                         <div>
-                          <FormField label="3. Nama Lengkap Pemohon" name="nama_pemohon_lengkap" error={errors.nama_pemohon_lengkap} inputRef={(el) => { inputRefs.current["nama_pemohon_lengkap"] = el; }}>
-                            <input type="text" name="nama_pemohon_lengkap" placeholder="Nama Lengkap" value={form.nama_pemohon_lengkap} onChange={handleInputChange} className={inputStyle} />
+                          <FormField 
+                            label={<>{form.tipe_layanan === "Eksternal" ? "5." : "4."} Instansi / OPD Pemohon <span className="text-red-500">*</span></>}
+                            name="instansi_pemohon" 
+                            error={errors.instansi_pemohon} 
+                            inputRef={(el) => { inputRefs.current["instansi_pemohon"] = el; }}
+                          >
+                            <input 
+                              type="text" 
+                              name="instansi_pemohon" 
+                              placeholder="Instansi Asal" 
+                              value={form.instansi_pemohon} 
+                              onChange={handleInputChange} 
+                              className={inputStyle} 
+                              maxLength={255} // [PENTING] Batasi input agar tidak error di backend
+                            />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Budi Santoso, S.Kom.</p>
+                          <p className="text-[11px] text-gray-500 mt-1.5 ml-1">Contoh: Dinas Komunikasi dan Informatika.</p>
                         </div>
 
+                        {/* 6. Nama Lengkap Pemohon */}
                         <div>
-                          <FormField label="4. Instansi / OPD Pemohon" name="instansi_pemohon" error={errors.instansi_pemohon} inputRef={(el) => { inputRefs.current["instansi_pemohon"] = el; }}>
-                            <input type="text" name="instansi_pemohon" placeholder="Instansi Asal" value={form.instansi_pemohon} onChange={handleInputChange} className={inputStyle} />
+                          <FormField 
+                            label={<>{form.tipe_layanan === "Eksternal" ? "6." : "5."} Nama Lengkap Pemohon <span className="text-red-500">*</span></>}
+                            name="nama_pemohon_lengkap" 
+                            error={errors.nama_pemohon_lengkap} 
+                            inputRef={(el) => { inputRefs.current["nama_pemohon_lengkap"] = el; }}
+                          >
+                            <input 
+                              type="text" 
+                              name="nama_pemohon_lengkap" 
+                              placeholder="Nama Lengkap" 
+                              value={form.nama_pemohon_lengkap} 
+                              onChange={handleInputChange} 
+                              className={inputStyle}
+                              maxLength={255} // [PENTING] Batasi input
+                            />
                           </FormField>
-                          <p className="text-xs text-gray-500 mt-1.5">Contoh: Dinas Komunikasi dan Informatika.</p>
+                          <p className="text-[11px] text-gray-500 mt-1.5 ml-1">Contoh: Budi Santoso, S.Kom.</p>
                         </div>
                       </div>
                     </div>
                   )}
 
+                  {/* ================= STEP 2: DETAIL & BERKAS ================= */}
                   {step === 2 && (
                     <div className="bg-white p-6 rounded-lg border space-y-5">
-                      <h3 className="text-xl font-bold text-[#24364B] border-b pb-4">Detail Layanan & Berkas</h3>
-                      <div ref={(el) => { if (el) inputRefs.current["id_jenis_pelayanan"] = el; }}>
-                        <label className="text-sm font-semibold block mb-2">5. Layanan OPD Tujuan *</label>
-                        <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
-                          <PopoverTrigger asChild>
-                            <Button variant="outline" className={cn("w-full justify-between text-left font-normal bg-gray-50 border-gray-300 h-[46px] hover:bg-white", (errors.id_jenis_pelayanan || errors.id_opd_tujuan) && "border-red-500 ring-1 ring-red-500 bg-red-50")}>
-                              {form.id_jenis_pelayanan ? layananList.find(l => l.id_jenis_pelayanan === form.id_jenis_pelayanan)?.nama_standar : "Pilih layanan..."}
-                              <ChevronUp className={cn( "h-5 w-5 text-gray-400 transition-transform duration-300 ease-in-out", openCombobox ? "rotate-0" : "rotate-180" )} />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-[400px] md:w-[600px] p-0" align="start">
-                            <div className="p-2 border-b">
-                              <div className="flex items-center px-2 py-1 bg-gray-50 rounded-md border">
-                                <Search className="h-4 w-4 text-gray-400 mr-2" />
-                                <Input placeholder="Cari..." value={searchQuery} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)} />
-                              </div>
-                            </div>
-                            <div className="max-h-[300px] overflow-y-auto p-1">
-                              {Object.entries(groupedLayanan).map(([opd, items]) => (
-                                <div key={opd}><div className="px-2 py-1 text-xs font-bold bg-gray-100">{opd}</div>
-                                  {items.map(l => (
-                                    <div key={l.id_jenis_pelayanan} onClick={() => { setForm(p => ({ ...p, id_jenis_pelayanan: l.id_jenis_pelayanan, id_opd_tujuan: l.id_opd })); setErrors(prev => ({...prev, id_jenis_pelayanan: false, id_opd_tujuan: false})); setOpenCombobox(false); }} className={cn("p-2 text-sm hover:bg-blue-50 cursor-pointer flex justify-between", form.id_jenis_pelayanan === l.id_jenis_pelayanan && "bg-blue-50 text-blue-900")}>
-                                      <span>{l.nama_standar}</span>
-                                      {form.id_jenis_pelayanan === l.id_jenis_pelayanan && <Check className="h-4 w-4 text-blue-600" />}
-                                    </div>
-                                  ))}
-                                </div>
-                              ))}
-                            </div>
-                          </PopoverContent>
-                        </Popover>
-                        {errors.id_jenis_pelayanan && <p className="text-xs text-red-500 mt-1">Harap pilih layanan tujuan.</p>}
-                      </div>
+                      <h3 className="text-xl font-bold text-[#24364B] border-b pb-4">Detail Pengajuan & Berkas</h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                        {/* 7. Judul Kegiatan */}
+                        <div>
+                          <FormField 
+                            label={<>{form.tipe_layanan === "Eksternal" ? "7." : "6."} Judul Kegiatan <span className="text-red-500">*</span></>}
+                            name="judul_pengajuan" 
+                            error={errors.judul_pengajuan} 
+                            inputRef={(el) => { inputRefs.current["judul_pengajuan"] = el; }}
+                          >
+                            <input 
+                              type="text" 
+                              name="judul_pengajuan" 
+                              placeholder="Masukkan Judul" 
+                              value={form.judul_pengajuan} 
+                              onChange={handleInputChange} 
+                              className={inputStyle}
+                              maxLength={255} // [PENTING] Batasi input
+                            />
+                          </FormField>
+                          <p className="text-[11px] text-gray-500 mt-1.5 ml-1">Contoh: Permintaan Data Statistik 2024</p>
+                        </div>
 
-                      <div>
-                        <FormField label="6. Judul Kegiatan" name="judul_pengajuan" error={errors.judul_pengajuan} inputRef={(el) => { inputRefs.current["judul_pengajuan"] = el; }}>
-                          <input type="text" name="judul_pengajuan" placeholder="Masukkan Judul" value={form.judul_pengajuan} onChange={handleInputChange} className={inputStyle} />
-                        </FormField>
-                        <p className="text-xs text-gray-500 mt-1.5">Contoh: Permintaan Data Statistik 2024</p>
+                        {/* 8. Deskripsi / Keperluan */}
+                        <div>
+                          <FormField 
+                            label={<>{form.tipe_layanan === "Eksternal" ? "8." : "7."} Deskripsi / Keperluan <span className="text-red-500">*</span></>}
+                            name="deskripsi_singkat" 
+                            error={errors.deskripsi_singkat} 
+                            inputRef={(el) => { inputRefs.current["deskripsi_singkat"] = el; }}
+                          >
+                            <textarea 
+                              name="deskripsi_singkat" 
+                              rows={4} 
+                              placeholder="Jelaskan keperluan..." 
+                              value={form.deskripsi_singkat} 
+                              onChange={handleInputChange} 
+                              className={cn(inputStyle, "resize-none h-32 overflow-y-auto")} 
+                            />
+                          </FormField>
+                          <p className="text-[11px] text-gray-500 mt-1.5 ml-1">Contoh: Untuk keperluan penyusunan Laporan Kinerja (LKIP).</p>
+                        </div>
                       </div>
-
-                      <div>
-                        <FormField label="7. Deskripsi / Keperluan" name="deskripsi_singkat" error={errors.deskripsi_singkat} inputRef={(el) => { inputRefs.current["deskripsi_singkat"] = el; }}>
-                          <textarea name="deskripsi_singkat" rows={3} placeholder="Jelaskan keperluan..." value={form.deskripsi_singkat} onChange={handleInputChange} className={inputStyle} />
-                        </FormField>
-                        <p className="text-xs text-gray-500 mt-1.5">Contoh: Untuk keperluan penyusunan Laporan Kinerja (LKIP).</p>
-                      </div>
-
+                      
+                      {/* Berkas Pendukung */}
                       <div className="mt-4 pt-4 border-t border-gray-100">
                         <h4 className="font-bold mb-3 text-[#24364B]">Berkas Pendukung (Opsional)</h4>
                         {!fileBerkas ? (
-                          <div 
-                            onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
-                            onClick={() => document.getElementById("fileInput")?.click()} 
-                            className={cn("flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100", dragActive ? "border-[#67A1CA] bg-blue-50" : "border-gray-300")}
-                          >
+                          <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} onClick={() => document.getElementById("fileInput")?.click()} className={cn("flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer transition-all bg-gray-50 hover:bg-gray-100", dragActive ? "border-[#67A1CA] bg-blue-50" : "border-gray-300")} >
                             <UploadCloud className="w-8 h-8 text-gray-400" />
                             <p className="text-sm">Klik untuk upload atau drag & drop</p>
                             <input id="fileInput" type="file" className="hidden" onChange={e => handleFileChange(e.target.files?.[0] || null)} />
                           </div>
                         ) : (
                           <div className="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
-                            <div className="flex items-center space-x-3 truncate">
-                              {fileBerkas.type.startsWith("image/") ? <ImageIcon className="text-blue-600" /> : <FileText className="text-blue-600" />}
-                              <span className="text-sm truncate">{fileBerkas.name}</span>
+                            <div className="flex items-center space-x-3 w-full">
+                              {/* Ikon: Tambah shrink-0 agar tidak gepeng */}
+                              {fileBerkas.type.startsWith("image/") ? (
+                                <ImageIcon className="text-blue-600 shrink-0" />
+                              ) : (
+                                <FileText className="text-blue-600 shrink-0" />
+                              )}
+                              
+                              {/* [PERBAIKAN] Ganti truncate dengan break-all agar turun ke bawah */}
+                              <span className="text-sm break-all text-gray-700 leading-tight">
+                                {fileBerkas.name}
+                              </span>
                             </div>
-                            <div className="flex gap-2">
-                              <Eye onClick={handlePreviewFile} className="w-5 cursor-pointer text-blue-600" /> 
-                              <X onClick={handleRemoveFile} className="w-5 cursor-pointer text-red-500" />
+
+                            {/* Tombol Aksi: Tambah shrink-0 & ml-3 agar aman */}
+                            <div className="flex gap-2 shrink-0 ml-3">
+                              <Eye onClick={handlePreviewFile} className="w-5 cursor-pointer text-blue-600 hover:text-blue-800" />
+                              <X onClick={handleRemoveFile} className="w-5 cursor-pointer text-red-500 hover:text-red-700" />
                             </div>
                           </div>
                         )}
-                        <p className="text-xs text-gray-500 mt-1.5">Unggah surat permohonan resmi dari instansi Anda.</p>
                       </div>
                     </div>
                   )}

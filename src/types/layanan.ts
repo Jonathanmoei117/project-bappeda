@@ -7,7 +7,6 @@ export type UserRole =
   | "superadminopd" 
   | "opd";
 
-
 export type StatusValidasi = "Menunggu Validasi" | "Disetujui" | "Ditolak";
 
 // ==============================================================================
@@ -80,7 +79,17 @@ export interface JenisPelayanan {
   validator_pemda?: UserPemda;
 }
 
+export interface OfficerSummary {
+  name: string;
+  totalScore: number;
+  count: number;
+  average: string;
+  latestLayanan: string;
+  reviews: Penilaian[];
+}
+
 export interface Penilaian {
+  id: number;
   id_penilaian: number;
   
   id_opd: number;
@@ -97,12 +106,12 @@ export interface Penilaian {
   created_at: string;
 }
 
+// ==============================================================================
+// 2. DATA TRANSAKSI & PEMOHON
+// ==============================================================================
 
-/**
- * Master Data Pemohon (NIK dihapus sesuai model Go)
- */
 export interface FormPemohon {
-  id: number; // Backend menggunakan 'id'
+  id: number;
   id_user_opd_input: number;
   id_opd: number;
   
@@ -113,22 +122,16 @@ export interface FormPemohon {
   judul: string;
   deskripsi: string;
   
-  // Di backend menggunakan json tag "dokumen"
+  jenis_layanan: number; 
   dokumen: string; 
-  
-  // Properti yang menyebabkan error tadi
   status_validasi: string; 
-  
   created_at: string;
 
-  // Relasi
   user_opd_input?: UserOPD;
   opd?: OPD;
+  jenis_pelayanan_detail?: JenisPelayanan;
 }
 
-/**
- * Transaksi Pengajuan (Disederhanakan: NIP Pemohon, Tanpa Alamat)
- */
 export interface FormPengajuan {
   id_form_pengajuan: number;
   id_opd: number;
@@ -143,15 +146,41 @@ export interface FormPengajuan {
   dokumen_pengajuan_path: string | null;
   status_proses: string;
   
-  // --- TAMBAHKAN DUA BARIS INI ---
-  catatan?: string;             //
-  keterangan_validasi?: string; //
+  tipe_layanan: string; 
+  catatan?: string;             
+  keterangan_validasi?: string; 
   
   updated_at?: string;
   created_at: string;
 
-  // Relasi
   opd?: OPD;
   jenis_pelayanan?: JenisPelayanan;
   user_opd?: UserOPD;
+}
+
+// ==============================================================================
+// 3. DASHBOARD & HELPERS
+// ==============================================================================
+
+// [PINDAHAN DARI DASHBOARD]
+export interface DashboardStats {
+  // 1. Standar Layanan (Yang Error di Log Abang)
+  layananMenunggu: number;
+  layananDitolak: number;
+  layananDisetujui: number;
+
+  // 2. Surat Masuk (Antar OPD)
+  suratMenunggu: number;
+  suratDitolak: number;
+  suratDisetujui: number;
+
+  // 3. Layanan Masyarakat (Publik)
+  masyarakatMenunggu: number;
+  masyarakatDitolak: number;
+  masyarakatDisetujui: number;
+}
+
+// Wrapper Response API Umum
+export interface ApiResponse<T> {
+  data: T[];
 }

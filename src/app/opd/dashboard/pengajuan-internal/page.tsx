@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useLayananStore } from "@/types/layananStore";
 
 // Ikon
-import { Clock, CheckCircle, FileText, Search, House, XCircle } from "lucide-react";
+import { Clock, CheckCircle, FileText, Search, House, XCircle, ChevronDown, } from "lucide-react";
 
 // Komponen UI
 import { Card, CardContent } from "@/app/ui/card";
@@ -19,12 +19,23 @@ import { AlertNotification } from "@/app/ui/Alert";
 import { Table, type Columns } from "@/components/table/table";
 import { FormPengajuan } from "@/types/layanan";
 import { DateRange } from "react-day-picker";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/app/ui/dropdown-menu";
 
 interface UserCookie {
   id: number;
   id_opd: number;
 }
 
+type JenisPelayananLite = {
+  id_jenis_pelayanan: number;
+  nama_standar: string;
+  identifikasi_layanan?: string;
+};
+
+interface FormPengajuanInternal extends Omit<FormPengajuan, 'jenis_pelayanan' | 'tipe_layanan'> {
+  jenis_pelayanan?: JenisPelayananLite | null;
+  tipe_layanan?: string | null;
+}
 // --- HELPER STATUS LABEL ---
 const formatStatus = (status: string | null) => {
   const label = status || "Baru";
@@ -39,6 +50,18 @@ const formatStatus = (status: string | null) => {
       // Default: Menunggu (Baru)
       return <span className={baseClass + "bg-amber-300 text-amber-900 border-amber-200"}><Clock className="w-3.5 h-3.5" /> Menunggu</span>;
   }
+};
+
+// --- HELPER TIPE LABEL (BADGE) ---
+const formatTipe = (tipe: string | null | undefined) => {
+  // Jika tipe null, otomatis anggap "Internal"
+  const label = tipe || "Internal"; 
+  const baseClass = "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center border ";
+
+  if (label === "Internal") {
+    return <span className={baseClass + "bg-blue-100 text-blue-900 border-blue-200"}>Internal</span>;
+  }
+  return <span className={baseClass + "bg-purple-100 text-purple-900 border-purple-200"}>Eksternal</span>;
 };
 
 const getIdOpdFromCookie = (): number | null => {
@@ -58,7 +81,7 @@ const getIdOpdFromCookie = (): number | null => {
 export default function PengajuanInternalPage() {
   const { isTableVisible, selectedDate } = useLayananStore();
   
-  const [dataPengajuan, setDataPengajuan] = useState<FormPengajuan[]>([]);
+  const [dataPengajuan, setDataPengajuan] = useState<FormPengajuanInternal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   
@@ -72,6 +95,17 @@ export default function PengajuanInternalPage() {
   const currentIdOpd = getIdOpdFromCookie();
   
   const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  const [filterTipe, setFilterTipe] = useState<string | null>(null);
+
+  const handleTipeChange = (tipe: string | null) => {
+    setIsLoading(true);
+    setFilterTipe(tipe);
+    setCurrentPage(1);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
+  };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -156,7 +190,7 @@ export default function PengajuanInternalPage() {
              return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
           });
 
-        setDataPengajuan(finalData);
+        setDataPengajuan(finalData as unknown as FormPengajuanInternal[]);
 
       } catch (err) { 
         console.error("Gagal mengambil data:", err);
@@ -169,10 +203,18 @@ export default function PengajuanInternalPage() {
     fetchData();
   }, [apiUrl, isTableVisible, selectedDate, currentIdOpd]);
 
-  // --- FILTER LOCAL (Hanya Search) ---
+// --- FILTER LOCAL (Akurat untuk Internal & Eksternal) ---
   const filteredData = useMemo(() => {
     let result = dataPengajuan;
     
+    // Filter Tipe
+    if (filterTipe) {
+      result = result.filter((item) => {
+        const tipeData = item.tipe_layanan || "Internal"; 
+        return tipeData === filterTipe;
+      });
+    }
+
     // Filter Search
     if (searchQuery) {
       const lowerQuery = searchQuery.toLowerCase();
@@ -184,7 +226,7 @@ export default function PengajuanInternalPage() {
       );
     }
     return result;
-  }, [dataPengajuan, searchQuery]);
+  }, [dataPengajuan, searchQuery, filterTipe]);
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -206,7 +248,7 @@ export default function PengajuanInternalPage() {
   };
 
   // === DEFINISI KOLOM ===
-  const columns: Columns<FormPengajuan>[] = [
+  const columns: Columns<FormPengajuanInternal>[] = [
     {
       fieldId: "no",
       label: "NO",
@@ -220,11 +262,11 @@ export default function PengajuanInternalPage() {
       fieldId: "judul_pengajuan",
       label: "JUDUL KEGIATAN",
       render: (data) => (
-         <div className="text-left">
-           <span className="text-black text-base leading-tight font-normal">
-             {data.judul_pengajuan}
-           </span>
-         </div>
+        <div className="text-left">
+          <span className="text-black text-base leading-tight font-normal">
+            {data.judul_pengajuan}
+          </span>
+        </div>
       ),
     },
     {
@@ -235,6 +277,16 @@ export default function PengajuanInternalPage() {
           <span className="text-base text-black font-normal">
             {data.instansi_pemohon || data.nama_pemohon_lengkap}
           </span>
+        </div>
+      ),
+    },
+    // [TAMBAH KOLOM TIPE DI SINI]
+    {
+      fieldId: "tipe_layanan",
+      label: "TIPE",
+      render: (data) => (
+        <div className="flex justify-start items-center">
+          {formatTipe(data.tipe_layanan)}
         </div>
       ),
     },
@@ -255,7 +307,7 @@ export default function PengajuanInternalPage() {
           <Button
             onClick={(e) => {
               e.stopPropagation();
-              handleDetail(data);
+              handleDetail(data as unknown as FormPengajuan);
             }}
             className="px-3.5 py-1.5 h-9 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border border-gray-300 transition-all shadow-sm flex items-center gap-1.5"
             variant="outline"
@@ -324,10 +376,26 @@ export default function PengajuanInternalPage() {
                         disabled={!isTableVisible}
                     />
                 </div>
+
+              {/* DROPDOWN TIPE LAYANAN */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={!isTableVisible} className="h-10 min-w-[150px] justify-between">
+                    <span>{filterTipe || "Semua Tipe"}</span>
+                    <ChevronDown className="w-4 h-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {/* Menggunakan fungsi yang baru kita buat di atas */}
+                  <DropdownMenuItem onClick={() => handleTipeChange(null)}>Semua Tipe</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleTipeChange("Internal")}>Internal</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleTipeChange("Eksternal")}>Eksternal</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <div className="rounded-lg border border-gray-100 overflow-hidden">
-              <Table<FormPengajuan>
+              <Table<FormPengajuanInternal>
                 data={currentItems}
                 totalDataCount={filteredData.length}
                 columns={columns}

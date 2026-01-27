@@ -1,40 +1,20 @@
 "use client";
-
 import React, { useState, useEffect, use } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Toaster } from "react-hot-toast";
-import {
-  CheckCircle,
-  Clock,
-  ArrowLeft,
-  ChevronDown,
-  FileText,
-  Users,
-  ShieldCheck,
-  BarChart2,
-  House,
-  XCircle,
-} from "lucide-react";
-
+import { CheckCircle, Clock, ArrowLeft, ChevronDown, FileText, Users, ShieldCheck, BarChart2, House, XCircle, Eye, FileSpreadsheet, Image as ImageIcon, File as FileIcon, Download, X } from "lucide-react";
 import { JenisPelayanan } from "@/types/layanan";
 import { CardHeader, CardTitle, CardContent } from "@/app/ui/card";
 import { Button } from "@/app/ui/button";
-import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbSeparator,
-  BreadcrumbPage,
-} from "@/app/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator, BreadcrumbPage } from "@/app/ui/breadcrumb";
 
 // =======================================================
 // --- TIPE DATA ---
 // =======================================================
-
 type LaporanData = JenisPelayanan & {
   validator_nama: string | null;
 };
@@ -42,7 +22,6 @@ type LaporanData = JenisPelayanan & {
 // =======================================================
 // --- KOMPONEN UI BANTUAN ---
 // =======================================================
-
 const DetailItem = ({
   label,
   value,
@@ -78,7 +57,6 @@ const AccordionSection = ({
   defaultOpen?: boolean;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-
   return (
     <div className="relative w-full my-4 rounded-2xl overflow-hidden shadow-xl border border-gray-200 bg-gradient-to-b from-[#004e5d] to-[#6dc7d1]">
       <CardHeader
@@ -95,7 +73,6 @@ const AccordionSection = ({
           }`}
         />
       </CardHeader>
-
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -144,6 +121,23 @@ const getStatusColor = (status: string | null) => {
   }
 };
 
+const getFileIconByName = (filename: string) => {
+  const lowerName = filename.toLowerCase();
+  if (lowerName.endsWith(".xls") || lowerName.endsWith(".xlsx")) {
+    return <div className="p-2 rounded-lg flex-shrink-0 bg-emerald-100 text-emerald-600"><FileSpreadsheet className="w-5 h-5" /></div>;
+  }
+  if (lowerName.endsWith(".doc") || lowerName.endsWith(".docx")) {
+    return <div className="p-2 rounded-lg flex-shrink-0 bg-blue-100 text-blue-600"><FileText className="w-5 h-5" /></div>;
+  }
+  if (lowerName.endsWith(".pdf")) {
+    return <div className="p-2 rounded-lg flex-shrink-0 bg-red-100 text-red-600"><FileText className="w-5 h-5" /></div>;
+  }
+  if (lowerName.match(/\.(jpg|jpeg|png|webp)$/)) {
+    return <div className="p-2 rounded-lg flex-shrink-0 bg-purple-100 text-purple-600"><ImageIcon className="w-5 h-5" /></div>;
+  }
+  return <div className="p-2 rounded-lg flex-shrink-0 bg-gray-100 text-gray-500"><FileIcon className="w-5 h-5" /></div>;
+};
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 // =======================================================
@@ -159,10 +153,12 @@ export default function DetailLaporanPage({
   
   const [data, setData] = useState<LaporanData | null>(null);
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+  
+  // State untuk Preview File (Dibersihkan: Hapus type 'office')
+  const [previewFile, setPreviewFile] = useState<{ url: string; type: 'image' | 'pdf'; name: string } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setMinTimeElapsed(true), 600);
-
     const fetchData = async () => {
       try {
         const response = await axios.get<{ data: JenisPelayanan }>(
@@ -180,41 +176,133 @@ export default function DetailLaporanPage({
         console.error("Gagal mengambil detail:", error);
       }
     };
-
     if (id) {
       fetchData();
     }
     return () => clearTimeout(timer);
   }, [id]);
 
+  // Handler Preview (Dibersihkan: Hanya Image dan PDF)
+  const handlePreview = (fileUrl: string, fileName: string) => {
+    const lowerName = fileName.toLowerCase();
+    
+    // 1. Gambar
+    if (lowerName.match(/\.(jpg|jpeg|png|webp)$/)) {
+      setPreviewFile({ url: fileUrl, type: 'image', name: fileName });
+    } 
+    // 2. PDF
+    else if (lowerName.endsWith(".pdf")) {
+      setPreviewFile({ url: fileUrl, type: 'pdf', name: fileName });
+    } 
+    // Format lain (jika lolos ke sini) buka di tab baru
+    else {
+      window.open(fileUrl, "_blank");
+    }
+  };
+
   const renderFileContent = () => {
-    if (!data?.sistem_mekanisme_prosedur_path) {
+    if (!data?.sistem_mekanisme_prosedur_path || data.sistem_mekanisme_prosedur_path.trim() === "") {
       return (
-        <p className="italic text-gray-500 text-center text-lg mt-4 col-span-2">
-          Tidak ada file mekanisme yang diunggah.
-        </p>
+        <div className="col-span-1 md:col-span-2 w-full p-6 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+          <p className="italic text-gray-500">Tidak ada file lampiran yang diunggah.</p>
+        </div>
       );
     }
 
-    const rawPath = data.sistem_mekanisme_prosedur_path.replace(/\\/g, "/");
-    const fileName = rawPath.split(/[/\\]/).pop() || "dokumen.pdf";
+    const files = data.sistem_mekanisme_prosedur_path.split(',').filter(f => f.trim() !== "");
 
-    let fileUrl = rawPath.startsWith("http") ? rawPath : `${apiUrl}/file/${fileName}`;
-    
     return (
-      <div className="flex justify-center items-center w-full col-span-2 h-[80vh]">
-        <iframe
-          src={fileUrl}
-          className="w-full h-full rounded-2xl shadow-2xl border border-gray-200"
-          title="Dokumen PDF"
-        >
-          <p className="p-4 text-center">
-            Browser tidak mendukung preview PDF.{" "}
-            <a href={fileUrl} className="text-blue-600 underline" target="_blank">
-              Unduh di sini
-            </a>
-          </p>
-        </iframe>
+      <div className="col-span-1 md:col-span-2 w-full flex flex-col gap-6">
+        
+        {/* LIST FILE */}
+        <div className="flex flex-col gap-3">
+          {files.map((filename, index) => {
+            const cleanName = filename.trim();
+            const fileUrl = cleanName.startsWith("http") ? cleanName : `${apiUrl}/file/${cleanName}`;
+            
+            // Cek Tipe File: Excel DAN Docx masuk kategori Download Only
+            const isDownloadOnly = cleanName.match(/\.(xls|xlsx|doc|docx)$/i);
+            
+            return (
+              <div key={index} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-white shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center space-x-3 overflow-hidden">
+                  {getFileIconByName(cleanName)}
+                  <div className="min-w-0 flex-1">
+                    {/* [UPDATE] Ganti 'truncate' dengan 'break-all' agar teks turun ke bawah */}
+                    <p className="text-sm font-semibold text-gray-900 break-all" title={cleanName}>
+                      {cleanName}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {isDownloadOnly ? "Klik tombol unduh untuk menyimpan" : "Klik tombol lihat untuk preview"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 flex-shrink-0 ml-3">
+                  {isDownloadOnly ? (
+                    // Tombol Unduh (Excel & Word)
+                    <button 
+                      type="button" 
+                      onClick={() => window.open(fileUrl, "_blank")} 
+                      className="p-1.5 text-green-600 bg-green-50 rounded-md hover:bg-green-100 transition-colors" 
+                      title="Unduh File"
+                    > 
+                      <Download className="w-4 h-4" /> 
+                    </button>
+                  ) : (
+                    // Tombol Lihat (Preview: PDF & Gambar)
+                    <button 
+                      type="button" 
+                      onClick={() => handlePreview(fileUrl, cleanName)} 
+                      className={`p-1.5 rounded-md transition-colors ${previewFile?.name === cleanName ? "bg-blue-600 text-white" : "text-blue-600 bg-blue-50 hover:bg-blue-100"}`}
+                      title="Lihat File"
+                    > 
+                      <Eye className="w-4 h-4" /> 
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* AREA PREVIEW */}
+        <AnimatePresence>
+          {previewFile && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }} 
+              animate={{ opacity: 1, height: "auto" }} 
+              exit={{ opacity: 0, height: 0 }}
+              className="relative w-full border rounded-xl overflow-hidden bg-gray-100 shadow-inner"
+            >
+              <div className="flex justify-between items-center p-3 bg-gray-200 border-b border-gray-300">
+                <span className="text-sm font-semibold text-gray-700 truncate px-2">Preview: {previewFile.name}</span>
+                <button onClick={() => setPreviewFile(null)} className="p-1 hover:bg-gray-300 rounded-full text-gray-600">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 flex justify-center bg-gray-50 min-h-[400px]">
+                {previewFile.type === 'image' && (
+                  <div className="relative w-full h-[600px]">
+                    <Image 
+                      src={previewFile.url} 
+                      alt="Preview" 
+                      fill 
+                      className="object-contain rounded shadow-sm" 
+                      unoptimized 
+                    />
+                  </div>
+                )}
+                
+                {previewFile.type === 'pdf' && (
+                  <iframe src={previewFile.url} className="w-full h-[600px] rounded border border-gray-200 shadow-sm" />
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
       </div>
     );
   };
@@ -231,7 +319,6 @@ export default function DetailLaporanPage({
   return (
     <div className="p-2 min-h-screen w-full">
       <Toaster position="top-center" />
-
       <div className="mb-8 mt-2 px-1">
         <Breadcrumb>
           <BreadcrumbList>
@@ -242,20 +329,19 @@ export default function DetailLaporanPage({
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
-              <Link href="/opd/dashboard/laporan" className="flex items-center gap-2 text-lg text-gray-500 hover:text-black">
+              <Link href="/opd/dashboard/Standar-laporan" className="flex items-center gap-2 text-lg text-gray-500 hover:text-black">
                 Laporan
               </Link>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="[&>svg]:w-5 [&>svg]:h-5" />
             <BreadcrumbItem>
               <BreadcrumbPage className="text-lg text-gray-900 font-semibold">
-                Detail Standar Pelayanan
+                Detail Standar Laporan
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-
       <motion.div
         className="p-4 lg:p-10 w-full mx-auto space-y-8 bg-white rounded-3xl shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 50 }}
@@ -266,9 +352,8 @@ export default function DetailLaporanPage({
           <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight capitalize">
             {data.nama_standar}
           </h1>
-          <p className="text-lg text-gray-500">Layanan Organisasi Perangkat Daerah</p>
+          <p className="text-lg text-gray-500">Standar Laporan Organisasi Perangkat Daerah</p>
         </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-4">
             <div className={`p-6 rounded-2xl flex flex-col items-center justify-center gap-3 text-center shadow-lg ${getStatusColor(data.status_validasi)}`}>
@@ -284,7 +369,6 @@ export default function DetailLaporanPage({
                 <h3 className="font-bold text-xl">{data.status_validasi || "Menunggu Validasi"}</h3>
               </div>
             </div>
-
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3">
               <div className="flex justify-between items-center border-b border-gray-200 pb-2">
                 <span className="text-sm text-gray-500">Tanggal Dibuat</span>
@@ -298,7 +382,6 @@ export default function DetailLaporanPage({
               )}
             </div>
           </div>
-
           <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
             <label className="flex items-center gap-2 text-sm font-bold text-gray-600 mb-3 uppercase tracking-wider">
               <FileText className="w-4 h-4" />
@@ -309,7 +392,6 @@ export default function DetailLaporanPage({
             </div>
           </div>
         </div>
-
         <div className="space-y-6">
           <AccordionSection title="Dasar & Persyaratan" icon={<FileText />} defaultOpen>
             <DetailItem number={1} label="Nama Standar" value={data.nama_standar} />
@@ -328,29 +410,23 @@ export default function DetailLaporanPage({
               })()}
             />
           </AccordionSection>
-
           <AccordionSection title="Fasilitas & Pelaksana" icon={<Users />}>
             <DetailItem number={7} label="Fasilitas" value={data.fasilitas} />
             <DetailItem number={8} label="Kompetensi Pelaksana" value={data.kompetensi_pelaksana} />
             <DetailItem number={9} label="Pengawasan Internal" value={data.pengawasan_internal} />
             <DetailItem number={10} label="Jumlah Pelaksana" value={`${data.jumlah_pelaksana} Orang`} />
           </AccordionSection>
-
           <AccordionSection title="Jaminan & Evaluasi" icon={<ShieldCheck />}>
             <DetailItem number={11} label="Jaminan Pelayanan" value={data.jaminan_pelayanan} />
             <DetailItem number={12} label="Saran & Masukan" value={data.saran_dan_masukan} />
             <DetailItem number={13} label="Jaminan Keamanan" value={data.jaminan_keamanan} />
             <DetailItem number={14} label="Evaluasi Kinerja" value={data.evaluasi_kinerja} />
           </AccordionSection>
-
-          <AccordionSection title="Sistem, Mekanisme & Prosedur" icon={<BarChart2 />}>
-            <div className="col-span-1 md:col-span-2 w-full flex flex-col items-center gap-6">
-              <h3 className="font-semibold text-lg text-gray-700 text-center">File Prosedur (PDF)</h3>
-              {renderFileContent()}
-            </div>
+          <AccordionSection title="Lampiran & File Prosedur" icon={<BarChart2 />}>
+            {/* RENDER LIST FILE */}
+            {renderFileContent()}
           </AccordionSection>
         </div>
-
         <div className="flex justify-end pt-8 border-t border-gray-100">
           <Button onClick={() => router.back()} className="bg-gradient-to-r from-blue-500 to-blue-700 text-white px-6 py-3 rounded-xl shadow-lg hover:from-blue-600 hover:to-blue-800 transition-all flex items-center gap-2 font-semibold h-12">
             <ArrowLeft className="w-5 h-5" /> Kembali

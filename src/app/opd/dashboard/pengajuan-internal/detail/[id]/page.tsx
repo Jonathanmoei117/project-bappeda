@@ -41,14 +41,23 @@ import { AlertNotification } from "@/app/ui/Alert";
 // =======================================================
 // Kita gunakan 'Omit' untuk membuang definisi dokumen_pengajuan_path dari induk
 // lalu mendefinisikannya ulang agar tidak bentrok, serta menambah periode waktu.
-interface PengajuanDetail extends Omit<FormPengajuan, 'dokumen_pengajuan_path'> {
+interface PengajuanDetail extends Omit<FormPengajuan, 'dokumen_pengajuan_path' | 'jenis_pelayanan' | 'id_jenis_pelayanan'> {
   periode_mulai: string;
   periode_selesai: string;
-  dokumen_pengajuan_path: string | null; // Definisi ulang yang aman
+  dokumen_pengajuan_path: string | null;
   nama_pemohon_lengkap: string;
   instansi_pemohon: string;
   judul_pengajuan: string;
   deskripsi_singkat: string;
+  
+  // Sekarang aman didefinisikan sebagai optional (boleh kosong)
+  id_jenis_pelayanan?: number; 
+
+  jenis_pelayanan?: {
+    id_jenis_pelayanan: number;
+    nama_standar: string;
+    identifikasi_layanan: string;
+  };
 }
 
 // =======================================================
@@ -113,7 +122,7 @@ const DetailItem = ({
   value: string | number | undefined | null;
   fullWidth?: boolean;
 }) => (
-  <div className={`border border-gray-200 rounded-lg bg-gray-50 p-4 ${fullWidth ? "md:col-span-2" : ""}`}>
+  <div className={`border border-gray-200 rounded-lg bg-gray-50 p-4 h-fit ${fullWidth ? "md:col-span-2" : ""}`}>
     <label className="block text-sm font-medium text-gray-500 mb-1">
       {label}
     </label>
@@ -327,13 +336,13 @@ export default function DetailPengajuanPage({
       formData.append("catatan", actionNote);
 
       if (data) {
-          // Kirim data yang diperlukan backend untuk update
           formData.append("nama_pemohon_lengkap", data.nama_pemohon_lengkap || "");
           formData.append("judul_pengajuan", data.judul_pengajuan || "");
           formData.append("id_opd", String(data.id_opd || "")); 
-          // Casting any agar aman jika properti tidak ada di interface utama
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          formData.append("id_jenis_pelayanan", String((data as any).id_jenis_pelayanan || ""));
+          
+          // [PERBAIKAN BERSIH] 
+          // Hapus 'as any' dan komentar eslint. Langsung panggil saja!
+          formData.append("id_jenis_pelayanan", String(data.id_jenis_pelayanan || ""));
       }
 
       await axios.put(`${apiUrl}/pengajuan/${id}`, formData, {
@@ -417,9 +426,11 @@ export default function DetailPengajuanPage({
           <h1 className="text-3xl md:text-4xl font-bold text-[#004e5d] leading-tight capitalize">
             {data.judul_pengajuan}
           </h1>
+          {data.jenis_pelayanan?.nama_standar && (
           <p className="text-lg text-gray-500">
-             Layanan: <span className="font-semibold text-[#004e5d]">{data.jenis_pelayanan?.nama_standar}</span>
+            Layanan: <span className="font-semibold text-[#004e5d]">{data.jenis_pelayanan.nama_standar}</span>
           </p>
+        )}
         </div>
 
         {/* === LAYOUT GRID UTAMA === */}
@@ -491,33 +502,62 @@ export default function DetailPengajuanPage({
         </div>
 
         <div className="space-y-6">
-          
-          {/* GRUP 1: IDENTITAS & WAKTU (SUDAH DIPERBAIKI) */}
-          <AccordionSection title="Identitas Pengirim & Waktu" icon={<User />} defaultOpen>
-             <DetailItem label="1. Tanggal Mulai" value={formatDateSimple(data.periode_mulai)} />
-             <DetailItem label="2. Tanggal Selesai" value={formatDateSimple(data.periode_selesai)} />
-             <DetailItem label="3. Nama Lengkap Pengirim" value={data.nama_pemohon_lengkap} />
-             <DetailItem label="4. Instansi / OPD Pengirim" value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} />
-             
-             {/* Info Tambahan (Opsional) */}
-             {data.nomor_hp_pemohon && <DetailItem label="Nomor HP / WA" value={data.nomor_hp_pemohon} />}
-             {data.email_pemohon && <DetailItem label="Email" value={data.email_pemohon} />}
-          </AccordionSection>
-
-          {/* GRUP 2: DETAIL LAYANAN */}
-          <AccordionSection title="Detail Layanan" icon={<FileText />}>
+          {/* GRUP 1: IDENTITAS & TUJUAN */}
+          <AccordionSection title="Identitas & Tujuan Layanan" icon={<User />} defaultOpen>
+            {/* 1. Tipe Layanan */}
             <DetailItem 
-               label="5. Layanan OPD Tujuan" 
-               value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
-               fullWidth 
+                label="1. Tipe Layanan" 
+                value={data.jenis_pelayanan?.identifikasi_layanan || "Internal"} 
             />
-            <DetailItem label="6. Judul Kegiatan" value={data.judul_pengajuan} fullWidth />
-            <DetailItem label="7. Deskripsi / Keperluan" value={data.deskripsi_singkat} fullWidth />
+            
+            {/* 2. Layanan OPD Tujuan (Hanya muncul jika EKSTERNAL) */}
+            {data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? (
+              <DetailItem 
+                label="2. Layanan OPD Tujuan" 
+                value={`${data.jenis_pelayanan?.nama_standar || '-'} (${data.opd?.nama_opd || '-'})`} 
+              />
+            ) : (
+              /* Spacer agar grid tetap rapi jika internal */
+              <div className="hidden md:block"></div>
+            )}
+
+            {/* Penomoran dinamis berdasarkan tipe layanan */}
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "3." : "2."} Tanggal Mulai`} 
+              value={formatDateSimple(data.periode_mulai)} 
+            />
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "4." : "3."} Tanggal Selesai`} 
+              value={formatDateSimple(data.periode_selesai)} 
+            />
+            
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "5." : "4."} Instansi / OPD Pengirim`} 
+              value={data.instansi_pemohon || data.user_opd?.opd?.nama_opd || "-"} 
+            />
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "6." : "5."} Nama Lengkap Pengirim`} 
+              value={data.nama_pemohon_lengkap} 
+            />
           </AccordionSection>
 
-          {/* GRUP 3: BERKAS */}
+          {/* GRUP 2: DETAIL KEGIATAN */}
+          <AccordionSection title="Detail Kegiatan" icon={<FileText />}>
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "7." : "6."} Judul Kegiatan`} 
+              value={data.judul_pengajuan} 
+              fullWidth 
+            />
+            <DetailItem 
+              label={`${data.jenis_pelayanan?.identifikasi_layanan === "Eksternal" ? "8." : "7."} Deskripsi / Keperluan`} 
+              value={data.deskripsi_singkat} 
+              fullWidth 
+            />
+          </AccordionSection>
+
+          {/* GRUP 3: BERKAS (Tanpa Nomor) */}
           <AccordionSection title="Berkas Pendukung" icon={<FileInput />}>
-             {renderFileContent()}
+            {renderFileContent()}
           </AccordionSection>
         </div>
 
