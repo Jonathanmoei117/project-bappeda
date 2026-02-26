@@ -142,6 +142,7 @@ export interface FormPemohon {
 
 // [UPDATE BESAR] Mengikuti struktur teman (FormPengajuan Lengkap)
 export interface FormPengajuan {
+  status_proses?: string;
   tipe_layanan: string;
   id_form_pengajuan: number;
   

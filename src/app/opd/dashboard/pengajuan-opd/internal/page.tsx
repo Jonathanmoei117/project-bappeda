@@ -393,6 +393,7 @@ export default function InternalPage() {
     try {
       const submissionData = new FormData();
       submissionData.append("kategori_lingkup", "INTERNAL");
+      submissionData.append("tipe_layanan", "Internal");
       submissionData.append("id_opd", String(form.id_opd));
       submissionData.append("status_proses", "Baru");
       submissionData.append("id_jenis_pelayanan", String(form.id_jenis_pelayanan));

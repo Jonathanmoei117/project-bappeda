@@ -13,6 +13,7 @@ import { id } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/app/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/ui/popover";
+import Link from "next/link";
 
 import { useRouter } from "next/navigation";
 import {
@@ -106,7 +107,7 @@ export default function ValidasiInternalPage() {
       setIsLoading(true);
       try {
         const response = await fetch(
-          `${apiUrl}/pengajuan/opd/${idOpd}`,
+          `${apiUrl}/my-opd/pengajuan`, 
           { credentials: "include" }
         );
 
@@ -119,7 +120,7 @@ export default function ValidasiInternalPage() {
         if (!response.ok) throw new Error("Gagal mengambil data pengajuan");
 
         const result = await response.json();
-        const rawData: FormPengajuan[] = result.data || [];
+        const rawData: FormPengajuan[] = Array.isArray(result) ? result : (result.data || []);
 
         // Sorting: Terbaru paling atas
         const sortedData = rawData.sort((a, b) =>
@@ -140,36 +141,51 @@ export default function ValidasiInternalPage() {
 
   // --- 4. FILTER DATA ---
   const filteredData = pengajuanData.filter((item) => {
-    // A. Filter Search
+    // A. Pastikan User Info Ada
+    if (!userOPDInfo) return false;
+    const myOpdID = userOPDInfo.id_opd || userOPDInfo.IdOpd;
+
+    // B. Filter INBOX (Hanya surat yang TUJUANNYA ke OPD saya)
+    const isInbox = Number(item.id_opd) === Number(myOpdID);
+
+    // C. Filter Tipe Internal
+    const isInternal = 
+      (item.tipe_layanan === "Internal") || 
+      (item.kategori_lingkup === "INTERNAL");
+
+    // D. Filter Status "Baru" (Belum divalidasi)
+    const status = (item as any).status_proses || item.status_validasi; 
+    const isNew = status === "Baru" || status === "Menunggu Validasi";
+
+    // E. Filter Search
     const matchesSearch =
       item.judul_pengajuan.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.nama_pemohon.toLowerCase().includes(searchQuery.toLowerCase());
 
-    // B. Filter Status "Baru"
-    const isNew = item.id_validator_opd === null || item.id_validator_opd === 0;
-
-    // C. Filter Kategori "INTERNAL"
-    const isInternal = item.kategori_lingkup === "INTERNAL";
-
-    // [TAMBAH] D. Filter Date Range
+    // F. Filter Date Range (Kalender) - LOGIC INI SUDAH BENAR
     let matchesDate = true;
     if (dateFrom || dateTo) {
+      // Konversi created_at dari backend ke object Date
       const itemDate = new Date(item.created_at);
+      
+      // Reset jam ke 00:00:00 agar perbandingan hari akurat
       const checkDate = new Date(itemDate.setHours(0,0,0,0));
 
       if (dateFrom) {
            const from = new Date(dateFrom);
            from.setHours(0,0,0,0);
+           // Jika tanggal item lebih kecil dari Tanggal Mulai -> Sembunyikan
            if (checkDate < from) matchesDate = false;
       }
       if (dateTo && matchesDate) {
            const to = new Date(dateTo);
            to.setHours(0,0,0,0);
+           // Jika tanggal item lebih besar dari Tanggal Selesai -> Sembunyikan
            if (checkDate > to) matchesDate = false;
       }
     }
 
-    return matchesSearch && isNew && isInternal && matchesDate;
+    return isInbox && isInternal && isNew && matchesSearch && matchesDate;
   });
 
   // --- 5. PAGINATION ---
@@ -184,7 +200,7 @@ export default function ValidasiInternalPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, dateFrom, dateTo]);
 
   // --- 6. KOLOM TABEL ---
   const columns: Columns<FormPengajuan>[] = [
@@ -241,15 +257,17 @@ export default function ValidasiInternalPage() {
       className: "text-center",
       render: (item) => (
         <div className="flex items-center justify-center">
-          <Button
-            onClick={() =>
-              router.push(`/opd/dashboard/validasi-opd/internal/detail/${item.id_form_pengajuan}`)
-            }
-            className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border transition-all shadow-sm flex items-center gap-1"
-          >
-            <FileText className="w-4 h-4" />
-            Detail
-          </Button>
+          <Link 
+        href={`/opd/dashboard/validasi-opd/internal/detail/${item.id_form_pengajuan}`}
+        passHref
+      >
+        <Button
+          className="px-3.5 py-1.5 text-[13px] font-semibold rounded-md bg-gradient-to-r from-gray-100 to-gray-300 hover:from-gray-200 hover:to-gray-400 text-gray-700 border transition-all shadow-sm flex items-center gap-1"
+        >
+          <FileText className="w-4 h-4" />
+          Detail
+        </Button>
+      </Link>
         </div>
       ),
     },
