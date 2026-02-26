@@ -318,6 +318,9 @@ export default function LayananPengajuanLandingPage() {
                         <h4 className="font-bold text-sm text-gray-800 mb-1">Beri Penilaian</h4>
                         <p className="text-gray-700 text-xs text-justify leading-relaxed">
                           Berikan penilaian terhadap pelayanan petugas untuk membantu meningkatkan kualitas layanan.
+                          <a href="/rating" className="text-blue-600 hover:text-blue-800 hover:underline ml-1">
+                            klik di sini
+                          </a>
                         </p>
                       </div>
                     </div>
